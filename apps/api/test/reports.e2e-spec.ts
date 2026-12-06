@@ -17,7 +17,7 @@ describe('Dynamic Reports Engine (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminRes = await request(app.getHttpServer())
@@ -27,7 +27,7 @@ describe('Dynamic Reports Engine (e2e)', () => {
         password: process.env.ADMIN_PASSWORD || 'password',
       });
 
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(
         `${'adminRes'} login failed: ${adminRes.status} ${JSON.stringify(adminRes.body)}`,
       );
@@ -181,7 +181,7 @@ describe('Dynamic Reports Engine (e2e)', () => {
           username: 'viewer',
           password: process.env.DEV_VIEWER_PASSWORD || 'password',
         });
-      if (viewerRes.status !== 201) {
+      if (viewerRes.status !== 200) {
         throw new Error(
           `${'viewerRes'} login failed: ${viewerRes.status} ${JSON.stringify(viewerRes.body)}`,
         );

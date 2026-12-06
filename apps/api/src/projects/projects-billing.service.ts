@@ -19,14 +19,17 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   forwardRef,
 } from '@nestjs/common';
 import { and, eq, inArray, or } from 'drizzle-orm';
+import type { JwtUser } from '../auth/auth-user.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { SalesInvoiceService } from '../invoices/sales-invoice.service';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import { BillProjectDto, ProjectBillingResponseDto } from './dto';
 
 export async function unbillProjectInvoiceHelper(
@@ -178,6 +181,8 @@ export class ProjectsBillingService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     @Inject(forwardRef(() => SalesInvoiceService))
     private readonly salesInvoiceService: SalesInvoiceService,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
   ) {}
 
   async billProject(
@@ -185,6 +190,7 @@ export class ProjectsBillingService {
     dto: BillProjectDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ): Promise<ProjectBillingResponseDto> {
     const run = async (db: DrizzleDB) => {
       // 1. Validate project exists and is eligible for billing
@@ -213,9 +219,13 @@ export class ProjectsBillingService {
         .map((l) => l.projectLedgerEntryId)
         .filter(Boolean) as string[];
 
+      const existingLedgerDiscounts = new Map<string, string | null>();
       if (ledgerEntryIds.length > 0) {
         const foundEntries = await db
-          .select({ ledgerId: projectLedgerEntries.ledgerId })
+          .select({
+            ledgerId: projectLedgerEntries.ledgerId,
+            discountPercentage: projectLedgerEntries.discountPercentage,
+          })
           .from(projectLedgerEntries)
           .where(
             and(
@@ -225,11 +235,49 @@ export class ProjectsBillingService {
           );
 
         const foundIds = new Set(foundEntries.map((e) => e.ledgerId));
+        for (const entry of foundEntries) {
+          existingLedgerDiscounts.set(entry.ledgerId, entry.discountPercentage);
+        }
         const missingIds = ledgerEntryIds.filter((id) => !foundIds.has(id));
         if (missingIds.length > 0) {
           throw new BadRequestException(
             `Project ledger entry ${missingIds.join(', ')} not found in project ${projectId}`,
           );
+        }
+      }
+
+      if (this.discountControlService) {
+        const overrideReason =
+          dto.discountOverrideReason ||
+          dto.lines.find((l) => l.discountOverrideReason?.trim())
+            ?.discountOverrideReason;
+        const discountCheck =
+          await this.discountControlService.assertDiscountsWithinLimits(
+            {
+              customerId: project.customerId ?? null,
+              user,
+              overrideReason,
+              lines: dto.lines.map((l, idx) => ({
+                lineLabel: `Billing line ${idx + 1}`,
+                productId: l.productId ?? null,
+                requestedDiscount: l.discountPercentage ?? 0,
+                existingDiscount: l.projectLedgerEntryId
+                  ? (existingLedgerDiscounts.get(l.projectLedgerEntryId) ?? '0')
+                  : undefined,
+              })),
+            },
+            db,
+          );
+        if (discountCheck.overridden) {
+          await db
+            .update(projects)
+            .set({
+              discountLimitOverrideAt: new Date(),
+              discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+              discountLimitOverrideReason: discountCheck.overrideReason,
+              modifiedOn: new Date(),
+            })
+            .where(eq(projects.projectId, projectId));
         }
       }
 

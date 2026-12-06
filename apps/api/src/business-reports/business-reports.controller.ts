@@ -6,6 +6,7 @@ import {
   Get,
   HttpCode,
   Param,
+  Patch,
   Post,
   Put,
 } from '@nestjs/common';
@@ -21,13 +22,13 @@ import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   BusinessReportResponseDto,
   CreateBusinessReportDto,
-  DeleteReportResponseDto,
   RunBusinessReportDto,
+  SuccessResponseDto,
   UpdateBusinessReportDto,
 } from './business-reports.dto';
 import { BusinessReportsService } from './business-reports.service';
 
-@ApiTags('System')
+@ApiTags('Reporting')
 @Controller('business-reports')
 @CasbinResource(SystemResource.BUSINESS_REPORT)
 export class BusinessReportsController {
@@ -102,7 +103,7 @@ export class BusinessReportsController {
     });
   }
 
-  @Put(':id')
+  @Patch(':id')
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Update a business report',
@@ -117,13 +118,30 @@ export class BusinessReportsController {
     return this.service.updateReport(id, data);
   }
 
+  @Put(':id')
+  @CasbinAction('write')
+  @ApiOperation({
+    summary: 'Update a business report (Deprecated)',
+    description:
+      'Legacy PUT alias for updating a business report. Prefer PATCH /api/business-reports/:id.',
+    deprecated: true,
+  })
+  @ApiBody({ type: UpdateBusinessReportDto })
+  @ApiOkResponse({ type: BusinessReportResponseDto })
+  async updateReportLegacy(
+    @Param('id') id: string,
+    @Body() data: UpdateBusinessReportDto,
+  ) {
+    return this.service.updateReport(id, data);
+  }
+
   @Delete(':id')
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Delete a business report',
     description: 'Deletes an existing business report configuration',
   })
-  @ApiOkResponse({ type: DeleteReportResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async deleteReport(@Param('id') id: string) {
     return this.service.deleteReport(id);
   }

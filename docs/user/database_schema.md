@@ -1,10 +1,10 @@
 ---
 id: database-schema
 title: "Database Schema Reference"
-description: "Comprehensive relational database schema reference, entity definitions, table columns, data types, constraints, and entity-relationship lineage for herobm_core."
+description: "Comprehensive relational database schema reference, entity definitions, table columns, data types, constraints, views, enums, and entity-relationship lineage for herobm_core."
 category: "Developer"
 order: 31
-resource: "system"
+resource: "system_logs"
 action: "read"
 routes:
   - "/admin/developers"
@@ -38,13 +38,13 @@ The **HeroBM** application core database (`herobm_core`) is a fully typed, relat
 ## Architectural Principles & Standards
 
 > [!NOTE]
-> **1. UUID Primary Keys**: Every operational table uses a `uuid` primary key with `gen_random_uuid()` to prevent auto-increment enumeration vulnerabilities and facilitate safe distributed ingestion.
+> **1. UUID Primary Keys**: Operational tables use a `uuid` primary key with `gen_random_uuid()` to prevent auto-increment enumeration vulnerabilities and facilitate safe distributed ingestion (with natural-key exceptions for lookup/meta tables such as `uom_dictionary`, `_pipeline_jobs`, `pdf_template_contexts`, `user_settings`, and `user_two_factor`).
 
 > [!IMPORTANT]
 > **2. Enforced Foreign Keys & Referential Integrity**: Inter-entity relationships strictly enforce foreign keys. Cascading deletes are restricted to dependent line items (e.g., order lines, bin contents), while master dimension records use `RESTRICT` rules.
 
 > [!TIP]
-> **3. Microsoft CDM & Schema.org Conventions**: Column names follow snake_case naming aligned with common enterprise standards (`account_number`, `currency_code`, `state_code`, `created_on`, `modified_on`).
+> **3. Microsoft CDM & Schema.org Conventions**: Column names follow snake_case naming aligned with common enterprise standards (`customer_number`, `currency_code`, `state_code`, `created_on`, `modified_on`).
 
 > [!WARNING]
 > **4. Explicit State & No Magic Defaults**: Entity lifecycle states are strictly governed by application state machines and check constraints. No default values are used for critical financial states.
@@ -53,16 +53,17 @@ The **HeroBM** application core database (`herobm_core`) is a fully typed, relat
 
 ## Core Lineage & Entity Relationships
 
-The following entity-relationship diagram illustrates the operational dependencies between CRM, Catalog, Sales, Purchasing, Warehouse, and General Ledger domains:
+The following entity-relationship diagram illustrates the operational dependencies between CRM, Projects, Catalog, Sales, Purchasing, Warehouse, Manufacturing, and General Ledger domains:
 
 ```mermaid
 flowchart TD
-    subgraph CRM ["CRM & Stakeholders"]
+    subgraph CRM ["CRM & Projects"]
         organizations["organizations"]
         contacts["contacts"]
         customers["customers"]
         suppliers["suppliers"]
         opportunities["opportunities"]
+        projects["projects"]
     end
 
     subgraph Catalog ["Catalog"]
@@ -71,14 +72,14 @@ flowchart TD
 
     subgraph Sales ["Sales & Fulfilment"]
         sales_orders["sales_orders"]
-        sales_order_line_items["sales_order_lines"]
-        sales_order_shipments["sales_shipments"]
+        sales_order_lines["sales_order_lines"]
+        sales_order_shipments["sales_order_shipments"]
         sales_invoices["sales_invoices"]
     end
 
     subgraph Procurement ["Purchasing & Receiving"]
         purchase_orders["purchase_orders"]
-        purchase_order_line_items["purchase_order_lines"]
+        purchase_order_lines["purchase_order_lines"]
         goods_received["goods_received"]
         purchase_invoices["purchase_invoices"]
     end
@@ -88,6 +89,10 @@ flowchart TD
         bins["bins"]
         inventory_entries["inventory_entries"]
         inventory_ledger["inventory_ledger"]
+    end
+
+    subgraph Manufacturing ["Manufacturing"]
+        work_orders["work_orders"]
     end
 
     subgraph GL ["General Ledger"]
@@ -103,6 +108,7 @@ flowchart TD
     gl_journal_entries -->|reversed_by| gl_journal_entries
     gl_accounts -->|gl_account_id| gl_journal_lines
     gl_journal_entries -->|journal_entry_id| gl_journal_lines
+    projects -->|project_id| gl_journal_lines
     locations -->|location_id| goods_received
     suppliers -->|vendor_id| goods_received
     bins -->|bin_id| inventory_ledger
@@ -112,12 +118,23 @@ flowchart TD
     contacts -->|referred_by_contact_id| organizations
     organizations -->|referred_by_organization_id| organizations
     gl_accounts -->|gl_account_bank| payment_entries
+    customers -->|customer_id| projects
+    opportunities -->|opportunity_id| projects
+    bins -->|staging_bin_id| projects
+    locations -->|staging_location_id| projects
     purchase_orders -->|purchase_order_id| purchase_invoices
     suppliers -->|vendor_id| purchase_invoices
+    products -->|product_id| purchase_order_lines
+    purchase_orders -->|purchase_order_id| purchase_order_lines
     locations -->|delivery_location_id| purchase_orders
     suppliers -->|vendor_id| purchase_orders
     customers -->|customer_id| sales_invoices
+    projects -->|project_id| sales_invoices
     sales_orders -->|sales_order_id| sales_invoices
+    locations -->|fulfillment_location_id| sales_order_lines
+    sales_order_lines -->|parent_line_id| sales_order_lines
+    products -->|product_id| sales_order_lines
+    sales_orders -->|sales_order_id| sales_order_lines
     locations -->|fulfillment_location_id| sales_order_shipments
     sales_orders -->|sales_order_id| sales_order_shipments
     customers -->|customer_id| sales_orders
@@ -134,13 +151,16 @@ flowchart TD
 
 ## Schema Summary & Table Directory
 
-The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 foreign key relationships** across **8 business domains**:
+The `herobm_core` schema contains **138 tables**, **1521 columns**, **299 foreign key relationships**, **2 views**, and **6 enum types** across **9 business domains**:
 
 | Table | Domain | Primary Key | Columns | Foreign Keys | Live Rows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | [contacts](#table-contacts) | CRM & Stakeholders | `contact_id` | 15 | 2 | — |
 | [crm_activities](#table-crm-activities) | CRM & Stakeholders | `activity_id` | 16 | 5 | — |
+| [crm_activity_contacts](#table-crm-activity-contacts) | CRM & Stakeholders | `activity_contact_id` | 4 | 2 | — |
+| [crm_settings](#table-crm-settings) | CRM & Stakeholders | `settings_id` | 8 | 0 | — |
 | [customer_delivery_addresses](#table-customer-delivery-addresses) | CRM & Stakeholders | `id` | 17 | 1 | — |
+| [customer_group_pdf_hooks](#table-customer-group-pdf-hooks) | CRM & Stakeholders | `id` | 5 | 2 | — |
 | [customer_groups](#table-customer-groups) | CRM & Stakeholders | `customer_group_id` | 14 | 6 | — |
 | [customers](#table-customers) | CRM & Stakeholders | `customer_id` | 25 | 4 | — |
 | [opportunities](#table-opportunities) | CRM & Stakeholders | `opportunity_id` | 15 | 1 | — |
@@ -151,15 +171,22 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [organization_notes](#table-organization-notes) | CRM & Stakeholders | `note_id` | 5 | 2 | — |
 | [organization_organization_links](#table-organization-organization-links) | CRM & Stakeholders | `link_id` | 5 | 2 | — |
 | [organizations](#table-organizations) | CRM & Stakeholders | `organization_id` | 26 | 3 | — |
-| [project_notes](#table-project-notes) | CRM & Stakeholders | `note_id` | 5 | 2 | — |
-| [projects](#table-projects) | CRM & Stakeholders | `project_id` | 23 | 5 | — |
 | [trading_terms](#table-trading-terms) | CRM & Stakeholders | `trading_terms_id` | 10 | 0 | — |
-| [discount_matrix](#table-discount-matrix) | Products & Catalog | `discount_matrix_id` | 7 | 3 | — |
+| [project_budget_lines](#table-project-budget-lines) | Projects & Services | `budget_line_id` | 15 | 4 | — |
+| [project_ledger_entries](#table-project-ledger-entries) | Projects & Services | `ledger_id` | 25 | 7 | — |
+| [project_notes](#table-project-notes) | Projects & Services | `note_id` | 5 | 2 | — |
+| [project_resource_assignments](#table-project-resource-assignments) | Projects & Services | `assignment_id` | 6 | 2 | — |
+| [project_resources](#table-project-resources) | Projects & Services | `resource_id` | 13 | 4 | — |
+| [project_settings](#table-project-settings) | Projects & Services | `settings_id` | 4 | 0 | — |
+| [project_tasks](#table-project-tasks) | Projects & Services | `project_task_id` | 16 | 2 | — |
+| [projects](#table-projects) | Projects & Services | `project_id` | 26 | 6 | — |
+| [discount_matrix](#table-discount-matrix) | Products & Catalog | `discount_matrix_id` | 8 | 3 | — |
 | [product_components](#table-product-components) | Products & Catalog | `component_id` | 7 | 2 | — |
 | [product_default_bins](#table-product-default-bins) | Products & Catalog | `product_default_bin_id` | 9 | 3 | — |
 | [product_groups](#table-product-groups) | Products & Catalog | `product_group_id` | 9 | 6 | — |
 | [product_images](#table-product-images) | Products & Catalog | `image_id` | 10 | 1 | — |
-| [product_suppliers](#table-product-suppliers) | Products & Catalog | `product_supplier_id` | 18 | 2 | — |
+| [product_settings](#table-product-settings) | Products & Catalog | `settings_id` | 4 | 0 | — |
+| [product_suppliers](#table-product-suppliers) | Products & Catalog | `product_supplier_id` | 19 | 3 | — |
 | [product_uoms](#table-product-uoms) | Products & Catalog | `product_uom_id` | 7 | 2 | — |
 | [products](#table-products) | Products & Catalog | `product_id` | 32 | 6 | — |
 | [uom_dictionary](#table-uom-dictionary) | Products & Catalog | `uom_code` | 4 | 0 | — |
@@ -167,15 +194,16 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [sales_credit_note_lines](#table-sales-credit-note-lines) | Sales & Distribution | `credit_note_line_id` | 13 | 4 | — |
 | [sales_credit_notes](#table-sales-credit-notes) | Sales & Distribution | `credit_note_id` | 20 | 4 | — |
 | [sales_events](#table-sales-events) | Sales & Distribution | `event_id` | 8 | 0 | — |
-| [sales_invoice_lines](#table-sales-invoice-lines) | Sales & Distribution | `invoice_line_id` | 6 | 2 | — |
-| [sales_invoices](#table-sales-invoices) | Sales & Distribution | `invoice_id` | 24 | 2 | — |
+| [sales_invoice_lines](#table-sales-invoice-lines) | Sales & Distribution | `invoice_line_id` | 13 | 5 | — |
+| [sales_invoices](#table-sales-invoices) | Sales & Distribution | `invoice_id` | 25 | 3 | — |
 | [sales_order_lines](#table-sales-order-lines) | Sales & Distribution | `sales_order_line_id` | 19 | 5 | — |
 | [sales_order_picks](#table-sales-order-picks) | Sales & Distribution | `pick_id` | 10 | 4 | — |
 | [sales_order_return_lines](#table-sales-order-return-lines) | Sales & Distribution | `return_line_id` | 14 | 3 | — |
 | [sales_order_returns](#table-sales-order-returns) | Sales & Distribution | `return_id` | 9 | 2 | — |
 | [sales_order_shipment_lines](#table-sales-order-shipment-lines) | Sales & Distribution | `shipment_line_id` | 4 | 2 | — |
 | [sales_order_shipments](#table-sales-order-shipments) | Sales & Distribution | `shipment_id` | 12 | 2 | — |
-| [sales_orders](#table-sales-orders) | Sales & Distribution | `sales_order_id` | 34 | 3 | — |
+| [sales_orders](#table-sales-orders) | Sales & Distribution | `sales_order_id` | 37 | 3 | — |
+| [sales_settings](#table-sales-settings) | Sales & Distribution | `sales_settings_id` | 5 | 0 | — |
 | [goods_received](#table-goods-received) | Purchasing & Procurement | `goods_received_id` | 10 | 2 | — |
 | [goods_received_lines](#table-goods-received-lines) | Purchasing & Procurement | `goods_received_line_id` | 9 | 4 | — |
 | [procurement_events](#table-procurement-events) | Purchasing & Procurement | `event_id` | 8 | 0 | — |
@@ -191,15 +219,20 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [purchase_order_return_shipments](#table-purchase-order-return-shipments) | Purchasing & Procurement | `shipment_id` | 10 | 2 | — |
 | [purchase_order_returns](#table-purchase-order-returns) | Purchasing & Procurement | `return_id` | 8 | 1 | — |
 | [purchase_orders](#table-purchase-orders) | Purchasing & Procurement | `purchase_order_id` | 18 | 2 | — |
+| [purchasing_settings](#table-purchasing-settings) | Purchasing & Procurement | `purchasing_settings_id` | 4 | 0 | — |
 | [supplier_expiries](#table-supplier-expiries) | Purchasing & Procurement | `expiry_id` | 8 | 1 | — |
+| [supplier_group_pdf_hooks](#table-supplier-group-pdf-hooks) | Purchasing & Procurement | `id` | 5 | 2 | — |
 | [supplier_groups](#table-supplier-groups) | Purchasing & Procurement | `supplier_group_id` | 17 | 6 | — |
 | [suppliers](#table-suppliers) | Purchasing & Procurement | `vendor_id` | 27 | 4 | — |
 | [bin_contents](#table-bin-contents) | Warehouse & Inventory | `bin_content_id` | 5 | 2 | — |
 | [bins](#table-bins) | Warehouse & Inventory | `bin_id` | 12 | 1 | — |
 | [inventory_entries](#table-inventory-entries) | Warehouse & Inventory | `entry_id` | 10 | 0 | — |
 | [inventory_events](#table-inventory-events) | Warehouse & Inventory | `event_id` | 8 | 0 | — |
-| [inventory_ledger](#table-inventory-ledger) | Warehouse & Inventory | `ledger_id` | 7 | 5 | — |
+| [inventory_ledger](#table-inventory-ledger) | Warehouse & Inventory | `ledger_id` | 11 | 6 | — |
 | [locations](#table-locations) | Warehouse & Inventory | `location_id` | 14 | 0 | — |
+| [stocktake_counts](#table-stocktake-counts) | Warehouse & Inventory | `stocktake_count_id` | 10 | 4 | — |
+| [stocktake_lines](#table-stocktake-lines) | Warehouse & Inventory | `stocktake_line_id` | 10 | 3 | — |
+| [stocktakes](#table-stocktakes) | Warehouse & Inventory | `stocktake_id` | 22 | 2 | — |
 | [transfer_order_lines](#table-transfer-order-lines) | Warehouse & Inventory | `transfer_order_line_id` | 7 | 3 | — |
 | [transfer_order_picks](#table-transfer-order-picks) | Warehouse & Inventory | `pick_id` | 10 | 4 | — |
 | [transfer_order_receipt_lines](#table-transfer-order-receipt-lines) | Warehouse & Inventory | `receipt_line_id` | 7 | 4 | — |
@@ -218,10 +251,10 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [gl_accounts](#table-gl-accounts) | Financials & General Ledger | `gl_account_id` | 13 | 0 | — |
 | [gl_fiscal_periods](#table-gl-fiscal-periods) | Financials & General Ledger | `period_id` | 14 | 0 | — |
 | [gl_journal_entries](#table-gl-journal-entries) | Financials & General Ledger | `journal_entry_id` | 13 | 1 | — |
-| [gl_journal_lines](#table-gl-journal-lines) | Financials & General Ledger | `journal_line_id` | 17 | 6 | — |
+| [gl_journal_lines](#table-gl-journal-lines) | Financials & General Ledger | `journal_line_id` | 19 | 8 | — |
 | [gl_match_groups](#table-gl-match-groups) | Financials & General Ledger | `match_group_id` | 5 | 1 | — |
 | [gl_reconciliations](#table-gl-reconciliations) | Financials & General Ledger | `reconciliation_id` | 8 | 1 | — |
-| [gl_settings](#table-gl-settings) | Financials & General Ledger | `settings_id` | 32 | 24 | — |
+| [gl_settings](#table-gl-settings) | Financials & General Ledger | `settings_id` | 33 | 25 | — |
 | [payment_allocations](#table-payment-allocations) | Financials & General Ledger | `allocation_id` | 7 | 1 | — |
 | [payment_entries](#table-payment-entries) | Financials & General Ledger | `payment_id` | 19 | 1 | — |
 | [payment_lines](#table-payment-lines) | Financials & General Ledger | `payment_line_id` | 5 | 2 | — |
@@ -230,11 +263,12 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [tax_categories](#table-tax-categories) | Financials & General Ledger | `tax_category_id` | 7 | 0 | — |
 | [tax_position_mappings](#table-tax-position-mappings) | Financials & General Ledger | `mapping_id` | 4 | 3 | — |
 | [tax_positions](#table-tax-positions) | Financials & General Ledger | `tax_position_id` | 3 | 0 | — |
+| [manufacturing_settings](#table-manufacturing-settings) | Manufacturing & Work Orders | `manufacturing_settings_id` | 3 | 0 | — |
 | [work_order_components](#table-work-order-components) | Manufacturing & Work Orders | `work_order_component_id` | 5 | 2 | — |
 | [work_order_picks](#table-work-order-picks) | Manufacturing & Work Orders | `pick_id` | 9 | 3 | — |
 | [work_orders](#table-work-orders) | Manufacturing & Work Orders | `work_order_id` | 17 | 4 | — |
 | [_pipeline_jobs](#table--pipeline-jobs) | System, Security & Telemetry | `job_id` | 8 | 0 | — |
-| [api_keys](#table-api-keys) | System, Security & Telemetry | `api_key_id` | 8 | 0 | — |
+| [api_keys](#table-api-keys) | System, Security & Telemetry | `api_key_id` | 11 | 0 | — |
 | [app_settings](#table-app-settings) | System, Security & Telemetry | `settings_id` | 34 | 7 | — |
 | [business_report_events](#table-business-report-events) | System, Security & Telemetry | `event_id` | 8 | 0 | — |
 | [business_reports](#table-business-reports) | System, Security & Telemetry | `id` | 8 | 0 | — |
@@ -242,6 +276,7 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [email_events](#table-email-events) | System, Security & Telemetry | `event_id` | 8 | 0 | — |
 | [email_outbox](#table-email-outbox) | System, Security & Telemetry | `id` | 14 | 0 | — |
 | [group_events](#table-group-events) | System, Security & Telemetry | `event_id` | 8 | 0 | — |
+| [idempotency_keys](#table-idempotency-keys) | System, Security & Telemetry | — | 10 | 0 | — |
 | [integration_events](#table-integration-events) | System, Security & Telemetry | `event_id` | 8 | 0 | — |
 | [integrations](#table-integrations) | System, Security & Telemetry | `integration_id` | 6 | 0 | — |
 | [macros](#table-macros) | System, Security & Telemetry | `macro_id` | 6 | 0 | — |
@@ -256,22 +291,8 @@ The `herobm_core` schema contains **133 tables**, **1449 columns**, and **280 fo
 | [user_settings](#table-user-settings) | System, Security & Telemetry | `user_id` | 6 | 1 | — |
 | [user_two_factor](#table-user-two-factor) | System, Security & Telemetry | `user_id` | 7 | 1 | — |
 | [users](#table-users) | System, Security & Telemetry | `user_id` | 8 | 0 | — |
-| [webhooks](#table-webhooks) | System, Security & Telemetry | `webhook_id` | 6 | 0 | — |
-| [crm_activity_contacts](#table-crm-activity-contacts) | System, Security & Telemetry | `activity_contact_id` | 4 | 2 | — |
-| [crm_settings](#table-crm-settings) | System, Security & Telemetry | `settings_id` | 8 | 0 | — |
-| [manufacturing_settings](#table-manufacturing-settings) | System, Security & Telemetry | `manufacturing_settings_id` | 3 | 0 | — |
-| [product_settings](#table-product-settings) | System, Security & Telemetry | `settings_id` | 4 | 0 | — |
-| [project_budget_lines](#table-project-budget-lines) | System, Security & Telemetry | `budget_line_id` | 15 | 4 | — |
-| [project_ledger_entries](#table-project-ledger-entries) | System, Security & Telemetry | `ledger_id` | 25 | 7 | — |
-| [project_resource_assignments](#table-project-resource-assignments) | System, Security & Telemetry | `assignment_id` | 6 | 2 | — |
-| [project_resources](#table-project-resources) | System, Security & Telemetry | `resource_id` | 13 | 4 | — |
-| [project_settings](#table-project-settings) | System, Security & Telemetry | `settings_id` | 4 | 0 | — |
-| [project_tasks](#table-project-tasks) | System, Security & Telemetry | `project_task_id` | 16 | 2 | — |
-| [purchasing_settings](#table-purchasing-settings) | System, Security & Telemetry | `purchasing_settings_id` | 4 | 0 | — |
-| [sales_settings](#table-sales-settings) | System, Security & Telemetry | `sales_settings_id` | 5 | 0 | — |
-| [stocktake_counts](#table-stocktake-counts) | System, Security & Telemetry | `stocktake_count_id` | 10 | 4 | — |
-| [stocktake_lines](#table-stocktake-lines) | System, Security & Telemetry | `stocktake_line_id` | 10 | 3 | — |
-| [stocktakes](#table-stocktakes) | System, Security & Telemetry | `stocktake_id` | 22 | 2 | — |
+| [webhook_deliveries](#table-webhook-deliveries) | System, Security & Telemetry | `delivery_id` | 12 | 2 | — |
+| [webhooks](#table-webhooks) | System, Security & Telemetry | `webhook_id` | 9 | 0 | — |
 
 ---
 
@@ -315,6 +336,8 @@ The table below catalogs all referential constraints across the application data
 | `crm_activity_contacts` | `activity_id` | `crm_activities` | `activity_id` | `cascade` |
 | `crm_activity_contacts` | `contact_id` | `contacts` | `contact_id` | `cascade` |
 | `customer_delivery_addresses` | `customer_id` | `customers` | `customer_id` | `RESTRICT` |
+| `customer_group_pdf_hooks` | `customer_group_id` | `customer_groups` | `customer_group_id` | `cascade` |
+| `customer_group_pdf_hooks` | `report_id` | `pdf_templates` | `id` | `restrict` |
 | `customer_groups` | `default_activity_id` | `activities` | `activity_id` | `RESTRICT` |
 | `customer_groups` | `default_ar_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `customer_groups` | `default_cost_center_id` | `cost_centers` | `cost_center_id` | `RESTRICT` |
@@ -334,12 +357,15 @@ The table below catalogs all referential constraints across the application data
 | `gl_journal_lines` | `gl_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `gl_journal_lines` | `journal_entry_id` | `gl_journal_entries` | `journal_entry_id` | `RESTRICT` |
 | `gl_journal_lines` | `match_group_id` | `gl_match_groups` | `match_group_id` | `RESTRICT` |
+| `gl_journal_lines` | `project_id` | `projects` | `project_id` | `RESTRICT` |
+| `gl_journal_lines` | `project_task_id` | `project_tasks` | `project_task_id` | `RESTRICT` |
 | `gl_journal_lines` | `reconciliation_id` | `gl_reconciliations` | `reconciliation_id` | `RESTRICT` |
 | `gl_match_groups` | `rule_id` | `reconciliation_rules` | `rule_id` | `RESTRICT` |
 | `gl_reconciliations` | `gl_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `gl_settings` | `default_activity_id` | `activities` | `activity_id` | `RESTRICT` |
 | `gl_settings` | `default_ap_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `gl_settings` | `default_ar_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
+| `gl_settings` | `default_bank_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `gl_settings` | `default_cogs_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `gl_settings` | `default_cost_center_id` | `cost_centers` | `cost_center_id` | `RESTRICT` |
 | `gl_settings` | `default_discounts_given_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
@@ -371,6 +397,7 @@ The table below catalogs all referential constraints across the application data
 | `inventory_ledger` | `entry_id` | `inventory_entries` | `entry_id` | `RESTRICT` |
 | `inventory_ledger` | `location_id` | `locations` | `location_id` | `RESTRICT` |
 | `inventory_ledger` | `product_id` | `products` | `product_id` | `RESTRICT` |
+| `inventory_ledger` | `uom_id` | `uom_dictionary` | `uom_code` | `RESTRICT` |
 | `inventory_ledger` | `zone_id` | `zones` | `zone_id` | `RESTRICT` |
 | `opportunities` | `owner_id` | `users` | `user_id` | `RESTRICT` |
 | `opportunity_contacts` | `contact_id` | `contacts` | `contact_id` | `RESTRICT` |
@@ -407,6 +434,7 @@ The table below catalogs all referential constraints across the application data
 | `product_groups` | `sales_tax_category_id` | `tax_categories` | `tax_category_id` | `RESTRICT` |
 | `product_images` | `product_id` | `products` | `product_id` | `cascade` |
 | `product_suppliers` | `product_id` | `products` | `product_id` | `RESTRICT` |
+| `product_suppliers` | `purchase_uom_id` | `product_uoms` | `product_uom_id` | `RESTRICT` |
 | `product_suppliers` | `vendor_id` | `suppliers` | `vendor_id` | `RESTRICT` |
 | `product_uoms` | `product_id` | `products` | `product_id` | `RESTRICT` |
 | `product_uoms` | `uom_code` | `uom_dictionary` | `uom_code` | `RESTRICT` |
@@ -420,7 +448,7 @@ The table below catalogs all referential constraints across the application data
 | `project_budget_lines` | `project_id` | `projects` | `project_id` | `RESTRICT` |
 | `project_budget_lines` | `project_task_id` | `project_tasks` | `project_task_id` | `RESTRICT` |
 | `project_budget_lines` | `resource_id` | `project_resources` | `resource_id` | `RESTRICT` |
-| `project_ledger_entries` | `budget_line_id` | `project_budget_lines` | `budget_line_id` | `SET NULL` |
+| `project_ledger_entries` | `budget_line_id` | `project_budget_lines` | `budget_line_id` | `set null` |
 | `project_ledger_entries` | `inventory_entry_id` | `inventory_entries` | `entry_id` | `RESTRICT` |
 | `project_ledger_entries` | `product_id` | `products` | `product_id` | `RESTRICT` |
 | `project_ledger_entries` | `project_id` | `projects` | `project_id` | `RESTRICT` |
@@ -430,7 +458,7 @@ The table below catalogs all referential constraints across the application data
 | `project_notes` | `created_by_id` | `users` | `user_id` | `RESTRICT` |
 | `project_notes` | `project_id` | `projects` | `project_id` | `cascade` |
 | `project_resource_assignments` | `project_id` | `projects` | `project_id` | `cascade` |
-| `project_resource_assignments` | `resource_id` | `project_resources` | `resource_id` | `RESTRICT` |
+| `project_resource_assignments` | `resource_id` | `project_resources` | `resource_id` | `restrict` |
 | `project_resources` | `base_uom` | `uom_dictionary` | `uom_code` | `RESTRICT` |
 | `project_resources` | `service_product_id` | `products` | `product_id` | `RESTRICT` |
 | `project_resources` | `user_id` | `users` | `user_id` | `RESTRICT` |
@@ -442,6 +470,7 @@ The table below catalogs all referential constraints across the application data
 | `projects` | `project_manager_id` | `users` | `user_id` | `RESTRICT` |
 | `projects` | `staging_bin_id` | `bins` | `bin_id` | `RESTRICT` |
 | `projects` | `staging_location_id` | `locations` | `location_id` | `RESTRICT` |
+| `projects` | `trading_terms_id` | `trading_terms` | `trading_terms_id` | `RESTRICT` |
 | `purchase_debit_note_lines` | `account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `purchase_debit_note_lines` | `debit_note_id` | `purchase_debit_notes` | `debit_note_id` | `RESTRICT` |
 | `purchase_debit_note_lines` | `purchase_order_line_id` | `purchase_order_lines` | `purchase_order_line_id` | `RESTRICT` |
@@ -483,9 +512,13 @@ The table below catalogs all referential constraints across the application data
 | `sales_credit_notes` | `invoice_id` | `sales_invoices` | `invoice_id` | `RESTRICT` |
 | `sales_credit_notes` | `return_id` | `sales_order_returns` | `return_id` | `RESTRICT` |
 | `sales_credit_notes` | `sales_order_id` | `sales_orders` | `sales_order_id` | `RESTRICT` |
+| `sales_invoice_lines` | `gl_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `sales_invoice_lines` | `invoice_id` | `sales_invoices` | `invoice_id` | `RESTRICT` |
+| `sales_invoice_lines` | `product_id` | `products` | `product_id` | `RESTRICT` |
 | `sales_invoice_lines` | `sales_order_line_id` | `sales_order_lines` | `sales_order_line_id` | `RESTRICT` |
+| `sales_invoice_lines` | `tax_category_id` | `tax_categories` | `tax_category_id` | `RESTRICT` |
 | `sales_invoices` | `customer_id` | `customers` | `customer_id` | `RESTRICT` |
+| `sales_invoices` | `project_id` | `projects` | `project_id` | `RESTRICT` |
 | `sales_invoices` | `sales_order_id` | `sales_orders` | `sales_order_id` | `RESTRICT` |
 | `sales_order_lines` | `fulfillment_location_id` | `locations` | `location_id` | `RESTRICT` |
 | `sales_order_lines` | `parent_line_id` | `sales_order_lines` | `sales_order_line_id` | `RESTRICT` |
@@ -518,6 +551,8 @@ The table below catalogs all referential constraints across the application data
 | `stocktakes` | `inventory_entry_id` | `inventory_entries` | `entry_id` | `RESTRICT` |
 | `stocktakes` | `location_id` | `locations` | `location_id` | `RESTRICT` |
 | `supplier_expiries` | `vendor_id` | `suppliers` | `vendor_id` | `RESTRICT` |
+| `supplier_group_pdf_hooks` | `report_id` | `pdf_templates` | `id` | `restrict` |
+| `supplier_group_pdf_hooks` | `supplier_group_id` | `supplier_groups` | `supplier_group_id` | `cascade` |
 | `supplier_groups` | `default_activity_id` | `activities` | `activity_id` | `RESTRICT` |
 | `supplier_groups` | `default_ap_account_id` | `gl_accounts` | `gl_account_id` | `RESTRICT` |
 | `supplier_groups` | `default_cost_center_id` | `cost_centers` | `cost_center_id` | `RESTRICT` |
@@ -554,6 +589,8 @@ The table below catalogs all referential constraints across the application data
 | `transfer_orders` | `source_location_id` | `locations` | `location_id` | `RESTRICT` |
 | `user_settings` | `user_id` | `users` | `user_id` | `cascade` |
 | `user_two_factor` | `user_id` | `users` | `user_id` | `cascade` |
+| `webhook_deliveries` | `outbox_id` | `outbox` | `outbox_id` | `cascade` |
+| `webhook_deliveries` | `webhook_id` | `webhooks` | `webhook_id` | `cascade` |
 | `work_order_components` | `product_id` | `products` | `product_id` | `RESTRICT` |
 | `work_order_components` | `work_order_id` | `work_orders` | `work_order_id` | `RESTRICT` |
 | `work_order_picks` | `bin_id` | `bins` | `bin_id` | `RESTRICT` |
@@ -565,12 +602,39 @@ The table below catalogs all referential constraints across the application data
 | `work_orders` | `wip_bin_id` | `bins` | `bin_id` | `RESTRICT` |
 | `zones` | `location_id` | `locations` | `location_id` | `RESTRICT` |
 
+---
+
+## Database Views (2)
+
+Read-only PostgreSQL views managed via `apps/api/src/drizzle/extensions.sql`:
+
+### View: `herobm_core.dashboard_timeline`
+
+- **Columns:** `event_id` (`uuid`), `entity_type` (`text`), `entity_id` (`uuid`), `event_type` (`text`), `entity_display_name` (`text`), `payload` (`jsonb`), `actor` (`text`), `created_on` (`timestamp with time zone`)
+
+### View: `herobm_core.inventory_levels`
+
+- **Columns:** `inventory_level_id` (`uuid`), `location_id` (`uuid`), `product_id` (`uuid`), `quantity_on_hand` (`numeric`), `quantity_committed` (`numeric`), `quantity_reserved` (`numeric`), `quantity_on_order` (`numeric`)
+
+
+---
+
+## PostgreSQL Enum Types (6)
+
+| Enum Type | Allowed Values |
+| :--- | :--- |
+| `herobm_core.bin_type_enum` | `storage`, `pick`, `bulk`, `staging`, `quarantine`, `in_transit`, `wip`, `project` |
+| `herobm_core.email_status` | `pending`, `sending`, `sent`, `failed`, `dismissed` |
+| `herobm_core.fractional_behavior` | `allow_fractional`, `round_up`, `round_down`, `force_multiple` |
+| `herobm_core.product_structure` | `standard`, `kit` |
+| `herobm_core.product_type` | `inventory`, `non-stock`, `service`, `freight` |
+| `herobm_core.webhook_delivery_status` | `pending`, `succeeded`, `failed`, `dead_letter` |
 
 ---
 
 ## CRM & Stakeholders
 
-Accounts, contacts, relationship graphs, CRM projects, customer groups, and addresses.
+Organizations, contacts, relationship graphs, opportunities, activities, customer groups, and trading terms.
 
 ### Table: `herobm_core.contacts` {#table-contacts}
 
@@ -613,6 +677,28 @@ Accounts, contacts, relationship graphs, CRM projects, customer groups, and addr
 | 15 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 16 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
+### Table: `herobm_core.crm_activity_contacts` {#table-crm-activity-contacts}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `activity_contact_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `activity_id` | `uuid` | NO | — | 🔗 `crm_activities.activity_id` (cascade) |
+| 3 | `contact_id` | `uuid` | NO | — | 🔗 `contacts.contact_id` (cascade) |
+| 4 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.crm_settings` {#table-crm-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `organization_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `opportunity_metadata_schema` | `jsonb` | YES | — | — |
+| 4 | `contact_metadata_schema` | `jsonb` | YES | — | — |
+| 5 | `customer_metadata_schema` | `jsonb` | YES | — | — |
+| 6 | `supplier_metadata_schema` | `jsonb` | YES | — | — |
+| 7 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 8 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
 ### Table: `herobm_core.customer_delivery_addresses` {#table-customer-delivery-addresses}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
@@ -634,6 +720,16 @@ Accounts, contacts, relationship graphs, CRM projects, customer groups, and addr
 | 15 | `source` | `text` | NO | — | — |
 | 16 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 17 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.customer_group_pdf_hooks` {#table-customer-group-pdf-hooks}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `customer_group_id` | `uuid` | NO | — | 🔗 `customer_groups.customer_group_id` (cascade), ⚡ `UNIQUE` |
+| 3 | `hook_slug` | `text` | NO | — | ⚡ `UNIQUE` |
+| 4 | `report_id` | `uuid` | NO | — | 🔗 `pdf_templates.id` (restrict) |
+| 5 | `updated_at` | `timestamp with time zone` | NO | `now()` | — |
 
 ### Table: `herobm_core.customer_groups` {#table-customer-groups}
 
@@ -796,6 +892,78 @@ Accounts, contacts, relationship graphs, CRM projects, customer groups, and addr
 | 25 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 26 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
+### Table: `herobm_core.trading_terms` {#table-trading-terms}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `trading_terms_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `source_id` | `text` | YES | — | — |
+| 3 | `source` | `text` | YES | — | — |
+| 4 | `code` | `text` | NO | — | ⚡ `UNIQUE` |
+| 5 | `description` | `text` | NO | — | — |
+| 6 | `days` | `integer` | NO | — | — |
+| 7 | `type` | `text` | NO | — | — |
+| 8 | `is_active` | `boolean` | NO | — | — |
+| 9 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 10 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+
+---
+
+## Projects & Services
+
+Delivery projects, tasks, budgets, resource assignments, project ledger entries, and project settings.
+
+### Table: `herobm_core.project_budget_lines` {#table-project-budget-lines}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `budget_line_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
+| 3 | `project_task_id` | `uuid` | NO | — | 🔗 `project_tasks.project_task_id` |
+| 4 | `line_type` | `text` | NO | — | — |
+| 5 | `resource_id` | `uuid` | YES | — | 🔗 `project_resources.resource_id` |
+| 6 | `product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
+| 7 | `description` | `text` | YES | — | — |
+| 8 | `planned_quantity` | `numeric` | NO | — | — |
+| 9 | `unit_cost` | `numeric(12, 2)` | NO | — | — |
+| 10 | `total_cost` | `numeric(12, 2)` | NO | — | — |
+| 11 | `unit_price` | `numeric(12, 2)` | NO | — | — |
+| 12 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
+| 13 | `total_price` | `numeric(12, 2)` | NO | — | — |
+| 14 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 15 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.project_ledger_entries` {#table-project-ledger-entries}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `ledger_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
+| 3 | `project_task_id` | `uuid` | NO | — | 🔗 `project_tasks.project_task_id` |
+| 4 | `entry_type` | `text` | NO | — | — |
+| 5 | `line_type` | `text` | NO | — | — |
+| 6 | `source_type` | `text` | NO | — | — |
+| 7 | `source_id` | `uuid` | YES | — | — |
+| 8 | `inventory_entry_id` | `uuid` | YES | — | 🔗 `inventory_entries.entry_id` |
+| 9 | `resource_id` | `uuid` | YES | — | 🔗 `project_resources.resource_id` |
+| 10 | `product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
+| 11 | `user_id` | `uuid` | YES | — | 🔗 `users.user_id` |
+| 12 | `description` | `text` | YES | — | — |
+| 13 | `quantity` | `numeric` | NO | — | — |
+| 14 | `unit_cost_base` | `numeric(12, 2)` | NO | — | — |
+| 15 | `total_cost_base` | `numeric(12, 2)` | NO | — | — |
+| 16 | `unit_price_base` | `numeric(12, 2)` | NO | — | — |
+| 17 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
+| 18 | `total_price_base` | `numeric(12, 2)` | NO | — | — |
+| 19 | `is_billable` | `boolean` | NO | — | — |
+| 20 | `is_billed` | `boolean` | NO | — | — |
+| 21 | `sales_invoice_line_id` | `uuid` | YES | — | — |
+| 22 | `budget_line_id` | `uuid` | YES | — | 🔗 `project_budget_lines.budget_line_id` (set null) |
+| 23 | `posting_date` | `timestamp with time zone` | NO | — | — |
+| 24 | `created_by` | `text` | NO | — | — |
+| 25 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+
 ### Table: `herobm_core.project_notes` {#table-project-notes}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
@@ -805,6 +973,65 @@ Accounts, contacts, relationship graphs, CRM projects, customer groups, and addr
 | 3 | `content` | `text` | NO | — | — |
 | 4 | `created_by_id` | `uuid` | YES | — | 🔗 `users.user_id` |
 | 5 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.project_resource_assignments` {#table-project-resource-assignments}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `assignment_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` (cascade) |
+| 3 | `resource_id` | `uuid` | NO | — | 🔗 `project_resources.resource_id` (restrict) |
+| 4 | `notes` | `text` | YES | — | — |
+| 5 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 6 | `created_by` | `text` | YES | — | — |
+
+### Table: `herobm_core.project_resources` {#table-project-resources}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `resource_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `resource_number` | `text` | NO | — | ⚡ `UNIQUE` |
+| 3 | `name` | `text` | NO | — | — |
+| 4 | `resource_type` | `text` | NO | — | — |
+| 5 | `user_id` | `uuid` | YES | — | 🔗 `users.user_id` |
+| 6 | `vendor_id` | `uuid` | YES | — | 🔗 `suppliers.vendor_id` |
+| 7 | `service_product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
+| 8 | `base_uom` | `text` | NO | — | 🔗 `uom_dictionary.uom_code` |
+| 9 | `direct_unit_cost` | `numeric(12, 2)` | NO | — | — |
+| 10 | `unit_price` | `numeric(12, 2)` | NO | — | — |
+| 11 | `is_active` | `boolean` | NO | — | — |
+| 12 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 13 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.project_settings` {#table-project-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `project_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.project_tasks` {#table-project-tasks}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `project_task_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
+| 3 | `task_code` | `text` | NO | — | — |
+| 4 | `name` | `text` | NO | — | — |
+| 5 | `description` | `text` | YES | — | — |
+| 6 | `parent_task_id` | `uuid` | YES | — | 🔗 `project_tasks.project_task_id` |
+| 7 | `state_code` | `text` | NO | — | — |
+| 8 | `is_milestone` | `boolean` | NO | — | — |
+| 9 | `is_billable` | `boolean` | NO | — | — |
+| 10 | `planned_start_date` | `timestamp with time zone` | YES | — | — |
+| 11 | `planned_end_date` | `timestamp with time zone` | YES | — | — |
+| 12 | `actual_start_date` | `timestamp with time zone` | YES | — | — |
+| 13 | `actual_end_date` | `timestamp with time zone` | YES | — | — |
+| 14 | `created_by` | `text` | YES | — | — |
+| 15 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 16 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.projects` {#table-projects}
 
@@ -826,47 +1053,36 @@ Accounts, contacts, relationship graphs, CRM projects, customer groups, and addr
 | 14 | `start_date` | `timestamp with time zone` | YES | — | — |
 | 15 | `target_end_date` | `timestamp with time zone` | YES | — | — |
 | 16 | `actual_end_date` | `timestamp with time zone` | YES | — | — |
-| 17 | `wip_method` | `text` | NO | — | — |
-| 18 | `notes` | `text` | YES | — | — |
-| 19 | `metadata` | `jsonb` | YES | — | — |
-| 20 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
-| 21 | `created_by` | `text` | YES | — | — |
-| 22 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 23 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.trading_terms` {#table-trading-terms}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `trading_terms_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `source_id` | `text` | YES | — | — |
-| 3 | `source` | `text` | YES | — | — |
-| 4 | `code` | `text` | NO | — | ⚡ `UNIQUE` |
-| 5 | `description` | `text` | NO | — | — |
-| 6 | `days` | `integer` | NO | — | — |
-| 7 | `type` | `text` | NO | — | — |
-| 8 | `is_active` | `boolean` | NO | — | — |
-| 9 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 10 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 17 | `notes` | `text` | YES | — | — |
+| 18 | `metadata` | `jsonb` | YES | — | — |
+| 19 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
+| 20 | `discount_limit_override_at` | `timestamp with time zone` | YES | — | — |
+| 21 | `discount_limit_override_by` | `text` | YES | — | — |
+| 22 | `discount_limit_override_reason` | `text` | YES | — | — |
+| 23 | `trading_terms_id` | `uuid` | YES | — | 🔗 `trading_terms.trading_terms_id` |
+| 24 | `created_by` | `text` | YES | — | — |
+| 25 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 26 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 
 ---
 
 ## Products & Catalog
 
-Item masters, product groups, units of measure, supplier pricing matrix, and bills of materials.
+Item masters, product groups, units of measure, supplier pricing matrix, bills of materials, and product settings.
 
 ### Table: `herobm_core.discount_matrix` {#table-discount-matrix}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `discount_matrix_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `customer_group_id` | `uuid` | YES | — | 🔗 `customer_groups.customer_group_id`, ⚡ `UNIQUE`, 🏷️ `CHECK` |
-| 3 | `customer_id` | `uuid` | YES | — | 🔗 `customers.customer_id`, ⚡ `UNIQUE`, 🏷️ `CHECK` |
-| 4 | `product_group_id` | `uuid` | YES | — | 🔗 `product_groups.product_group_id`, ⚡ `UNIQUE`, ⚡ `UNIQUE` |
-| 5 | `discount_percentage` | `numeric` | NO | — | — |
-| 6 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 7 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 2 | `customer_group_id` | `uuid` | YES | — | 🔗 `customer_groups.customer_group_id`, 🏷️ `CHECK` |
+| 3 | `customer_id` | `uuid` | YES | — | 🔗 `customers.customer_id`, 🏷️ `CHECK` |
+| 4 | `product_group_id` | `uuid` | YES | — | 🔗 `product_groups.product_group_id` |
+| 5 | `discount_percentage` | `numeric(5, 2)` | YES | — | 🏷️ `CHECK`, 🏷️ `CHECK`, 🏷️ `CHECK` |
+| 6 | `max_discount_percentage` | `numeric(5, 2)` | YES | — | 🏷️ `CHECK`, 🏷️ `CHECK`, 🏷️ `CHECK` |
+| 7 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 8 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.product_components` {#table-product-components}
 
@@ -923,6 +1139,15 @@ Item masters, product groups, units of measure, supplier pricing matrix, and bil
 | 9 | `created_by` | `text` | YES | — | — |
 | 10 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 
+### Table: `herobm_core.product_settings` {#table-product-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `product_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
 ### Table: `herobm_core.product_suppliers` {#table-product-suppliers}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
@@ -937,14 +1162,15 @@ Item masters, product groups, units of measure, supplier pricing matrix, and bil
 | 8 | `is_preferred` | `boolean` | NO | — | — |
 | 9 | `min_purchase_qty` | `numeric` | YES | — | — |
 | 10 | `purchase_unit` | `text` | YES | — | — |
-| 11 | `effective_from` | `timestamp with time zone` | YES | — | — |
-| 12 | `effective_to` | `timestamp with time zone` | YES | — | — |
-| 13 | `state_code` | `text` | NO | — | — |
-| 14 | `source_id` | `text` | YES | — | ⚡ `UNIQUE` |
-| 15 | `source` | `text` | NO | — | — |
-| 16 | `created_by` | `text` | YES | — | — |
-| 17 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 18 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 11 | `purchase_uom_id` | `uuid` | YES | — | 🔗 `product_uoms.product_uom_id` |
+| 12 | `effective_from` | `timestamp with time zone` | YES | — | — |
+| 13 | `effective_to` | `timestamp with time zone` | YES | — | — |
+| 14 | `state_code` | `text` | NO | — | — |
+| 15 | `source_id` | `text` | YES | — | ⚡ `UNIQUE` |
+| 16 | `source` | `text` | NO | — | — |
+| 17 | `created_by` | `text` | YES | — | — |
+| 18 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 19 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.product_uoms` {#table-product-uoms}
 
@@ -1009,7 +1235,7 @@ Item masters, product groups, units of measure, supplier pricing matrix, and bil
 
 ## Sales & Distribution
 
-Sales quotations, confirmed orders, pick lists, shipments, sales invoices, and customer credit notes.
+Sales quotations, confirmed orders, pick lists, shipments, sales invoices, customer credit notes, and sales settings.
 
 ### Table: `herobm_core.backorders` {#table-backorders}
 
@@ -1093,10 +1319,17 @@ Sales quotations, confirmed orders, pick lists, shipments, sales invoices, and c
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `invoice_line_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
 | 2 | `invoice_id` | `uuid` | NO | — | 🔗 `sales_invoices.invoice_id` |
-| 3 | `sales_order_line_id` | `uuid` | NO | — | 🔗 `sales_order_lines.sales_order_line_id` |
-| 4 | `quantity_invoiced` | `numeric` | NO | — | — |
-| 5 | `price_per_unit` | `numeric` | NO | — | — |
-| 6 | `amount` | `numeric` | NO | — | — |
+| 3 | `sales_order_line_id` | `uuid` | YES | — | 🔗 `sales_order_lines.sales_order_line_id` |
+| 4 | `description` | `text` | YES | — | — |
+| 5 | `product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
+| 6 | `gl_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 7 | `project_ledger_entry_id` | `uuid` | YES | — | — |
+| 8 | `quantity_invoiced` | `numeric` | NO | — | — |
+| 9 | `price_per_unit` | `numeric` | NO | — | — |
+| 10 | `discount_percentage` | `numeric` | NO | — | — |
+| 11 | `amount` | `numeric` | NO | — | — |
+| 12 | `tax_amount` | `numeric` | NO | — | — |
+| 13 | `tax_category_id` | `uuid` | YES | — | 🔗 `tax_categories.tax_category_id` |
 
 ### Table: `herobm_core.sales_invoices` {#table-sales-invoices}
 
@@ -1104,28 +1337,29 @@ Sales quotations, confirmed orders, pick lists, shipments, sales invoices, and c
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `invoice_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
 | 2 | `invoice_number` | `text` | NO | — | ⚡ `UNIQUE` |
-| 3 | `sales_order_id` | `uuid` | NO | — | 🔗 `sales_orders.sales_order_id` |
-| 4 | `customer_id` | `uuid` | YES | — | 🔗 `customers.customer_id` |
-| 5 | `customer_name_display` | `text` | YES | — | — |
-| 6 | `customer_order_number` | `text` | YES | — | — |
-| 7 | `total_amount` | `numeric` | NO | — | — |
-| 8 | `outstanding_amount` | `numeric` | NO | — | — |
-| 9 | `tax_amount` | `numeric` | YES | — | — |
-| 10 | `base_total_amount` | `numeric` | YES | — | — |
-| 11 | `base_outstanding_amount` | `numeric` | YES | — | — |
-| 12 | `currency_code` | `text` | NO | — | 🏷️ `CHECK` |
-| 13 | `exchange_rate` | `numeric` | NO | — | — |
-| 14 | `state_code` | `text` | NO | — | — |
-| 15 | `invoice_date` | `timestamp with time zone` | YES | — | — |
-| 16 | `due_date` | `timestamp with time zone` | YES | — | — |
-| 17 | `terms_description` | `text` | YES | — | — |
-| 18 | `notes` | `text` | YES | — | — |
-| 19 | `metadata` | `jsonb` | YES | — | — |
-| 20 | `early_payment_discount` | `numeric` | YES | — | — |
-| 21 | `early_payment_discount_days` | `integer` | YES | — | — |
-| 22 | `created_by` | `text` | YES | — | — |
-| 23 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 24 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 3 | `sales_order_id` | `uuid` | YES | — | 🔗 `sales_orders.sales_order_id` |
+| 4 | `project_id` | `uuid` | YES | — | 🔗 `projects.project_id` |
+| 5 | `customer_id` | `uuid` | YES | — | 🔗 `customers.customer_id` |
+| 6 | `customer_name_display` | `text` | YES | — | — |
+| 7 | `customer_order_number` | `text` | YES | — | — |
+| 8 | `total_amount` | `numeric` | NO | — | — |
+| 9 | `outstanding_amount` | `numeric` | NO | — | — |
+| 10 | `tax_amount` | `numeric` | YES | — | — |
+| 11 | `base_total_amount` | `numeric` | YES | — | — |
+| 12 | `base_outstanding_amount` | `numeric` | YES | — | — |
+| 13 | `currency_code` | `text` | NO | — | 🏷️ `CHECK` |
+| 14 | `exchange_rate` | `numeric` | NO | — | — |
+| 15 | `state_code` | `text` | NO | — | — |
+| 16 | `invoice_date` | `timestamp with time zone` | YES | — | — |
+| 17 | `due_date` | `timestamp with time zone` | YES | — | — |
+| 18 | `terms_description` | `text` | YES | — | — |
+| 19 | `notes` | `text` | YES | — | — |
+| 20 | `metadata` | `jsonb` | YES | — | — |
+| 21 | `early_payment_discount` | `numeric` | YES | — | — |
+| 22 | `early_payment_discount_days` | `integer` | YES | — | — |
+| 23 | `created_by` | `text` | YES | — | — |
+| 24 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 25 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.sales_order_lines` {#table-sales-order-lines}
 
@@ -1259,17 +1493,30 @@ Sales quotations, confirmed orders, pick lists, shipments, sales invoices, and c
 | 28 | `credit_hold_override_at` | `timestamp with time zone` | YES | — | — |
 | 29 | `credit_hold_override_by` | `text` | YES | — | — |
 | 30 | `credit_hold_override_reason` | `text` | YES | — | — |
-| 31 | `opportunity_id` | `uuid` | YES | — | 🔗 `opportunities.opportunity_id` |
-| 32 | `created_by` | `text` | YES | — | — |
-| 33 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 34 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 31 | `discount_limit_override_at` | `timestamp with time zone` | YES | — | — |
+| 32 | `discount_limit_override_by` | `text` | YES | — | — |
+| 33 | `discount_limit_override_reason` | `text` | YES | — | — |
+| 34 | `opportunity_id` | `uuid` | YES | — | 🔗 `opportunities.opportunity_id` |
+| 35 | `created_by` | `text` | YES | — | — |
+| 36 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 37 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.sales_settings` {#table-sales-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `sales_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `sales_order_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `sales_invoice_metadata_schema` | `jsonb` | YES | — | — |
+| 4 | `credit_note_metadata_schema` | `jsonb` | YES | — | — |
+| 5 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 
 ---
 
 ## Purchasing & Procurement
 
-Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, and supplier masters.
+Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, supplier masters, and purchasing settings.
 
 ### Table: `herobm_core.goods_received` {#table-goods-received}
 
@@ -1506,6 +1753,15 @@ Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, an
 | 17 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 18 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
+### Table: `herobm_core.purchasing_settings` {#table-purchasing-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `purchasing_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `purchase_order_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `debit_note_metadata_schema` | `jsonb` | YES | — | — |
+| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
 ### Table: `herobm_core.supplier_expiries` {#table-supplier-expiries}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
@@ -1518,6 +1774,16 @@ Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, an
 | 6 | `created_by` | `text` | YES | — | — |
 | 7 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 8 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.supplier_group_pdf_hooks` {#table-supplier-group-pdf-hooks}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `supplier_group_id` | `uuid` | NO | — | 🔗 `supplier_groups.supplier_group_id` (cascade), ⚡ `UNIQUE` |
+| 3 | `hook_slug` | `text` | NO | — | ⚡ `UNIQUE` |
+| 4 | `report_id` | `uuid` | NO | — | 🔗 `pdf_templates.id` (restrict) |
+| 5 | `updated_at` | `timestamp with time zone` | NO | `now()` | — |
 
 ### Table: `herobm_core.supplier_groups` {#table-supplier-groups}
 
@@ -1578,7 +1844,7 @@ Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, an
 
 ## Warehouse & Inventory
 
-Locations, warehouse zones, bin storage, stock ledger, stock balances, and internal transfer orders.
+Locations, warehouse zones, bin storage, stock ledger, physical stocktakes, and internal transfer orders.
 
 ### Table: `herobm_core.bin_contents` {#table-bin-contents}
 
@@ -1646,6 +1912,10 @@ Locations, warehouse zones, bin storage, stock ledger, stock balances, and inter
 | 5 | `location_id` | `uuid` | NO | — | 🔗 `locations.location_id` |
 | 6 | `zone_id` | `uuid` | NO | — | 🔗 `zones.zone_id` |
 | 7 | `quantity` | `numeric` | NO | — | — |
+| 8 | `unit_cost` | `numeric` | YES | — | — |
+| 9 | `total_value` | `numeric` | YES | — | — |
+| 10 | `uom_id` | `text` | YES | — | 🔗 `uom_dictionary.uom_code` |
+| 11 | `original_quantity` | `numeric` | YES | — | — |
 
 ### Table: `herobm_core.locations` {#table-locations}
 
@@ -1665,6 +1935,63 @@ Locations, warehouse zones, bin storage, stock ledger, stock balances, and inter
 | 12 | `created_by` | `text` | YES | — | — |
 | 13 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 | 14 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.stocktake_counts` {#table-stocktake-counts}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `stocktake_count_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `stocktake_id` | `uuid` | NO | — | 🔗 `stocktakes.stocktake_id` (cascade) |
+| 3 | `stocktake_line_id` | `uuid` | YES | — | 🔗 `stocktake_lines.stocktake_line_id` (cascade) |
+| 4 | `product_id` | `uuid` | NO | — | 🔗 `products.product_id` |
+| 5 | `bin_id` | `uuid` | NO | — | 🔗 `bins.bin_id` |
+| 6 | `quantity` | `numeric` | NO | — | — |
+| 7 | `count_mode` | `text` | NO | — | — |
+| 8 | `counted_by` | `text` | NO | — | — |
+| 9 | `counted_at` | `timestamp with time zone` | YES | `now()` | — |
+| 10 | `notes` | `text` | YES | — | — |
+
+### Table: `herobm_core.stocktake_lines` {#table-stocktake-lines}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `stocktake_line_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `stocktake_id` | `uuid` | NO | — | 🔗 `stocktakes.stocktake_id` (cascade), ⚡ `UNIQUE` |
+| 3 | `product_id` | `uuid` | NO | — | 🔗 `products.product_id`, ⚡ `UNIQUE` |
+| 4 | `bin_id` | `uuid` | NO | — | 🔗 `bins.bin_id`, ⚡ `UNIQUE` |
+| 5 | `expected_quantity` | `numeric` | NO | — | — |
+| 6 | `counted_quantity` | `numeric` | YES | — | — |
+| 7 | `is_unlisted` | `boolean` | NO | — | — |
+| 8 | `notes` | `text` | YES | — | — |
+| 9 | `last_counted_at` | `timestamp with time zone` | YES | — | — |
+| 10 | `last_counted_by` | `text` | YES | — | — |
+
+### Table: `herobm_core.stocktakes` {#table-stocktakes}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `stocktake_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `stocktake_number` | `text` | NO | — | ⚡ `UNIQUE` |
+| 3 | `name` | `text` | NO | — | — |
+| 4 | `location_id` | `uuid` | NO | — | 🔗 `locations.location_id` |
+| 5 | `state_code` | `text` | NO | — | — |
+| 6 | `scope_type` | `text` | NO | — | — |
+| 7 | `zone_filter` | `text` | YES | — | — |
+| 8 | `bin_pattern` | `text` | YES | — | — |
+| 9 | `is_blind_count` | `boolean` | NO | — | — |
+| 10 | `notes` | `text` | YES | — | — |
+| 11 | `inventory_entry_id` | `uuid` | YES | — | 🔗 `inventory_entries.entry_id` |
+| 12 | `created_by` | `text` | YES | — | — |
+| 13 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 14 | `opened_by` | `text` | YES | — | — |
+| 15 | `opened_at` | `timestamp with time zone` | YES | — | — |
+| 16 | `reviewed_by` | `text` | YES | — | — |
+| 17 | `reviewed_at` | `timestamp with time zone` | YES | — | — |
+| 18 | `submitted_by` | `text` | YES | — | — |
+| 19 | `submitted_on` | `timestamp with time zone` | YES | — | — |
+| 20 | `cancelled_by` | `text` | YES | — | — |
+| 21 | `cancelled_at` | `timestamp with time zone` | YES | — | — |
+| 22 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.transfer_order_lines` {#table-transfer-order-lines}
 
@@ -1955,7 +2282,9 @@ Chart of accounts, double-entry journals, fiscal periods, bank reconciliation, t
 | 14 | `reconciliation_id` | `uuid` | YES | — | 🔗 `gl_reconciliations.reconciliation_id` |
 | 15 | `cost_center_id` | `uuid` | YES | — | 🔗 `cost_centers.cost_center_id` |
 | 16 | `activity_id` | `uuid` | YES | — | 🔗 `activities.activity_id` |
-| 17 | `match_group_id` | `uuid` | YES | — | 🔗 `gl_match_groups.match_group_id` |
+| 17 | `project_id` | `uuid` | YES | — | 🔗 `projects.project_id` |
+| 18 | `project_task_id` | `uuid` | YES | — | 🔗 `project_tasks.project_task_id` |
+| 19 | `match_group_id` | `uuid` | YES | — | 🔗 `gl_match_groups.match_group_id` |
 
 ### Table: `herobm_core.gl_match_groups` {#table-gl-match-groups}
 
@@ -2012,10 +2341,11 @@ Chart of accounts, double-entry journals, fiscal periods, bank reconciliation, t
 | 26 | `default_fee_revenue_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
 | 27 | `default_discounts_received_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
 | 28 | `default_discounts_given_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
-| 29 | `default_otc_cash_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
-| 30 | `default_otc_card_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
-| 31 | `default_suspense_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
-| 32 | `default_retained_earnings_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 29 | `default_bank_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 30 | `default_otc_cash_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 31 | `default_otc_card_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 32 | `default_suspense_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
+| 33 | `default_retained_earnings_account_id` | `uuid` | YES | — | 🔗 `gl_accounts.gl_account_id` |
 
 ### Table: `herobm_core.payment_allocations` {#table-payment-allocations}
 
@@ -2132,7 +2462,15 @@ Chart of accounts, double-entry journals, fiscal periods, bank reconciliation, t
 
 ## Manufacturing & Work Orders
 
-Production work orders, component allocations, and manufacturing picking tickets.
+Production work orders, component allocations, manufacturing picking tickets, and manufacturing settings.
+
+### Table: `herobm_core.manufacturing_settings` {#table-manufacturing-settings}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `manufacturing_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `work_order_metadata_schema` | `jsonb` | YES | — | — |
+| 3 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.work_order_components` {#table-work-order-components}
 
@@ -2185,7 +2523,7 @@ Production work orders, component allocations, and manufacturing picking tickets
 
 ## System, Security & Telemetry
 
-User access control, API keys, webhook outbox, PDF reports, async ELT pipeline jobs, and system event logs.
+User access control, API keys, idempotency keys, webhook outbox & deliveries, PDF reports, ELT pipeline jobs, and system event logs.
 
 ### Table: `herobm_core._pipeline_jobs` {#table--pipeline-jobs}
 
@@ -2210,8 +2548,11 @@ User access control, API keys, webhook outbox, PDF reports, async ELT pipeline j
 | 4 | `prefix` | `text` | NO | — | — |
 | 5 | `role` | `text` | NO | — | — |
 | 6 | `is_active` | `boolean` | NO | — | — |
-| 7 | `created_by` | `text` | NO | — | — |
-| 8 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+| 7 | `scopes` | `jsonb` | YES | — | — |
+| 8 | `expires_at` | `timestamp with time zone` | YES | — | — |
+| 9 | `last_used_at` | `timestamp with time zone` | YES | — | — |
+| 10 | `created_by` | `text` | NO | — | — |
+| 11 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 
 ### Table: `herobm_core.app_settings` {#table-app-settings}
 
@@ -2335,6 +2676,21 @@ User access control, API keys, webhook outbox, PDF reports, async ELT pipeline j
 | 6 | `payload` | `jsonb` | YES | — | — |
 | 7 | `actor` | `text` | YES | — | — |
 | 8 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
+
+### Table: `herobm_core.idempotency_keys` {#table-idempotency-keys}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `actor` | `text` | NO | — | — |
+| 2 | `idempotency_key` | `text` | NO | — | — |
+| 3 | `method` | `text` | NO | — | — |
+| 4 | `path` | `text` | NO | — | — |
+| 5 | `request_hash` | `text` | NO | — | — |
+| 6 | `state` | `text` | NO | — | — |
+| 7 | `status_code` | `integer` | YES | — | — |
+| 8 | `response_body` | `jsonb` | YES | — | — |
+| 9 | `created_on` | `timestamp with time zone` | NO | `now()` | — |
+| 10 | `expires_at` | `timestamp with time zone` | NO | — | — |
 
 ### Table: `herobm_core.integration_events` {#table-integration-events}
 
@@ -2516,6 +2872,23 @@ User access control, API keys, webhook outbox, PDF reports, async ELT pipeline j
 | 7 | `is_active` | `boolean` | NO | — | — |
 | 8 | `created_at` | `timestamp with time zone` | NO | `now()` | — |
 
+### Table: `herobm_core.webhook_deliveries` {#table-webhook-deliveries}
+
+| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | `delivery_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
+| 2 | `outbox_id` | `uuid` | YES | — | 🔗 `outbox.outbox_id` (cascade) |
+| 3 | `webhook_id` | `uuid` | NO | — | 🔗 `webhooks.webhook_id` (cascade) |
+| 4 | `event_type` | `text` | NO | — | — |
+| 5 | `status` | `webhook_delivery_status` | NO | — | — |
+| 6 | `attempt_count` | `integer` | NO | — | — |
+| 7 | `http_status` | `integer` | YES | — | — |
+| 8 | `latency_ms` | `integer` | YES | — | — |
+| 9 | `response_snippet` | `text` | YES | — | — |
+| 10 | `last_error` | `text` | YES | — | — |
+| 11 | `delivered_at` | `timestamp with time zone` | YES | — | — |
+| 12 | `created_on` | `timestamp with time zone` | NO | `now()` | — |
+
 ### Table: `herobm_core.webhooks` {#table-webhooks}
 
 | # | Column | Data Type | Nullable | Default | Constraints & Relationships |
@@ -2524,231 +2897,10 @@ User access control, API keys, webhook outbox, PDF reports, async ELT pipeline j
 | 2 | `target_url` | `text` | NO | — | — |
 | 3 | `event_types` | `jsonb` | NO | — | — |
 | 4 | `secret_key` | `text` | NO | — | — |
-| 5 | `is_active` | `boolean` | NO | — | — |
-| 6 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.crm_activity_contacts` {#table-crm-activity-contacts}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `activity_contact_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `activity_id` | `uuid` | NO | — | 🔗 `crm_activities.activity_id` (cascade) |
-| 3 | `contact_id` | `uuid` | NO | — | 🔗 `contacts.contact_id` (cascade) |
-| 4 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.crm_settings` {#table-crm-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `organization_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `opportunity_metadata_schema` | `jsonb` | YES | — | — |
-| 4 | `contact_metadata_schema` | `jsonb` | YES | — | — |
-| 5 | `customer_metadata_schema` | `jsonb` | YES | — | — |
-| 6 | `supplier_metadata_schema` | `jsonb` | YES | — | — |
-| 7 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 8 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.manufacturing_settings` {#table-manufacturing-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `manufacturing_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `work_order_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.product_settings` {#table-product-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `product_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_budget_lines` {#table-project-budget-lines}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `budget_line_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
-| 3 | `project_task_id` | `uuid` | NO | — | 🔗 `project_tasks.project_task_id` |
-| 4 | `line_type` | `text` | NO | — | — |
-| 5 | `resource_id` | `uuid` | YES | — | 🔗 `project_resources.resource_id` |
-| 6 | `product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
+| 5 | `previous_secret_key` | `text` | YES | — | — |
+| 6 | `previous_secret_expires_at` | `timestamp with time zone` | YES | — | — |
 | 7 | `description` | `text` | YES | — | — |
-| 8 | `planned_quantity` | `numeric` | NO | — | — |
-| 9 | `unit_cost` | `numeric(12, 2)` | NO | — | — |
-| 10 | `total_cost` | `numeric(12, 2)` | NO | — | — |
-| 11 | `unit_price` | `numeric(12, 2)` | NO | — | — |
-| 12 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
-| 13 | `total_price` | `numeric(12, 2)` | NO | — | — |
-| 14 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 15 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_ledger_entries` {#table-project-ledger-entries}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `ledger_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
-| 3 | `project_task_id` | `uuid` | NO | — | 🔗 `project_tasks.project_task_id` |
-| 4 | `entry_type` | `text` | NO | — | — |
-| 5 | `line_type` | `text` | NO | — | — |
-| 6 | `source_type` | `text` | NO | — | — |
-| 7 | `source_id` | `uuid` | YES | — | — |
-| 8 | `inventory_entry_id` | `uuid` | YES | — | 🔗 `inventory_entries.entry_id` |
-| 9 | `resource_id` | `uuid` | YES | — | 🔗 `project_resources.resource_id` |
-| 10 | `product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
-| 11 | `user_id` | `uuid` | YES | — | 🔗 `users.user_id` |
-| 12 | `description` | `text` | YES | — | — |
-| 13 | `quantity` | `numeric` | NO | — | — |
-| 14 | `unit_cost_base` | `numeric(12, 2)` | NO | — | — |
-| 15 | `total_cost_base` | `numeric(12, 2)` | NO | — | — |
-| 16 | `unit_price_base` | `numeric(12, 2)` | NO | — | — |
-| 17 | `discount_percentage` | `numeric(5, 2)` | YES | — | — |
-| 18 | `total_price_base` | `numeric(12, 2)` | NO | — | — |
-| 19 | `is_billable` | `boolean` | NO | — | — |
-| 20 | `is_billed` | `boolean` | NO | — | — |
-| 21 | `sales_invoice_line_id` | `uuid` | YES | — | — |
-| 22 | `budget_line_id` | `uuid` | YES | — | 🔗 `project_budget_lines.budget_line_id` |
-| 23 | `posting_date` | `timestamp with time zone` | NO | — | — |
-| 24 | `created_by` | `text` | NO | — | — |
-| 25 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_resource_assignments` {#table-project-resource-assignments}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `assignment_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` (cascade), ⚡ `UNIQUE` |
-| 3 | `resource_id` | `uuid` | NO | — | 🔗 `project_resources.resource_id`, ⚡ `UNIQUE` |
-| 4 | `notes` | `text` | YES | — | — |
-| 5 | `created_by` | `text` | YES | — | — |
-| 6 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_resources` {#table-project-resources}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `resource_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `resource_number` | `text` | NO | — | ⚡ `UNIQUE` |
-| 3 | `name` | `text` | NO | — | — |
-| 4 | `resource_type` | `text` | NO | — | — |
-| 5 | `user_id` | `uuid` | YES | — | 🔗 `users.user_id` |
-| 6 | `vendor_id` | `uuid` | YES | — | 🔗 `suppliers.vendor_id` |
-| 7 | `service_product_id` | `uuid` | YES | — | 🔗 `products.product_id` |
-| 8 | `base_uom` | `text` | NO | — | 🔗 `uom_dictionary.uom_code` |
-| 9 | `direct_unit_cost` | `numeric(12, 2)` | NO | — | — |
-| 10 | `unit_price` | `numeric(12, 2)` | NO | — | — |
-| 11 | `is_active` | `boolean` | NO | — | — |
-| 12 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 13 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_settings` {#table-project-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `project_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.project_tasks` {#table-project-tasks}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `project_task_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `project_id` | `uuid` | NO | — | 🔗 `projects.project_id` |
-| 3 | `task_code` | `text` | NO | — | — |
-| 4 | `name` | `text` | NO | — | — |
-| 5 | `description` | `text` | YES | — | — |
-| 6 | `parent_task_id` | `uuid` | YES | — | 🔗 `project_tasks.project_task_id` |
-| 7 | `state_code` | `text` | NO | — | — |
-| 8 | `is_milestone` | `boolean` | NO | — | — |
-| 9 | `is_billable` | `boolean` | NO | — | — |
-| 10 | `planned_start_date` | `timestamp with time zone` | YES | — | — |
-| 11 | `planned_end_date` | `timestamp with time zone` | YES | — | — |
-| 12 | `actual_start_date` | `timestamp with time zone` | YES | — | — |
-| 13 | `actual_end_date` | `timestamp with time zone` | YES | — | — |
-| 14 | `created_by` | `text` | YES | — | — |
-| 15 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 16 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.purchasing_settings` {#table-purchasing-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `purchasing_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `purchase_order_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `debit_note_metadata_schema` | `jsonb` | YES | — | — |
-| 4 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.sales_settings` {#table-sales-settings}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `sales_settings_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `sales_order_metadata_schema` | `jsonb` | YES | — | — |
-| 3 | `sales_invoice_metadata_schema` | `jsonb` | YES | — | — |
-| 4 | `credit_note_metadata_schema` | `jsonb` | YES | — | — |
-| 5 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
-
-### Table: `herobm_core.stocktake_counts` {#table-stocktake-counts}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `stocktake_count_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `stocktake_id` | `uuid` | NO | — | 🔗 `stocktakes.stocktake_id` (cascade) |
-| 3 | `stocktake_line_id` | `uuid` | YES | — | 🔗 `stocktake_lines.stocktake_line_id` (cascade) |
-| 4 | `product_id` | `uuid` | NO | — | 🔗 `products.product_id` |
-| 5 | `bin_id` | `uuid` | NO | — | 🔗 `bins.bin_id` |
-| 6 | `quantity` | `numeric` | NO | — | — |
-| 7 | `count_mode` | `text` | NO | — | — |
-| 8 | `counted_by` | `text` | NO | — | — |
-| 9 | `counted_at` | `timestamp with time zone` | YES | `now()` | — |
-| 10 | `notes` | `text` | YES | — | — |
-
-### Table: `herobm_core.stocktake_lines` {#table-stocktake-lines}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `stocktake_line_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `stocktake_id` | `uuid` | NO | — | 🔗 `stocktakes.stocktake_id` (cascade), ⚡ `UNIQUE` |
-| 3 | `product_id` | `uuid` | NO | — | 🔗 `products.product_id`, ⚡ `UNIQUE` |
-| 4 | `bin_id` | `uuid` | NO | — | 🔗 `bins.bin_id`, ⚡ `UNIQUE` |
-| 5 | `expected_quantity` | `numeric` | NO | — | — |
-| 6 | `counted_quantity` | `numeric` | YES | — | — |
-| 7 | `is_unlisted` | `boolean` | NO | — | — |
-| 8 | `notes` | `text` | YES | — | — |
-| 9 | `last_counted_at` | `timestamp with time zone` | YES | — | — |
-| 10 | `last_counted_by` | `text` | YES | — | — |
-
-### Table: `herobm_core.stocktakes` {#table-stocktakes}
-
-| # | Column | Data Type | Nullable | Default | Constraints & Relationships |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `stocktake_id` | `uuid` | NO | `gen_random_uuid()` | 🔑 `PK` |
-| 2 | `stocktake_number` | `text` | NO | — | ⚡ `UNIQUE` |
-| 3 | `name` | `text` | NO | — | — |
-| 4 | `location_id` | `uuid` | NO | — | 🔗 `locations.location_id` |
-| 5 | `state_code` | `text` | NO | — | — |
-| 6 | `scope_type` | `text` | NO | — | — |
-| 7 | `zone_filter` | `text` | YES | — | — |
-| 8 | `bin_pattern` | `text` | YES | — | — |
-| 9 | `is_blind_count` | `boolean` | NO | — | — |
-| 10 | `notes` | `text` | YES | — | — |
-| 11 | `inventory_entry_id` | `uuid` | YES | — | 🔗 `inventory_entries.entry_id` |
-| 12 | `created_by` | `text` | YES | — | — |
-| 13 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
-| 14 | `opened_by` | `text` | YES | — | — |
-| 15 | `opened_at` | `timestamp with time zone` | YES | — | — |
-| 16 | `reviewed_by` | `text` | YES | — | — |
-| 17 | `reviewed_at` | `timestamp with time zone` | YES | — | — |
-| 18 | `submitted_by` | `text` | YES | — | — |
-| 19 | `submitted_on` | `timestamp with time zone` | YES | — | — |
-| 20 | `cancelled_by` | `text` | YES | — | — |
-| 21 | `cancelled_at` | `timestamp with time zone` | YES | — | — |
-| 22 | `modified_on` | `timestamp with time zone` | YES | `now()` | — |
+| 8 | `is_active` | `boolean` | NO | — | — |
+| 9 | `created_on` | `timestamp with time zone` | YES | `now()` | — |
 
 

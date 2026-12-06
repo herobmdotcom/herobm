@@ -478,69 +478,281 @@ export function resolveProductUnitCost(
 // Discount Matrix Resolution
 // ---------------------------------------------------------------------------
 
+export type DiscountRuleOwnerType = 'customer' | 'customer_group' | 'global';
+
 export interface DiscountRule {
-  /** 'customer' = customer-specific rule, 'customer_group' = group-level rule */
-  ownerType: 'customer' | 'customer_group';
+  /** 'customer' = customer-specific rule, 'customer_group' = group-level rule, 'global' = all customers */
+  ownerType: DiscountRuleOwnerType;
   /** null = wildcard (applies to all product groups) */
   productGroupId: string | null;
-  /** The discount percentage */
-  discountPercentage: string | number;
+  /** Optional default/auto-populated discount percentage */
+  discountPercentage?: string | number | null;
+  /** Optional maximum permitted discount percentage */
+  maxDiscountPercentage?: string | number | null;
+}
+
+export type DiscountLimitScope =
+  | 'customer_product_group'
+  | 'customer_group_product_group'
+  | 'customer'
+  | 'customer_group'
+  | 'product_group'
+  | 'global'
+  | 'system_bound';
+
+export interface MaxDiscountResolution {
+  /** Effective upper bound in [0, 100] (falls back to '100' when no cap rule matches) */
+  effectiveMax: string;
+  /** Explicit max discount from the winning rule, or null if uncapped */
+  maxDiscountPercentage: string | null;
+  /** Which scope governed the cap */
+  limitingScope: DiscountLimitScope;
+}
+
+export interface LineDiscountPolicy extends MaxDiscountResolution {
+  /** Auto-populated default discount, clamped to effectiveMax */
+  defaultDiscount: string;
+}
+
+function parseClampedPercentage(val: unknown): Decimal | null {
+  if (val == null || val === '') return null;
+  try {
+    const d = new Decimal(String(val));
+    if (!d.isFinite()) return null;
+    if (d.lt(0)) return new Decimal(0);
+    if (d.gt(100)) return new Decimal(100);
+    return d;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * Resolves the effective discount for a line item using most-specific-wins.
+ * Resolves the effective maximum allowed discount for a line item (Option B — favour specificity):
  *
- * Cascade (first match wins):
+ *   Tier 1 (Specific Intersection — overrides all broader rules):
+ *     1. customer × product_group
+ *     2. customer_group × product_group
+ *
+ *   Tier 2 (Single-Axis Rules — overrides Global; min() when both axes apply):
+ *     - Customer axis: customer × NULL overrides customer_group × NULL
+ *     - Product Group axis: global × product_group
+ *     - If one or both axes are set, take Decimal.min() of the set axis(es).
+ *
+ *   Tier 3 (Global Fallback):
+ *     - global × NULL (only when neither Tier 1 nor Tier 2 defines a max)
+ *
+ *   Tier 4 (System Bound):
+ *     - 100%
+ */
+export function resolveEffectiveMaxDiscount(
+  rules: DiscountRule[],
+  productGroupId: string | null,
+): MaxDiscountResolution {
+  // Tier 1a: customer × specific product group
+  if (productGroupId) {
+    const match = rules.find(
+      r =>
+        r.ownerType === 'customer' &&
+        r.productGroupId === productGroupId &&
+        parseClampedPercentage(r.maxDiscountPercentage) !== null,
+    );
+    if (match) {
+      const cap = parseClampedPercentage(match.maxDiscountPercentage)!.toString();
+      return {
+        effectiveMax: cap,
+        maxDiscountPercentage: cap,
+        limitingScope: 'customer_product_group',
+      };
+    }
+  }
+
+  // Tier 1b: customer_group × specific product group
+  if (productGroupId) {
+    const match = rules.find(
+      r =>
+        r.ownerType === 'customer_group' &&
+        r.productGroupId === productGroupId &&
+        parseClampedPercentage(r.maxDiscountPercentage) !== null,
+    );
+    if (match) {
+      const cap = parseClampedPercentage(match.maxDiscountPercentage)!.toString();
+      return {
+        effectiveMax: cap,
+        maxDiscountPercentage: cap,
+        limitingScope: 'customer_group_product_group',
+      };
+    }
+  }
+
+  // Tier 2: Single-Axis rules (override Global; min() when both Customer axis & Product Group axis apply)
+  const customerWildcard = rules.find(
+    r =>
+      r.ownerType === 'customer' &&
+      r.productGroupId === null &&
+      parseClampedPercentage(r.maxDiscountPercentage) !== null,
+  );
+  const groupWildcard = rules.find(
+    r =>
+      r.ownerType === 'customer_group' &&
+      r.productGroupId === null &&
+      parseClampedPercentage(r.maxDiscountPercentage) !== null,
+  );
+
+  const customerAxisCap: { val: Decimal; scope: DiscountLimitScope } | null =
+    customerWildcard
+      ? {
+          val: parseClampedPercentage(customerWildcard.maxDiscountPercentage)!,
+          scope: 'customer',
+        }
+      : groupWildcard
+        ? {
+            val: parseClampedPercentage(groupWildcard.maxDiscountPercentage)!,
+            scope: 'customer_group',
+          }
+        : null;
+
+  const pgRule = productGroupId
+    ? rules.find(
+        r =>
+          r.ownerType === 'global' &&
+          r.productGroupId === productGroupId &&
+          parseClampedPercentage(r.maxDiscountPercentage) !== null,
+      )
+    : undefined;
+
+  const productGroupAxisCap: { val: Decimal; scope: DiscountLimitScope } | null =
+    pgRule
+      ? {
+          val: parseClampedPercentage(pgRule.maxDiscountPercentage)!,
+          scope: 'product_group',
+        }
+      : null;
+
+  if (customerAxisCap && productGroupAxisCap) {
+    const winner = productGroupAxisCap.val.lte(customerAxisCap.val)
+      ? productGroupAxisCap
+      : customerAxisCap;
+    const cap = winner.val.toString();
+    return {
+      effectiveMax: cap,
+      maxDiscountPercentage: cap,
+      limitingScope: winner.scope,
+    };
+  }
+  if (customerAxisCap) {
+    const cap = customerAxisCap.val.toString();
+    return {
+      effectiveMax: cap,
+      maxDiscountPercentage: cap,
+      limitingScope: customerAxisCap.scope,
+    };
+  }
+  if (productGroupAxisCap) {
+    const cap = productGroupAxisCap.val.toString();
+    return {
+      effectiveMax: cap,
+      maxDiscountPercentage: cap,
+      limitingScope: productGroupAxisCap.scope,
+    };
+  }
+
+  // Tier 3: Global fallback (global × NULL)
+  const globalWildcard = rules.find(
+    r =>
+      r.ownerType === 'global' &&
+      r.productGroupId === null &&
+      parseClampedPercentage(r.maxDiscountPercentage) !== null,
+  );
+  if (globalWildcard) {
+    const cap = parseClampedPercentage(
+      globalWildcard.maxDiscountPercentage,
+    )!.toString();
+    return {
+      effectiveMax: cap,
+      maxDiscountPercentage: cap,
+      limitingScope: 'global',
+    };
+  }
+
+  // Tier 4: Uncapped (system mathematical bound)
+  return {
+    effectiveMax: '100',
+    maxDiscountPercentage: null,
+    limitingScope: 'system_bound',
+  };
+}
+
+/**
+ * Resolves the effective default discount for a line item using most-specific-wins,
+ * clamped by the effective maximum discount so auto-populated defaults never violate a cap.
+ *
+ * Cascade (first match with non-null discountPercentage wins):
  *   1. customer × product_group
  *   2. customer_group × product_group
  *   3. customer × wildcard (null product_group)
  *   4. customer_group × wildcard (null product_group)
- *   5. 0%
+ *   5. global × product_group
+ *   6. global × wildcard (null product_group)
+ *   7. 0%
  *
- * @param rules - All discount_matrix rows relevant to this customer + customer group
+ * @param rules - All discount_matrix rows relevant to this customer + customer group + global
  * @param productGroupId - The product group of the line item (null if product has no group)
  */
 export function resolveEffectiveDiscount(
   rules: DiscountRule[],
   productGroupId: string | null,
 ): string {
-  const parse = (val: unknown): number => {
-    if (val == null || val === '') return 0;
-    const parsed = Number(val);
-    if (isNaN(parsed)) return 0;
-    return Math.min(Math.max(parsed, 0), 100);
+  return resolveLineDiscountPolicy(rules, productGroupId).defaultDiscount;
+}
+
+/**
+ * Resolves both default discount (clamped to max) and effective max discount in one pass.
+ */
+export function resolveLineDiscountPolicy(
+  rules: DiscountRule[],
+  productGroupId: string | null,
+): LineDiscountPolicy {
+  const maxRes = resolveEffectiveMaxDiscount(rules, productGroupId);
+  const maxDec = new Decimal(maxRes.effectiveMax);
+
+  const findDefault = (
+    ownerType: DiscountRuleOwnerType,
+    pgId: string | null,
+  ): Decimal | null => {
+    const match = rules.find(
+      r =>
+        r.ownerType === ownerType &&
+        r.productGroupId === pgId &&
+        parseClampedPercentage(r.discountPercentage) !== null,
+    );
+    return match ? parseClampedPercentage(match.discountPercentage) : null;
   };
 
-  // Priority 1: customer × specific product group
+  let resolved: Decimal | null = null;
   if (productGroupId) {
-    const match = rules.find(
-      r => r.ownerType === 'customer' && r.productGroupId === productGroupId,
-    );
-    if (match) return parse(match.discountPercentage).toString();
+    resolved =
+      findDefault('customer', productGroupId) ??
+      findDefault('customer_group', productGroupId);
+  }
+  if (resolved === null) {
+    resolved =
+      findDefault('customer', null) ?? findDefault('customer_group', null);
+  }
+  if (resolved === null && productGroupId) {
+    resolved = findDefault('global', productGroupId);
+  }
+  if (resolved === null) {
+    resolved = findDefault('global', null);
   }
 
-  // Priority 2: customer_group × specific product group
-  if (productGroupId) {
-    const match = rules.find(
-      r => r.ownerType === 'customer_group' && r.productGroupId === productGroupId,
-    );
-    if (match) return parse(match.discountPercentage).toString();
-  }
+  const rawDefault = resolved ?? new Decimal(0);
+  const clampedDefault = Decimal.min(rawDefault, maxDec);
 
-  // Priority 3: customer × wildcard
-  const customerWildcard = rules.find(
-    r => r.ownerType === 'customer' && r.productGroupId === null,
-  );
-  if (customerWildcard) return parse(customerWildcard.discountPercentage).toString();
-
-  // Priority 4: customer_group × wildcard
-  const groupWildcard = rules.find(
-    r => r.ownerType === 'customer_group' && r.productGroupId === null,
-  );
-  if (groupWildcard) return parse(groupWildcard.discountPercentage).toString();
-
-  // Priority 5: no discount
-  return '0';
+  return {
+    ...maxRes,
+    defaultDiscount: clampedDefault.toString(),
+  };
 }
 
 // ---------------------------------------------------------------------------

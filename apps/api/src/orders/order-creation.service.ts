@@ -20,6 +20,7 @@ import {
   Injectable,
   InternalServerErrorException,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import Decimal from 'decimal.js';
@@ -47,6 +48,8 @@ import { CustomersService } from '../customers/customers.service';
 import { EmailService } from '../email/email.service';
 import { EnrichmentService } from '../enrichment/enrichment.service';
 import { PdfTemplatesService } from '../pdf-templates/pdf-templates.service';
+import type { JwtUser } from '../auth/auth-user.decorator';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import { ProductsService } from '../products/products.service';
 import { TaxCategoriesService } from '../tax/tax-categories.service';
 import { OrderStateService } from './order-state.service';
@@ -77,6 +80,8 @@ export class OrderCreationService {
     private readonly coreService: OrdersCoreService,
     private readonly ordersQueryService: OrdersQueryService,
     private readonly orderStateService: OrderStateService,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
   ) {}
 
   private readonly logger = new Logger(OrderCreationService.name);
@@ -88,7 +93,7 @@ export class OrderCreationService {
   /**
    * Create a new sales order with line items.
    */
-  async create(dto: CreateOrderDto, actor: string) {
+  async create(dto: CreateOrderDto, actor: string, user?: JwtUser) {
     if (!(await verifySystemHealth(this.db))) {
       throw new InternalServerErrorException(
         'Deadlock detected in transactional locking protocol: unable to acquire row share lock.',
@@ -228,6 +233,30 @@ export class OrderCreationService {
           .then((r) => r[0]?.name ?? '');
       }
 
+      // Enforce discount_matrix max discount limits (supports single-step authorized override)
+      const overrideReason =
+        dto.discountOverrideReason ||
+        dto.lines.find((l) => l.discountOverrideReason?.trim())
+          ?.discountOverrideReason;
+      const discountCheck = this.discountControlService
+        ? await this.discountControlService.assertDiscountsWithinLimits(
+            {
+              customerId: dto.customerId,
+              user,
+              overrideReason,
+              lines: dto.lines
+                .map((l, idx) => ({ l, idx }))
+                .filter(({ l }) => l.lineType !== LineType.COMMENT)
+                .map(({ l, idx }) => ({
+                  lineLabel: `Line ${idx + 1}`,
+                  productId: l.productId ?? null,
+                  requestedDiscount: l.discountPercentage ?? '0',
+                })),
+            },
+            tx,
+          )
+        : { overridden: false, violations: [] };
+
       // Insert order header with snapshotted customer discount + GST category
       const [order] = await tx
         .insert(salesOrders)
@@ -259,6 +288,13 @@ export class OrderCreationService {
           customFields: dto.customFields || null,
           metadata: dto.metadata || null,
           opportunityId: dto.opportunityId || null,
+          discountLimitOverrideAt: discountCheck.overridden ? new Date() : null,
+          discountLimitOverrideBy: discountCheck.overridden
+            ? (discountCheck.overrideBy ?? actor)
+            : null,
+          discountLimitOverrideReason: discountCheck.overridden
+            ? (discountCheck.overrideReason ?? null)
+            : null,
         })
         .returning();
 
@@ -514,6 +550,12 @@ export class OrderCreationService {
           customerId: dto.customerId,
           customerName: customerObj?.name,
           lineCount: lineValues.length,
+          ...(discountCheck.overridden
+            ? {
+                discountLimitOverrideReason: discountCheck.overrideReason,
+                discountLimitOverrideViolations: discountCheck.violations,
+              }
+            : {}),
         },
         actor,
       });
@@ -569,27 +611,26 @@ export class OrderCreationService {
         .where(eq(salesOrders.salesOrderId, id))
         .returning();
 
+      const eventChanges: Record<string, unknown> = { ...audit.changes };
+      const eventPreviousValues: Record<string, unknown> = {
+        ...audit.previousValues,
+      };
+
       if (audit.changes.fulfillmentLocationId) {
         await tx
           .update(salesOrderLineItems)
           .set({
-            fulfillmentLocationId: audit.changes
-              .fulfillmentLocationId as string,
+            fulfillmentLocationId: audit.changes.fulfillmentLocationId,
           })
           .where(eq(salesOrderLineItems.salesOrderId, id));
 
         const [loc] = await tx
           .select({ name: locations.name })
           .from(locations)
-          .where(
-            eq(
-              locations.locationId,
-              audit.changes.fulfillmentLocationId as string,
-            ),
-          );
+          .where(eq(locations.locationId, audit.changes.fulfillmentLocationId));
         if (loc) {
-          audit.changes.fulfillmentLocation = loc.name;
-          delete audit.changes.fulfillmentLocationId;
+          eventChanges.fulfillmentLocation = loc.name;
+          delete eventChanges.fulfillmentLocationId;
         }
       }
 
@@ -604,8 +645,8 @@ export class OrderCreationService {
             ),
           );
         if (loc) {
-          audit.previousValues.fulfillmentLocation = loc.name;
-          delete audit.previousValues.fulfillmentLocationId;
+          eventPreviousValues.fulfillmentLocation = loc.name;
+          delete eventPreviousValues.fulfillmentLocationId;
         }
       }
 
@@ -616,8 +657,8 @@ export class OrderCreationService {
           eventType: EventType.UPDATED,
           entityDisplayName: existing.orderNumber,
           payload: {
-            changes: audit.changes,
-            previousValues: audit.previousValues,
+            changes: eventChanges,
+            previousValues: eventPreviousValues,
           },
           actor,
         });

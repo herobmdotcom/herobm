@@ -142,7 +142,7 @@ export default function ReceptionDetailContent({ id }: { id: string }) {
 
     setCancelling(true);
     try {
-      await api.goodsReceivedControllerCancelReception(data.goodsReceivedId, {});
+      await api.goodsReceivedControllerCancelReception(data.goodsReceivedId);
       toast.success('Receipt cancelled successfully');
       fetchReception();
     } catch (err) {

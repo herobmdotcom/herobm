@@ -128,6 +128,7 @@ p, admin, fiscal-periods, write, allow
 
 p, admin, payments, read, allow
 p, admin, payments, write, allow
+p, admin, payments, handle, allow
 p, admin, payments, archive, allow
 
 p, admin, credit-control, read, allow
@@ -182,6 +183,7 @@ p, finance, gl, write, allow
 p, finance, fiscal-periods, read, allow
 p, finance, fiscal-periods, write, allow
 p, finance, payments, write, allow
+p, finance, payments, handle, allow
 p, finance, sales-orders, invoice, allow
 p, finance, purchase-orders, invoice, allow
 p, finance, sales-returns, invoice, allow
@@ -192,9 +194,10 @@ p, finance, purchase-debit-notes, invoice, allow
 p, finance, sales-credit-notes, read, allow
 p, finance, sales-credit-notes, invoice, allow
 
-# sales — viewer + customer/order writes
+# sales — viewer + customer/order writes + customer receipt handling
 p, sales, customers, write, allow
 p, sales, sales-orders, write, allow
+p, sales, payments, handle, allow
 
 # warehouse — viewer + order writes (pick/ship) + purchase/reception writes
 p, warehouse, sales-orders, write, allow

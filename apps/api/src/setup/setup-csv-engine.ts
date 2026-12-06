@@ -12,6 +12,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { Readable } from 'stream';
 import { emitEvent } from '../common/emit-event';
 import { EntityType } from '../common/event-types';
+import { randomUUID } from 'crypto';
 import { DrizzleDB } from '../drizzle/drizzle.module';
 import { getCsvProjection, hasCsvProjection } from './setup-csv-projections';
 import { CsvRegistryEntry } from './setup-csv-registry';
@@ -31,15 +32,17 @@ export function formatCsvCell(val: unknown): string {
     return val.toString();
   }
   if (typeof val === 'string') {
+    // ADV-263: Neutralize spreadsheet formula injection prefixes (=, +, -, @, tab, CR)
+    const safeVal = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
     if (
-      val.includes(',') ||
-      val.includes('"') ||
-      val.includes('\n') ||
-      val.includes('\r')
+      safeVal.includes(',') ||
+      safeVal.includes('"') ||
+      safeVal.includes('\n') ||
+      safeVal.includes('\r')
     ) {
-      return `"${val.replace(/"/g, '""')}"`;
+      return `"${safeVal.replace(/"/g, '""')}"`;
     }
-    return val;
+    return safeVal;
   }
   if (typeof val === 'object') {
     const str = JSON.stringify(val);
@@ -245,7 +248,7 @@ export async function executeCsvEngine(params: {
     .limit(1);
   if (runningJob) throw new BadRequestException('A job is already running');
 
-  const jobId = Math.random().toString(36).substring(7);
+  const jobId = randomUUID();
   await db.insert(pipelineJobs).values({
     jobId,
     type: 'csv',

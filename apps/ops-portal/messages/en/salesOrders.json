@@ -130,6 +130,20 @@
     "overview": "Overview"
   },
   "demandedQty": "{qty} demanded",
+  "discountLimit": {
+    "description": "This discount exceeds the configured maximum allowed discount. Providing an override reason will allow this discount to be saved and audited.",
+    "noReasonError": "Please provide a reason.",
+    "overriddenBy": "Overridden by {user}",
+    "overriddenDesc": "The maximum discount limit for this order has been manually overridden.",
+    "overriddenDescWithReason": "The maximum discount limit has been manually overridden. Reason: {reason}",
+    "overriddenTitle": "Discount Limit Overridden",
+    "overrideBtn": "Override Limit",
+    "overriding": "Overriding...",
+    "reasonLabel": "Reason for override",
+    "reasonPlaceholder": "e.g. Approved by Sales Manager for bulk order",
+    "success": "Discount limit overridden successfully.",
+    "title": "Override Discount Limit"
+  },
   "discountPercent": "{disc}% disc",
   "discrepancies": {
     "acknowledgeCheckbox": "I acknowledge the part availability issues listed above and wish to proceed with order confirmation.",

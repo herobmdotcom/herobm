@@ -1,3 +1,5 @@
+import { RECONCILIATION_STATE } from '@herobm/shared';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsDateString,
@@ -71,6 +73,7 @@ export class ReconciliationDetailResponseDto {
   accountName!: string;
   statementDate!: string;
   statementBalance!: number;
+  @ApiProperty({ enum: Object.values(RECONCILIATION_STATE) })
   status!: string;
   openingBalance!: number;
   clearedBalance!: number;
@@ -81,17 +84,7 @@ export class UnreconciledLinesResponseDto {
   data!: Record<string, unknown>[];
 }
 
-export class ToggleLineResponseDto {
-  success!: boolean;
-}
-
-export class PostReconciliationResponseDto {
-  success!: boolean;
-}
-
-export class DiscardReconciliationResponseDto {
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../../common/dto/success-response.dto';
 
 export class CreateAdjustmentResponseDto {
   success!: boolean;

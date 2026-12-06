@@ -719,7 +719,7 @@ describe('ProductsWriteService', () => {
         {
           vendorId,
           supplierPartNumber: 'PART-XYZ',
-          costPrice: 42.5,
+          costPrice: '42.5',
         },
         'admin',
       );

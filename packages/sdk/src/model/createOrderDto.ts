@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { CreateOrderDtoMetadata } from './createOrderDtoMetadata';
 import type { CreateOrderLineDto } from './createOrderLineDto';
@@ -14,6 +14,8 @@ export interface CreateOrderDto {
   /** @nullable */
   metadata?: CreateOrderDtoMetadata;
   opportunityId?: string;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   name?: string;
   customerId: string;
   customerOrderNumber?: string;

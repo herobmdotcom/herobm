@@ -1,17 +1,23 @@
-import { DATA_SOURCE_CONTEXT, SystemResource } from '@herobm/shared';
+import {
+  DATA_SOURCE_CONTEXT,
+  PAYMENT_TYPE,
+  SystemResource,
+} from '@herobm/shared';
 import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   forwardRef,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
   NotFoundException,
   Param,
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -25,22 +31,22 @@ import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import { EntityType } from '../common/event-types';
-import { IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { Idempotent } from '../common/idempotency/idempotent.decorator';
 import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
 import {
+  AllocateCustomerReceiptDto,
   AllocatePaymentDto,
   BatchPaymentActionDto,
-  ConfirmRejectResponseDto,
+  CreateCustomerReceiptDto,
   CreatePaymentDto,
   EmailDocumentDto,
-  EmptyBodyDto,
   ExportAbaResponseDto,
   GeneratePaymentRunDto,
   GeneratePaymentRunResponseDto,
   PaymentResponseDto,
   PaymentRunCandidateResponseDto,
+  SuccessResponseDto,
 } from './dto';
 import { PaymentsAllocationService } from './payments-allocation.service';
 import { PaymentsCoreService } from './payments-core.service';
@@ -89,7 +95,7 @@ export class PaymentsController {
   }
 
   @Get('run-candidates')
-  @CasbinAction('read')
+  @CasbinAction('write')
   @ApiOperation({
     summary: 'Get Payment Run Candidates',
     description: 'Fetch eligible invoices for a payment run on a target date.',
@@ -108,8 +114,9 @@ export class PaymentsController {
       'Generates a new payment run batch for eligible supplier invoices.',
   })
   @Post('generate-run')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
-  @ApiCreatedResponse({ type: GeneratePaymentRunResponseDto })
+  @ApiOkResponse({ type: GeneratePaymentRunResponseDto })
   async generatePaymentRun(
     @Body() dto: GeneratePaymentRunDto,
     @AuthUser() user?: JwtUser,
@@ -138,10 +145,122 @@ export class PaymentsController {
     return this.paymentsCoreService.findOne(id);
   }
 
+  @Post('customer-receipts')
+  @ApiBody({ type: CreateCustomerReceiptDto })
+  @CasbinAction('handle')
+  @Idempotent({
+    queryKey: 'payments',
+    pkField: 'paymentId',
+    idBodyPath: 'paymentId',
+  })
+  @ApiOperation({
+    summary: 'Create Customer Receipt',
+    description:
+      'Accept and optionally apply a customer receipt (OTC / front-line). Bank account is resolved server-side from default GL settings; Cheque payments are always saved as Draft until cleared by Finance.',
+  })
+  @ApiCreatedResponse({ type: PaymentResponseDto })
+  async createCustomerReceipt(
+    @Body() dto: CreateCustomerReceiptDto,
+    @AuthUser() user: { username: string },
+  ) {
+    const shouldSubmit =
+      dto.modeOfPayment === 'Cheque' ? false : Boolean(dto.submitImmediately);
+
+    return this.paymentsWriteService.createPaymentEntry(
+      {
+        paymentId: dto.paymentId,
+        paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+        partyId: dto.partyId,
+        paymentDate: dto.paymentDate,
+        modeOfPayment: dto.modeOfPayment,
+        totalAmount: dto.totalAmount,
+        referenceNumber: dto.referenceNumber,
+        currencyCode: dto.currencyCode,
+        submitImmediately: shouldSubmit,
+        allocations: dto.allocations,
+      },
+      user.username,
+    );
+  }
+
+  @Patch('customer-receipts/:id/allocate')
+  @ApiBody({ type: AllocateCustomerReceiptDto })
+  @CasbinAction('handle')
+  @ApiOperation({
+    summary: 'Allocate Customer Receipt',
+    description:
+      'Allocate an existing customer receipt to sales invoices or sales credit notes.',
+  })
+  @ApiOkResponse({ type: PaymentResponseDto })
+  async allocateCustomerReceipt(
+    @Param('id') id: string,
+    @Body() dto: AllocateCustomerReceiptDto,
+    @AuthUser() user: { username: string },
+  ) {
+    const payment = await this.paymentsCoreService.findOne(id);
+    if (!payment) {
+      throw new NotFoundException(`Payment '${id}' not found`);
+    }
+    if (payment.paymentType !== PAYMENT_TYPE.CUSTOMER_RECEIPT) {
+      throw new ForbiddenException(
+        'Only customer receipts can be allocated via this endpoint.',
+      );
+    }
+    return this.paymentsAllocationService.allocatePayment(
+      id,
+      dto,
+      user.username,
+    );
+  }
+
+  @Post('customer-receipts/:id/email-receipt')
+  @HttpCode(HttpStatus.OK)
+  @ApiBody({ type: EmailDocumentDto })
+  @CasbinAction('handle')
+  @ApiOperation({
+    summary: 'Email Customer Payment Receipt',
+    description:
+      'Generates a Customer Payment Receipt PDF and queues an email outbox message to the specified recipient.',
+  })
+  @ApiOkResponse({
+    description: 'Email queued successfully.',
+    schema: { type: 'object', properties: { success: { type: 'boolean' } } },
+  })
+  async emailCustomerReceipt(
+    @Param('id') id: string,
+    @Body() dto: EmailDocumentDto,
+    @AuthUser() user: JwtUser,
+  ) {
+    const payment = await this.paymentsCoreService.findOne(id);
+    if (!payment) {
+      throw new NotFoundException(`Payment '${id}' not found`);
+    }
+    if (payment.paymentType !== PAYMENT_TYPE.CUSTOMER_RECEIPT) {
+      throw new ForbiddenException(
+        'Only customer receipts can be emailed via this endpoint.',
+      );
+    }
+
+    return this.documentDispatchService.emailDocument(
+      {
+        targetId: id,
+        hookSlug: 'customer-payment-receipt',
+        contextSlug: DATA_SOURCE_CONTEXT.CUSTOMER_PAYMENT_RECEIPT,
+        entityType: EntityType.PAYMENT,
+        entityId: id,
+        emailAddress: dto.emailAddress,
+        subject: dto.subject,
+        body: dto.body,
+        customPdfText: dto.customPdfText,
+        fallbackFileName: `Receipt-${payment.paymentNumber || id}.pdf`,
+      },
+      user,
+    );
+  }
+
   @Post()
   @ApiBody({ type: CreatePaymentDto })
   @CasbinAction('write')
-  @UseInterceptors(IdempotencyInterceptor)
   @Idempotent({
     queryKey: 'payments',
     pkField: 'paymentId',
@@ -160,7 +279,6 @@ export class PaymentsController {
   }
 
   @Patch(':id/submit')
-  @ApiBody({ type: EmptyBodyDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Submit Payment',
@@ -195,7 +313,6 @@ export class PaymentsController {
   }
 
   @Patch(':id/cancel')
-  @ApiBody({ type: EmptyBodyDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Cancel Payment',
@@ -217,20 +334,21 @@ export class PaymentsController {
   })
   @ApiOkResponse({
     description: 'Payment successfully deleted',
-    type: ConfirmRejectResponseDto,
+    type: SuccessResponseDto,
   })
   remove(@Param('id') id: string) {
     return this.paymentsWriteService.removePayment(id);
   }
 
   @Post('export-aba')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: BatchPaymentActionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Export ABA',
     description: 'Export selected payments into an ABA file format.',
   })
-  @ApiCreatedResponse({ type: ExportAbaResponseDto }) // Uses same response DTO
+  @ApiOkResponse({ type: ExportAbaResponseDto }) // Uses same response DTO
   async exportAba(
     @Body() dto: BatchPaymentActionDto,
     @AuthUser() user: { username: string },
@@ -243,13 +361,14 @@ export class PaymentsController {
   }
 
   @Post('export-nacha')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: BatchPaymentActionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Export NACHA',
     description: 'Export selected payments into a NACHA ACH file format.',
   })
-  @ApiCreatedResponse({ type: ExportAbaResponseDto }) // Uses same response DTO { fileContent: string }
+  @ApiOkResponse({ type: ExportAbaResponseDto }) // Uses same response DTO { fileContent: string }
   async exportNacha(
     @Body() dto: BatchPaymentActionDto,
     @AuthUser() user: { username: string },
@@ -262,13 +381,14 @@ export class PaymentsController {
   }
 
   @Post('confirm-exported')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: BatchPaymentActionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Confirm Exported Payments',
     description: 'Mark a batch of exported payments as confirmed.',
   })
-  @ApiCreatedResponse({ type: ConfirmRejectResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async confirmExported(
     @Body() dto: BatchPaymentActionDto,
     @AuthUser() user: { username: string },
@@ -280,13 +400,14 @@ export class PaymentsController {
   }
 
   @Post('reject-exported')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: BatchPaymentActionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Reject Exported Payments',
     description: 'Mark a batch of exported payments as rejected.',
   })
-  @ApiCreatedResponse({ type: ConfirmRejectResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async rejectExported(
     @Body() dto: BatchPaymentActionDto,
     @AuthUser() user: { username: string },
@@ -298,13 +419,14 @@ export class PaymentsController {
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Email Payment Document / Remittance Advice',
     description:
       'Generates a Payment Document (e.g. Supplier Remittance Advice) PDF using the active template/hook and queues an email outbox message to the specified recipient.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

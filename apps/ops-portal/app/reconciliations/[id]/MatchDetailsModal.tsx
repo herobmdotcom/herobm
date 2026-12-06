@@ -43,8 +43,7 @@ export default function MatchDetailsModal({
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [bankRes, journalRes, metadataRes] = await Promise.all([
-        api.bankStatementControllerGetLines({ glAccountId, isReconciled: undefined }),
+      const [journalRes, metadataRes] = await Promise.all([
         api.reconciliationControllerGetLines(reconciliationId),
         api.bankStatementControllerGetMatchGroup(matchGroupId).catch(() => ({ data: null }))
       ]);
@@ -58,7 +57,38 @@ export default function MatchDetailsModal({
         }
       }
 
-      const bLines = (bankRes.data || []).filter(l => l.matchGroupId === matchGroupId);
+      const fetchAllBankLines = async () => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- External API integration boundaries where exact types are unknown.
+        const collected: Record<string, any>[] = [];
+        let cursor: string | undefined;
+        let pages = 0;
+        do {
+          const bankRes = await api.bankStatementControllerGetLines({
+            glAccountId,
+            limit: 2000,
+            ...(cursor ? { cursor, direction: 'next' as const } : {}),
+          });
+          const rawBankPayload = bankRes.data as unknown;
+          if (Array.isArray(rawBankPayload)) {
+            collected.push(...rawBankPayload);
+            cursor = undefined;
+          } else {
+            const page = rawBankPayload as {
+              data?: typeof bankLines;
+              nextCursor?: string;
+            };
+            if (Array.isArray(page?.data)) {
+              collected.push(...page.data);
+            }
+            cursor = page?.nextCursor;
+          }
+          pages += 1;
+        } while (cursor && pages < 20);
+        return collected;
+      };
+
+      const bankRows = await fetchAllBankLines();
+      const bLines = bankRows.filter(l => l.matchGroupId === matchGroupId);
       const jLines = (journalRes.data || []).filter(l => l.matchGroupId === matchGroupId);
 
       setBankLines(bLines);

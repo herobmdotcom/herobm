@@ -80,12 +80,14 @@ export {
   RECONCILIATION_LIFECYCLE,
   STOCKTAKE_LIFECYCLE,
   SHIPMENT_LIFECYCLE,
+  GOODS_RECEIVED_LIFECYCLE,
   PURCHASE_RETURN_LIFECYCLE,
   PURCHASE_RETURN_SHIPMENT_LIFECYCLE,
   PURCHASE_DEBIT_NOTE_LIFECYCLE,
   RETURN_LIFECYCLE,
   SALES_CREDIT_NOTE_LIFECYCLE,
   SALES_ORDER_PICK_LIFECYCLE,
+  TRANSFER_ORDER_PICK_LIFECYCLE,
   BACKORDER_LIFECYCLE,
   PROJECT_LIFECYCLE,
   PROJECT_TASK_LIFECYCLE,
@@ -179,6 +181,8 @@ export {
 export {
   SYSTEM_REPORTS,
   PUBLIC_REPORT_HOOKS,
+  CUSTOMER_GROUP_REPORT_HOOKS,
+  SUPPLIER_GROUP_REPORT_HOOKS,
   getReportByHook,
   getReportBySlug,
 } from './reports';
@@ -223,7 +227,7 @@ export type {
   ResolveSalesLineAvailabilityParams,
 } from './inventory';
 
-export type { ReportDefinition } from './reports';
+export type { ReportDefinition, ReportHookPartyScope } from './reports';
 
 export { formatCompositeQuantity, calculateUomPriceAdjustment, normalizeUomCode } from './uom';
 export type { ProductUom } from './uom';
@@ -264,10 +268,12 @@ export * from './orders';
 export * from './telemetry';
 export * from './contacts';
 export * from './event-types';
+export * from './event-schemas';
 export * from './ledger-hash';
 export * from './tax';
 export * from './crm';
 export * from './projects';
 export * from './date';
+export * from './custom-fields';
 export { Decimal } from 'decimal.js';
 

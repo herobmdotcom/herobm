@@ -19,8 +19,12 @@ export const RATE_LIMITS = {
     limit: isProd ? 5 : isTest ? 100 : 1000,
     ttl: 60000,
   },
+  AUTH_LOGOUT: {
+    limit: isProd ? 30 : isTest ? 10000 : 10000,
+    ttl: 60000,
+  },
   AUTH_ME: {
-    limit: isProd ? 30 : isTest ? 100 : 10000,
+    limit: isProd ? 30 : isTest ? 10000 : 10000,
     ttl: 60000,
   },
   AUTH_2FA_VERIFY: {

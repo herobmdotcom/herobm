@@ -1,4 +1,8 @@
-import { getSdkConfig } from './config';
+import { getSdkConfig, SdkConfig } from './config';
+
+export interface SdkRequestInit extends RequestInit {
+  sdkConfig?: Partial<SdkConfig>;
+}
 
 /**
  * Standardized API Error class matching the backend error shape.
@@ -15,33 +19,80 @@ export class SdkApiError extends Error {
   }
 }
 
+const API_PREFIX_EXCLUDED_PATHS = ['/llms.txt', '/internal/setup/webhook'];
+
+/**
+ * Join a configured SDK baseUrl with an OpenAPI endpoint path, collapsing
+ * duplicate `/api` boundaries when callers pass a baseUrl ending in `/api`
+ * alongside `/api/...` paths emitted by the unified OpenAPI spec, and stripping
+ * `/api` from `baseUrl` for prefix-excluded root routes (`/llms.txt`,
+ * `/internal/setup/webhook`).
+ */
+export function joinApiUrl(baseUrl: string, url: string): string {
+  const trimmedBase = (baseUrl || '').replace(/\/+$/, '');
+  const normalizedPath = url.startsWith('/') ? url : `/${url}`;
+  const pathOnly = normalizedPath.split(/[?#]/, 1)[0];
+
+  if (trimmedBase.endsWith('/api')) {
+    if (pathOnly === '/api' || pathOnly.startsWith('/api/')) {
+      return `${trimmedBase}${normalizedPath.slice(4)}`;
+    }
+
+    if (
+      API_PREFIX_EXCLUDED_PATHS.includes(pathOnly) ||
+      pathOnly.startsWith('/llms.txt/')
+    ) {
+      return `${trimmedBase.slice(0, -4)}${normalizedPath}`;
+    }
+  }
+
+  return `${trimmedBase}${normalizedPath}`;
+}
+
 /**
  * Custom fetch mutator for Orval.
- * Automatically injects the Base URL and JWT Authorization header.
+ * Automatically injects the Base URL, JWT Authorization header, and x-api-key header.
  * Handles 401 status codes securely.
  */
 export const customFetch = async <T>(
   url: string,
-  options: RequestInit
+  options?: SdkRequestInit,
+  configOverride?: Partial<SdkConfig>,
 ): Promise<T> => {
-  const sdkConfig = getSdkConfig();
+  const { sdkConfig: optionSdkConfig, ...fetchOptions } = options ?? {};
+  const sdkConfig: SdkConfig = {
+    ...getSdkConfig(),
+    ...optionSdkConfig,
+    ...configOverride,
+  };
   const token = sdkConfig.getToken();
+  const apiKey = sdkConfig.getApiKey?.();
 
-  const headers = new Headers(options.headers);
+  const headers = new Headers(fetchOptions.headers);
 
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  if (apiKey && !headers.has('x-api-key')) {
+    headers.set('x-api-key', apiKey);
+  }
+
   // Ensure content-type is set for JSON payloads
-  if (options.method !== 'GET' && options.method !== 'DELETE' && options.body && !headers.has('Content-Type')) {
+  if (
+    fetchOptions.method !== 'GET' &&
+    fetchOptions.method !== 'DELETE' &&
+    fetchOptions.body &&
+    !headers.has('Content-Type')
+  ) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const fullUrl = `${sdkConfig.baseUrl}${url}`;
+  const fullUrl = joinApiUrl(sdkConfig.baseUrl, url);
 
   const response = await fetch(fullUrl, {
-    ...options,
+    ...fetchOptions,
+    credentials: fetchOptions.credentials ?? 'same-origin',
     headers,
   });
 

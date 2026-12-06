@@ -5,9 +5,8 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
 } from 'class-validator';
-
-export class EmptyBodyDto {}
 
 export class HookDto {
   @ApiProperty() slug!: string;
@@ -54,6 +53,10 @@ export class CreateReportDto {
   @ApiProperty()
   @IsString()
   @IsNotEmpty()
+  @Matches(/^[a-z0-9][a-z0-9-]{0,99}$/, {
+    message:
+      'Slug must contain only lowercase letters, numbers, and hyphens (max 100 chars)',
+  })
   slug!: string;
 
   @ApiPropertyOptional()

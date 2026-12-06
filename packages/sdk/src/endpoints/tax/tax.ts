@@ -3,17 +3,21 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateTaxCategoryDto,
   CreateTaxPositionDto,
   CreateTaxPositionMappingDto,
+  ErrorResponseDto,
   TaxCategoriesControllerFindAllParams,
   TaxCategoriesControllerFindOneParams,
   TaxCategoryResponseDto,
   TaxPositionMappingResponseDto,
+  TaxPositionMappingsControllerFindAllParams,
   TaxPositionResponseDto,
+  TaxPositionsControllerFindAllParams,
+  TaxPositionsControllerFindOneParams,
   TaxReportResponseDto,
   TaxReportsControllerGetTaxReportParams,
   UpdateTaxCategoryDto,
@@ -30,13 +34,58 @@ export type taxCategoriesControllerFindAllResponse200 = {
   data: TaxCategoryResponseDto[]
   status: 200
 }
+
+export type taxCategoriesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxCategoriesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxCategoriesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxCategoriesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxCategoriesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxCategoriesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxCategoriesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxCategoriesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxCategoriesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxCategoriesControllerFindAllResponseSuccess = (taxCategoriesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxCategoriesControllerFindAllResponse = (taxCategoriesControllerFindAllResponseSuccess)
+export type taxCategoriesControllerFindAllResponseError = (taxCategoriesControllerFindAllResponse400 | taxCategoriesControllerFindAllResponse401 | taxCategoriesControllerFindAllResponse403 | taxCategoriesControllerFindAllResponse404 | taxCategoriesControllerFindAllResponse409 | taxCategoriesControllerFindAllResponse412 | taxCategoriesControllerFindAllResponse422 | taxCategoriesControllerFindAllResponse429 | taxCategoriesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxCategoriesControllerFindAllUrl = (params?: TaxCategoriesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -50,12 +99,12 @@ export const getTaxCategoriesControllerFindAllUrl = (params?: TaxCategoriesContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/tax-categories?${stringifiedParams}` : `/tax-categories`
+  return stringifiedParams.length > 0 ? `/api/tax-categories?${stringifiedParams}` : `/api/tax-categories`
 }
 
-export const taxCategoriesControllerFindAll = async (params?: TaxCategoriesControllerFindAllParams, options?: RequestInit): Promise<taxCategoriesControllerFindAllResponse> => {
+export const taxCategoriesControllerFindAll = async (params?: TaxCategoriesControllerFindAllParams, options?: RequestInit): Promise<taxCategoriesControllerFindAllResponseSuccess> => {
   
-  return customFetch<taxCategoriesControllerFindAllResponse>(getTaxCategoriesControllerFindAllUrl(params),
+  return customFetch<taxCategoriesControllerFindAllResponseSuccess>(getTaxCategoriesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -73,25 +122,70 @@ export type taxCategoriesControllerCreateResponse201 = {
   data: TaxCategoryResponseDto
   status: 201
 }
+
+export type taxCategoriesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxCategoriesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxCategoriesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxCategoriesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxCategoriesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxCategoriesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxCategoriesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxCategoriesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxCategoriesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxCategoriesControllerCreateResponseSuccess = (taxCategoriesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type taxCategoriesControllerCreateResponse = (taxCategoriesControllerCreateResponseSuccess)
+export type taxCategoriesControllerCreateResponseError = (taxCategoriesControllerCreateResponse400 | taxCategoriesControllerCreateResponse401 | taxCategoriesControllerCreateResponse403 | taxCategoriesControllerCreateResponse404 | taxCategoriesControllerCreateResponse409 | taxCategoriesControllerCreateResponse412 | taxCategoriesControllerCreateResponse422 | taxCategoriesControllerCreateResponse429 | taxCategoriesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxCategoriesControllerCreateUrl = () => {
 
 
   
 
-  return `/tax-categories`
+  return `/api/tax-categories`
 }
 
-export const taxCategoriesControllerCreate = async (createTaxCategoryDto: CreateTaxCategoryDto, options?: RequestInit): Promise<taxCategoriesControllerCreateResponse> => {
+export const taxCategoriesControllerCreate = async (createTaxCategoryDto: CreateTaxCategoryDto, options?: RequestInit): Promise<taxCategoriesControllerCreateResponseSuccess> => {
   
-  return customFetch<taxCategoriesControllerCreateResponse>(getTaxCategoriesControllerCreateUrl(),
+  return customFetch<taxCategoriesControllerCreateResponseSuccess>(getTaxCategoriesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -110,13 +204,58 @@ export type taxCategoriesControllerFindOneResponse200 = {
   data: TaxCategoryResponseDto
   status: 200
 }
+
+export type taxCategoriesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxCategoriesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxCategoriesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxCategoriesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxCategoriesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxCategoriesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxCategoriesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxCategoriesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxCategoriesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxCategoriesControllerFindOneResponseSuccess = (taxCategoriesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxCategoriesControllerFindOneResponse = (taxCategoriesControllerFindOneResponseSuccess)
+export type taxCategoriesControllerFindOneResponseError = (taxCategoriesControllerFindOneResponse400 | taxCategoriesControllerFindOneResponse401 | taxCategoriesControllerFindOneResponse403 | taxCategoriesControllerFindOneResponse404 | taxCategoriesControllerFindOneResponse409 | taxCategoriesControllerFindOneResponse412 | taxCategoriesControllerFindOneResponse422 | taxCategoriesControllerFindOneResponse429 | taxCategoriesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxCategoriesControllerFindOneUrl = (id: string,
     params?: TaxCategoriesControllerFindOneParams,) => {
@@ -131,13 +270,13 @@ export const getTaxCategoriesControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/tax-categories/${id}?${stringifiedParams}` : `/tax-categories/${id}`
+  return stringifiedParams.length > 0 ? `/api/tax-categories/${id}?${stringifiedParams}` : `/api/tax-categories/${id}`
 }
 
 export const taxCategoriesControllerFindOne = async (id: string,
-    params?: TaxCategoriesControllerFindOneParams, options?: RequestInit): Promise<taxCategoriesControllerFindOneResponse> => {
+    params?: TaxCategoriesControllerFindOneParams, options?: RequestInit): Promise<taxCategoriesControllerFindOneResponseSuccess> => {
   
-  return customFetch<taxCategoriesControllerFindOneResponse>(getTaxCategoriesControllerFindOneUrl(id,params),
+  return customFetch<taxCategoriesControllerFindOneResponseSuccess>(getTaxCategoriesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -155,26 +294,71 @@ export type taxCategoriesControllerUpdateResponse200 = {
   data: TaxCategoryResponseDto
   status: 200
 }
+
+export type taxCategoriesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxCategoriesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxCategoriesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxCategoriesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxCategoriesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxCategoriesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxCategoriesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxCategoriesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxCategoriesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxCategoriesControllerUpdateResponseSuccess = (taxCategoriesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxCategoriesControllerUpdateResponse = (taxCategoriesControllerUpdateResponseSuccess)
+export type taxCategoriesControllerUpdateResponseError = (taxCategoriesControllerUpdateResponse400 | taxCategoriesControllerUpdateResponse401 | taxCategoriesControllerUpdateResponse403 | taxCategoriesControllerUpdateResponse404 | taxCategoriesControllerUpdateResponse409 | taxCategoriesControllerUpdateResponse412 | taxCategoriesControllerUpdateResponse422 | taxCategoriesControllerUpdateResponse429 | taxCategoriesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxCategoriesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/tax-categories/${id}`
+  return `/api/tax-categories/${id}`
 }
 
 export const taxCategoriesControllerUpdate = async (id: string,
-    updateTaxCategoryDto: UpdateTaxCategoryDto, options?: RequestInit): Promise<taxCategoriesControllerUpdateResponse> => {
+    updateTaxCategoryDto: UpdateTaxCategoryDto, options?: RequestInit): Promise<taxCategoriesControllerUpdateResponseSuccess> => {
   
-  return customFetch<taxCategoriesControllerUpdateResponse>(getTaxCategoriesControllerUpdateUrl(id),
+  return customFetch<taxCategoriesControllerUpdateResponseSuccess>(getTaxCategoriesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -193,25 +377,70 @@ export type taxCategoriesControllerRemoveResponse200 = {
   data: TaxCategoryResponseDto
   status: 200
 }
+
+export type taxCategoriesControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxCategoriesControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxCategoriesControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxCategoriesControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxCategoriesControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxCategoriesControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxCategoriesControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxCategoriesControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxCategoriesControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxCategoriesControllerRemoveResponseSuccess = (taxCategoriesControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxCategoriesControllerRemoveResponse = (taxCategoriesControllerRemoveResponseSuccess)
+export type taxCategoriesControllerRemoveResponseError = (taxCategoriesControllerRemoveResponse400 | taxCategoriesControllerRemoveResponse401 | taxCategoriesControllerRemoveResponse403 | taxCategoriesControllerRemoveResponse404 | taxCategoriesControllerRemoveResponse409 | taxCategoriesControllerRemoveResponse412 | taxCategoriesControllerRemoveResponse422 | taxCategoriesControllerRemoveResponse429 | taxCategoriesControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxCategoriesControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/tax-categories/${id}`
+  return `/api/tax-categories/${id}`
 }
 
-export const taxCategoriesControllerRemove = async (id: string, options?: RequestInit): Promise<taxCategoriesControllerRemoveResponse> => {
+export const taxCategoriesControllerRemove = async (id: string, options?: RequestInit): Promise<taxCategoriesControllerRemoveResponseSuccess> => {
   
-  return customFetch<taxCategoriesControllerRemoveResponse>(getTaxCategoriesControllerRemoveUrl(id),
+  return customFetch<taxCategoriesControllerRemoveResponseSuccess>(getTaxCategoriesControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -229,25 +458,77 @@ export type taxPositionMappingsControllerFindAllResponse200 = {
   data: TaxPositionMappingResponseDto[]
   status: 200
 }
+
+export type taxPositionMappingsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionMappingsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionMappingsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionMappingsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionMappingsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionMappingsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionMappingsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionMappingsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionMappingsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionMappingsControllerFindAllResponseSuccess = (taxPositionMappingsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
+export type taxPositionMappingsControllerFindAllResponseError = (taxPositionMappingsControllerFindAllResponse400 | taxPositionMappingsControllerFindAllResponse401 | taxPositionMappingsControllerFindAllResponse403 | taxPositionMappingsControllerFindAllResponse404 | taxPositionMappingsControllerFindAllResponse409 | taxPositionMappingsControllerFindAllResponse412 | taxPositionMappingsControllerFindAllResponse422 | taxPositionMappingsControllerFindAllResponse429 | taxPositionMappingsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
-export type taxPositionMappingsControllerFindAllResponse = (taxPositionMappingsControllerFindAllResponseSuccess)
+export const getTaxPositionMappingsControllerFindAllUrl = (params?: TaxPositionMappingsControllerFindAllParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTaxPositionMappingsControllerFindAllUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/tax-positions/mappings`
+  return stringifiedParams.length > 0 ? `/api/tax-positions/mappings?${stringifiedParams}` : `/api/tax-positions/mappings`
 }
 
-export const taxPositionMappingsControllerFindAll = async ( options?: RequestInit): Promise<taxPositionMappingsControllerFindAllResponse> => {
+export const taxPositionMappingsControllerFindAll = async (params?: TaxPositionMappingsControllerFindAllParams, options?: RequestInit): Promise<taxPositionMappingsControllerFindAllResponseSuccess> => {
   
-  return customFetch<taxPositionMappingsControllerFindAllResponse>(getTaxPositionMappingsControllerFindAllUrl(),
+  return customFetch<taxPositionMappingsControllerFindAllResponseSuccess>(getTaxPositionMappingsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -265,26 +546,71 @@ export type taxPositionMappingsControllerCreateResponse201 = {
   data: TaxPositionMappingResponseDto
   status: 201
 }
+
+export type taxPositionMappingsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionMappingsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionMappingsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionMappingsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionMappingsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionMappingsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionMappingsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionMappingsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionMappingsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionMappingsControllerCreateResponseSuccess = (taxPositionMappingsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type taxPositionMappingsControllerCreateResponse = (taxPositionMappingsControllerCreateResponseSuccess)
+export type taxPositionMappingsControllerCreateResponseError = (taxPositionMappingsControllerCreateResponse400 | taxPositionMappingsControllerCreateResponse401 | taxPositionMappingsControllerCreateResponse403 | taxPositionMappingsControllerCreateResponse404 | taxPositionMappingsControllerCreateResponse409 | taxPositionMappingsControllerCreateResponse412 | taxPositionMappingsControllerCreateResponse422 | taxPositionMappingsControllerCreateResponse429 | taxPositionMappingsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxPositionMappingsControllerCreateUrl = (taxPositionId: string,) => {
 
 
   
 
-  return `/tax-positions/${taxPositionId}/mappings`
+  return `/api/tax-positions/${taxPositionId}/mappings`
 }
 
 export const taxPositionMappingsControllerCreate = async (taxPositionId: string,
-    createTaxPositionMappingDto: CreateTaxPositionMappingDto, options?: RequestInit): Promise<taxPositionMappingsControllerCreateResponse> => {
+    createTaxPositionMappingDto: CreateTaxPositionMappingDto, options?: RequestInit): Promise<taxPositionMappingsControllerCreateResponseSuccess> => {
   
-  return customFetch<taxPositionMappingsControllerCreateResponse>(getTaxPositionMappingsControllerCreateUrl(taxPositionId),
+  return customFetch<taxPositionMappingsControllerCreateResponseSuccess>(getTaxPositionMappingsControllerCreateUrl(taxPositionId),
   {      
     ...options,
     method: 'POST',
@@ -303,13 +629,58 @@ export type taxPositionMappingsControllerRemoveResponse200 = {
   data: TaxPositionMappingResponseDto
   status: 200
 }
+
+export type taxPositionMappingsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionMappingsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionMappingsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionMappingsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionMappingsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionMappingsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionMappingsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionMappingsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionMappingsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionMappingsControllerRemoveResponseSuccess = (taxPositionMappingsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxPositionMappingsControllerRemoveResponse = (taxPositionMappingsControllerRemoveResponseSuccess)
+export type taxPositionMappingsControllerRemoveResponseError = (taxPositionMappingsControllerRemoveResponse400 | taxPositionMappingsControllerRemoveResponse401 | taxPositionMappingsControllerRemoveResponse403 | taxPositionMappingsControllerRemoveResponse404 | taxPositionMappingsControllerRemoveResponse409 | taxPositionMappingsControllerRemoveResponse412 | taxPositionMappingsControllerRemoveResponse422 | taxPositionMappingsControllerRemoveResponse429 | taxPositionMappingsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxPositionMappingsControllerRemoveUrl = (taxPositionId: string,
     sourceTaxCategoryId: string,) => {
@@ -317,13 +688,13 @@ export const getTaxPositionMappingsControllerRemoveUrl = (taxPositionId: string,
 
   
 
-  return `/tax-positions/${taxPositionId}/mappings/${sourceTaxCategoryId}`
+  return `/api/tax-positions/${taxPositionId}/mappings/${sourceTaxCategoryId}`
 }
 
 export const taxPositionMappingsControllerRemove = async (taxPositionId: string,
-    sourceTaxCategoryId: string, options?: RequestInit): Promise<taxPositionMappingsControllerRemoveResponse> => {
+    sourceTaxCategoryId: string, options?: RequestInit): Promise<taxPositionMappingsControllerRemoveResponseSuccess> => {
   
-  return customFetch<taxPositionMappingsControllerRemoveResponse>(getTaxPositionMappingsControllerRemoveUrl(taxPositionId,sourceTaxCategoryId),
+  return customFetch<taxPositionMappingsControllerRemoveResponseSuccess>(getTaxPositionMappingsControllerRemoveUrl(taxPositionId,sourceTaxCategoryId),
   {      
     ...options,
     method: 'DELETE'
@@ -341,25 +712,77 @@ export type taxPositionsControllerFindAllResponse200 = {
   data: TaxPositionResponseDto[]
   status: 200
 }
+
+export type taxPositionsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionsControllerFindAllResponseSuccess = (taxPositionsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
+export type taxPositionsControllerFindAllResponseError = (taxPositionsControllerFindAllResponse400 | taxPositionsControllerFindAllResponse401 | taxPositionsControllerFindAllResponse403 | taxPositionsControllerFindAllResponse404 | taxPositionsControllerFindAllResponse409 | taxPositionsControllerFindAllResponse412 | taxPositionsControllerFindAllResponse422 | taxPositionsControllerFindAllResponse429 | taxPositionsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
-export type taxPositionsControllerFindAllResponse = (taxPositionsControllerFindAllResponseSuccess)
+export const getTaxPositionsControllerFindAllUrl = (params?: TaxPositionsControllerFindAllParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTaxPositionsControllerFindAllUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/tax-positions`
+  return stringifiedParams.length > 0 ? `/api/tax-positions?${stringifiedParams}` : `/api/tax-positions`
 }
 
-export const taxPositionsControllerFindAll = async ( options?: RequestInit): Promise<taxPositionsControllerFindAllResponse> => {
+export const taxPositionsControllerFindAll = async (params?: TaxPositionsControllerFindAllParams, options?: RequestInit): Promise<taxPositionsControllerFindAllResponseSuccess> => {
   
-  return customFetch<taxPositionsControllerFindAllResponse>(getTaxPositionsControllerFindAllUrl(),
+  return customFetch<taxPositionsControllerFindAllResponseSuccess>(getTaxPositionsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -377,25 +800,70 @@ export type taxPositionsControllerCreateResponse201 = {
   data: TaxPositionResponseDto
   status: 201
 }
+
+export type taxPositionsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionsControllerCreateResponseSuccess = (taxPositionsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type taxPositionsControllerCreateResponse = (taxPositionsControllerCreateResponseSuccess)
+export type taxPositionsControllerCreateResponseError = (taxPositionsControllerCreateResponse400 | taxPositionsControllerCreateResponse401 | taxPositionsControllerCreateResponse403 | taxPositionsControllerCreateResponse404 | taxPositionsControllerCreateResponse409 | taxPositionsControllerCreateResponse412 | taxPositionsControllerCreateResponse422 | taxPositionsControllerCreateResponse429 | taxPositionsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxPositionsControllerCreateUrl = () => {
 
 
   
 
-  return `/tax-positions`
+  return `/api/tax-positions`
 }
 
-export const taxPositionsControllerCreate = async (createTaxPositionDto: CreateTaxPositionDto, options?: RequestInit): Promise<taxPositionsControllerCreateResponse> => {
+export const taxPositionsControllerCreate = async (createTaxPositionDto: CreateTaxPositionDto, options?: RequestInit): Promise<taxPositionsControllerCreateResponseSuccess> => {
   
-  return customFetch<taxPositionsControllerCreateResponse>(getTaxPositionsControllerCreateUrl(),
+  return customFetch<taxPositionsControllerCreateResponseSuccess>(getTaxPositionsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -414,25 +882,79 @@ export type taxPositionsControllerFindOneResponse200 = {
   data: TaxPositionResponseDto
   status: 200
 }
+
+export type taxPositionsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionsControllerFindOneResponseSuccess = (taxPositionsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type taxPositionsControllerFindOneResponseError = (taxPositionsControllerFindOneResponse400 | taxPositionsControllerFindOneResponse401 | taxPositionsControllerFindOneResponse403 | taxPositionsControllerFindOneResponse404 | taxPositionsControllerFindOneResponse409 | taxPositionsControllerFindOneResponse412 | taxPositionsControllerFindOneResponse422 | taxPositionsControllerFindOneResponse429 | taxPositionsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type taxPositionsControllerFindOneResponse = (taxPositionsControllerFindOneResponseSuccess)
+export const getTaxPositionsControllerFindOneUrl = (id: string,
+    params?: TaxPositionsControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTaxPositionsControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/tax-positions/${id}`
+  return stringifiedParams.length > 0 ? `/api/tax-positions/${id}?${stringifiedParams}` : `/api/tax-positions/${id}`
 }
 
-export const taxPositionsControllerFindOne = async (id: string, options?: RequestInit): Promise<taxPositionsControllerFindOneResponse> => {
+export const taxPositionsControllerFindOne = async (id: string,
+    params?: TaxPositionsControllerFindOneParams, options?: RequestInit): Promise<taxPositionsControllerFindOneResponseSuccess> => {
   
-  return customFetch<taxPositionsControllerFindOneResponse>(getTaxPositionsControllerFindOneUrl(id),
+  return customFetch<taxPositionsControllerFindOneResponseSuccess>(getTaxPositionsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -450,26 +972,155 @@ export type taxPositionsControllerUpdateResponse200 = {
   data: TaxPositionResponseDto
   status: 200
 }
+
+export type taxPositionsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionsControllerUpdateResponseSuccess = (taxPositionsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxPositionsControllerUpdateResponse = (taxPositionsControllerUpdateResponseSuccess)
+export type taxPositionsControllerUpdateResponseError = (taxPositionsControllerUpdateResponse400 | taxPositionsControllerUpdateResponse401 | taxPositionsControllerUpdateResponse403 | taxPositionsControllerUpdateResponse404 | taxPositionsControllerUpdateResponse409 | taxPositionsControllerUpdateResponse412 | taxPositionsControllerUpdateResponse422 | taxPositionsControllerUpdateResponse429 | taxPositionsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxPositionsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/tax-positions/${id}`
+  return `/api/tax-positions/${id}`
 }
 
 export const taxPositionsControllerUpdate = async (id: string,
-    updateTaxPositionDto: UpdateTaxPositionDto, options?: RequestInit): Promise<taxPositionsControllerUpdateResponse> => {
+    updateTaxPositionDto: UpdateTaxPositionDto, options?: RequestInit): Promise<taxPositionsControllerUpdateResponseSuccess> => {
   
-  return customFetch<taxPositionsControllerUpdateResponse>(getTaxPositionsControllerUpdateUrl(id),
+  return customFetch<taxPositionsControllerUpdateResponseSuccess>(getTaxPositionsControllerUpdateUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateTaxPositionDto,)
+  }
+);}
+
+
+/**
+ * Legacy PUT alias for updating a tax position. Prefer PATCH /api/tax-positions/:id.
+ * @deprecated
+ * @summary Update a tax position (Deprecated)
+ */
+export type taxPositionsControllerUpdateLegacyResponse200 = {
+  data: TaxPositionResponseDto
+  status: 200
+}
+
+export type taxPositionsControllerUpdateLegacyResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerUpdateLegacyResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerUpdateLegacyResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerUpdateLegacyResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerUpdateLegacyResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerUpdateLegacyResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerUpdateLegacyResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerUpdateLegacyResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerUpdateLegacyResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type taxPositionsControllerUpdateLegacyResponseSuccess = (taxPositionsControllerUpdateLegacyResponse200) & {
+  headers: Headers;
+};
+export type taxPositionsControllerUpdateLegacyResponseError = (taxPositionsControllerUpdateLegacyResponse400 | taxPositionsControllerUpdateLegacyResponse401 | taxPositionsControllerUpdateLegacyResponse403 | taxPositionsControllerUpdateLegacyResponse404 | taxPositionsControllerUpdateLegacyResponse409 | taxPositionsControllerUpdateLegacyResponse412 | taxPositionsControllerUpdateLegacyResponse422 | taxPositionsControllerUpdateLegacyResponse429 | taxPositionsControllerUpdateLegacyResponse500) & {
+  headers: Headers;
+};
+
+export const getTaxPositionsControllerUpdateLegacyUrl = (id: string,) => {
+
+
+  
+
+  return `/api/tax-positions/${id}`
+}
+
+export const taxPositionsControllerUpdateLegacy = async (id: string,
+    updateTaxPositionDto: UpdateTaxPositionDto, options?: RequestInit): Promise<taxPositionsControllerUpdateLegacyResponseSuccess> => {
+  
+  return customFetch<taxPositionsControllerUpdateLegacyResponseSuccess>(getTaxPositionsControllerUpdateLegacyUrl(id),
   {      
     ...options,
     method: 'PUT',
@@ -488,25 +1139,70 @@ export type taxPositionsControllerRemoveResponse200 = {
   data: TaxPositionResponseDto
   status: 200
 }
+
+export type taxPositionsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxPositionsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxPositionsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxPositionsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxPositionsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxPositionsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxPositionsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxPositionsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxPositionsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxPositionsControllerRemoveResponseSuccess = (taxPositionsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxPositionsControllerRemoveResponse = (taxPositionsControllerRemoveResponseSuccess)
+export type taxPositionsControllerRemoveResponseError = (taxPositionsControllerRemoveResponse400 | taxPositionsControllerRemoveResponse401 | taxPositionsControllerRemoveResponse403 | taxPositionsControllerRemoveResponse404 | taxPositionsControllerRemoveResponse409 | taxPositionsControllerRemoveResponse412 | taxPositionsControllerRemoveResponse422 | taxPositionsControllerRemoveResponse429 | taxPositionsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxPositionsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/tax-positions/${id}`
+  return `/api/tax-positions/${id}`
 }
 
-export const taxPositionsControllerRemove = async (id: string, options?: RequestInit): Promise<taxPositionsControllerRemoveResponse> => {
+export const taxPositionsControllerRemove = async (id: string, options?: RequestInit): Promise<taxPositionsControllerRemoveResponseSuccess> => {
   
-  return customFetch<taxPositionsControllerRemoveResponse>(getTaxPositionsControllerRemoveUrl(id),
+  return customFetch<taxPositionsControllerRemoveResponseSuccess>(getTaxPositionsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -524,13 +1220,58 @@ export type taxReportsControllerGetTaxReportResponse200 = {
   data: TaxReportResponseDto
   status: 200
 }
+
+export type taxReportsControllerGetTaxReportResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type taxReportsControllerGetTaxReportResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type taxReportsControllerGetTaxReportResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type taxReportsControllerGetTaxReportResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type taxReportsControllerGetTaxReportResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type taxReportsControllerGetTaxReportResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type taxReportsControllerGetTaxReportResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type taxReportsControllerGetTaxReportResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type taxReportsControllerGetTaxReportResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type taxReportsControllerGetTaxReportResponseSuccess = (taxReportsControllerGetTaxReportResponse200) & {
   headers: Headers;
 };
-;
-
-export type taxReportsControllerGetTaxReportResponse = (taxReportsControllerGetTaxReportResponseSuccess)
+export type taxReportsControllerGetTaxReportResponseError = (taxReportsControllerGetTaxReportResponse400 | taxReportsControllerGetTaxReportResponse401 | taxReportsControllerGetTaxReportResponse403 | taxReportsControllerGetTaxReportResponse404 | taxReportsControllerGetTaxReportResponse409 | taxReportsControllerGetTaxReportResponse412 | taxReportsControllerGetTaxReportResponse422 | taxReportsControllerGetTaxReportResponse429 | taxReportsControllerGetTaxReportResponse500) & {
+  headers: Headers;
+};
 
 export const getTaxReportsControllerGetTaxReportUrl = (params?: TaxReportsControllerGetTaxReportParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -544,12 +1285,12 @@ export const getTaxReportsControllerGetTaxReportUrl = (params?: TaxReportsContro
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/tax/reports?${stringifiedParams}` : `/tax/reports`
+  return stringifiedParams.length > 0 ? `/api/tax/reports?${stringifiedParams}` : `/api/tax/reports`
 }
 
-export const taxReportsControllerGetTaxReport = async (params?: TaxReportsControllerGetTaxReportParams, options?: RequestInit): Promise<taxReportsControllerGetTaxReportResponse> => {
+export const taxReportsControllerGetTaxReport = async (params?: TaxReportsControllerGetTaxReportParams, options?: RequestInit): Promise<taxReportsControllerGetTaxReportResponseSuccess> => {
   
-  return customFetch<taxReportsControllerGetTaxReportResponse>(getTaxReportsControllerGetTaxReportUrl(params),
+  return customFetch<taxReportsControllerGetTaxReportResponseSuccess>(getTaxReportsControllerGetTaxReportUrl(params),
   {      
     ...options,
     method: 'GET'

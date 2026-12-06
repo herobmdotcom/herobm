@@ -29,7 +29,7 @@ describe('Freight and Non-Stock Lifecycle (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const loginRes = await request(app.getHttpServer())
@@ -38,8 +38,8 @@ describe('Freight and Non-Stock Lifecycle (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
-    if (loginRes.status !== 201) {
+      .expect(200);
+    if (loginRes.status !== 200) {
       throw new Error(
         `${'loginRes'} login failed: ${loginRes.status} ${JSON.stringify(loginRes.body)}`,
       );
@@ -93,7 +93,7 @@ describe('Freight and Non-Stock Lifecycle (e2e)', () => {
         vendorId,
         isPreferred: true,
         costPrice: '50.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
 
@@ -221,7 +221,7 @@ describe('Freight and Non-Stock Lifecycle (e2e)', () => {
             },
           ],
         })
-        .expect(201);
+        .expect(200);
     }
   }, 120_000);
 
@@ -307,7 +307,7 @@ describe('Freight and Non-Stock Lifecycle (e2e)', () => {
       )
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ binId: storageBinId, quantity: physicalLine.quantity })
-      .expect(201);
+      .expect(200);
 
     // Create shipment with all lines (physical + freight)
     const shipLines = detail.body.lines.map((l: any) => ({

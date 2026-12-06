@@ -3,7 +3,16 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
-export type CreatePaymentDtoModeOfPayment = { [key: string]: unknown };
+export type CreatePaymentDtoModeOfPayment = typeof CreatePaymentDtoModeOfPayment[keyof typeof CreatePaymentDtoModeOfPayment];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const CreatePaymentDtoModeOfPayment = {
+  Cash: 'Cash',
+  EFT: 'EFT',
+  Credit_Card: 'Credit Card',
+  Cheque: 'Cheque',
+} as const;

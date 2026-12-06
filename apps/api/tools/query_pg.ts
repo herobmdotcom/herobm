@@ -31,18 +31,24 @@ if (!input) {
 }
 
 let sql = input;
+const looksLikeFilePath = /\.sql$/i.test(input) || input.includes('/') || input.includes('\\');
 const candidates = [
   path.resolve(process.cwd(), input),
-  path.resolve(rootDir, 'tmp', 'query.sql'),
   path.resolve(rootDir, input),
-  input
+  input,
 ];
+let loaded = false;
 for (const p of candidates) {
   if (fs.existsSync(p) && fs.statSync(p).isFile()) {
     sql = fs.readFileSync(p, 'utf8');
     console.log(`[query_pg] Loaded from: ${p} (${sql.length} chars)`);
+    loaded = true;
     break;
   }
+}
+if (!loaded && looksLikeFilePath) {
+  console.error(`ERROR: SQL file not found: ${input}`);
+  process.exit(1);
 }
 
 // Security: Prevent agents from bypassing make migrate or corrupting data natively

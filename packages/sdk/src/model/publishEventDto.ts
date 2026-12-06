@@ -3,13 +3,21 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { PublishEventDtoPayload } from './publishEventDtoPayload';
 
 export interface PublishEventDto {
-  /** The type of event to publish (e.g. order.created) */
+  /**
+   * External event type (must match 'external.<name>')
+   * @pattern ^external\.[a-z0-9_.-]{1,100}$
+   */
   type: string;
+  /**
+   * Human-readable display name for the external event entity
+   * @maxLength 200
+   */
+  entityDisplayName?: string;
   /** The payload of the event */
   payload: PublishEventDtoPayload;
 }

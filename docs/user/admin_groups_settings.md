@@ -4,7 +4,7 @@ title: "Groups & System Settings"
 description: "Configure product groups, customer and supplier groups, analysis codes, trading terms, credit limits, tax codes, currency exchange, email outbox, and print templates."
 category: "Administration"
 order: 28
-resource: "admin"
+resource: "settings"
 action: "read"
 routes:
   - "/admin/customer-groups"
@@ -13,8 +13,9 @@ routes:
   - "/admin/settings/financial"
   - "/admin/settings/pdf-templates"
   - "/admin/settings/pdf-templates/new"
-  - "/admin/settings/pdf-hooks"
+  - "/admin/settings/pdf-templates/:id"
   - "/admin/settings/crm"
+  - "/admin/settings/projects"
   - "/admin/settings/integrations"
   - "/admin/settings/license"
   - "/admin/settings/system"
@@ -49,7 +50,9 @@ related:
   - "balances"
   - "general-ledger"
   - "currency-and-precision"
-  - "dynamic-reporting"
+  - "reporting"
+  - "custom-fields"
+  - "projects"
 ---
 
 # Groups & System Settings
@@ -63,8 +66,25 @@ The **Groups & System Settings** module provides centralized configuration acros
 ### 1. Group Management & Analysis Codes
 * **Customer Groups** (`/admin/customer-groups`): Segment clients by trade type (e.g. Retail, Wholesale, Key Accounts) and assign default Price Scales (1 to 4), default Accounts Receivable control accounts, group credit limits, and default trading terms.
 * **Supplier Groups** (`/admin/supplier-groups`): Categorize vendors (e.g. Domestic Freight, Raw Material Vendors, Overseas Mills) and assign default Accounts Payable control accounts, payment terms, and spend analytics tags.
-* **Product Groups** (`/admin/product-groups`): Hierarchical catalogue classifications defining default Sales Income, Cost of Goods Sold (COGS), and Inventory Asset accounts.
+* **Product Groups** (`/admin/product-groups`): Hierarchical catalogue classifications defining default Sales Income, Cost of Goods Sold (COGS), Inventory Asset accounts, and optional product-group **Default %** / **Max %** discount rules.
 * **Analysis Codes** (`/admin/settings/system#sales-analysis-codes-section`): Configurable multidimensional reporting codes applied to operational transactions for segmental reporting.
+
+---
+
+### 1b. Discount Policy & Maximum Discount Limits
+
+HeroBM controls both **default** (auto-populated) and **maximum** (capped) sales discounts in the unified **Discount Matrix**, enforced across Sales Orders, Quotes, Counter Sales, and Projects.
+
+* **Where to configure:**
+  * **Global Fallback** (`/admin/settings/system#discount-policy-section`): Sets the default and maximum discount used when no more specific rule applies.
+  * **Product Groups** (`/admin/product-groups`): Inline **Default %** and **Max %** columns per product group.
+  * **Customer Groups & Customers** (`/admin/customer-groups`, `/customers/[id]` → **Product Discount Rules**): Base **Default %** / **Max %** plus optional per-Product-Group intersection overrides.
+* **Max Discount Precedence (favours specificity):**
+  1. **Intersection override:** `Customer × Product Group` → `Customer Group × Product Group` (overrides all broader rules).
+  2. **Single-axis rules:** Customer axis (`Customer` overrides `Customer Group`) and `Product Group`. If both axes set a max, the **smallest** applies. Any single-axis rule overrides the Global fallback.
+  3. **Global fallback:** Used only when no more specific rule defines a max.
+  4. **Default clamping:** Auto-populated default discounts are automatically clamped so they never exceed the effective max.
+* **Per-Order / Per-Project Overrides:** Users with permission to manage discount settings (`settings:write`) can override a cap on a specific order or project by supplying an override reason, which is recorded on the order/project and in the audit log. Other users can still edit non-discount fields (e.g. quantity) on overridden lines without raising the discount.
 
 ---
 
@@ -162,7 +182,9 @@ Controls how the system responds when a customer's total financial exposure (unp
 
 ### 3. Financial Settings (`/admin/settings/financial`)
 * **Base Currency & Multi-Currency**: Sets the primary operating functional currency (`baseCurrency`) and foreign currency conversion rules. All foreign exchange rates are maintained at **8 decimal places** of precision to eliminate sub-penny valuation drift. See [Currency, Pricing & Rounding Rules](currency-and-precision) for full details.
+* **Fiscal Year Start Month (`fiscalYearStartMonth`)**: Configures the starting calendar month of your company's fiscal year (e.g., July for Australian FY, January for calendar FY), driving Year-to-Date (YTD) calculations in the Profit & Loss and Balance Sheet statements.
 * **Control Accounts**: Default AR, AP, GRNI Clearing, Inventory Asset, Tax clearing, and Penny Rounding / Exchange Gain-Loss accounts.
+* **Default Bank & OTC Tender Accounts**: Configure a **Default Bank Account** to pre-fill the GL bank account on new payments. **Default OTC Cash Account** and **Default OTC Card / EFTPOS Account** explicitly inherit from the Default Bank Account when left unset, or can be set to distinct cash-till / card-clearing accounts.
 * **Chart of Accounts Import**: Upload and deploy standard ERPNext JSON Chart of Accounts definitions.
 * **Cost Centers & Activities**: Multidimensional cost allocation hierarchies.
 * **FX Revaluation**: Period-end unrealized exchange rate adjustments executed via the GL engine (`POST /api/gl/fx-revaluation/commit`).
@@ -171,14 +193,20 @@ Controls how the system responds when a customer's total financial exposure (unp
 * **Email Settings** (`/admin/email/settings`): Configure outbound SMTP servers (Host, Port, TLS, Username, Password, From Address).
 * **Email Outbox** (`/admin/email/outbox`): Queue tracking all sent and pending emails with automated exponential retry.
 
-### 5. PDF Document Templates, Fonts & Hooks (`/admin/settings/pdf-templates`)
+### 5. PDF Document Templates, Fonts, Group Hooks & Export/Import (`/admin/settings/pdf-templates`)
 * **Settings**: Global branding controls for primary colors, accent colors, muted label colors, typography font families, base font sizing, and modular Customer/Supplier header and footer fragments with live PDF preview.
-* **Templates**: Searchable catalog of all 28 seeded Typst document templates with direct editing and custom output filename patterns.
-* **Hooks**: Connect system business event triggers (e.g. `sales-invoice`, `purchase-order`, `quote`) to specific Typst templates.
+* **Templates**: Searchable catalog of seeded Typst document templates with direct editing (`/admin/settings/pdf-templates/:id`) and custom output filename patterns.
+* **Global & Group-Level Hooks**: Connect business event triggers (e.g. `sales-invoice`, `purchase-order`, `quote`) to specific Typst templates globally (`/admin/settings/pdf-templates?tab=hooks`; legacy `/admin/settings/pdf-hooks` redirects here) or override templates per **Customer Group** (`/admin/customer-groups`) and **Supplier Group** (`/admin/supplier-groups`).
+* **Bundle Export / Import (CLI)**: Export or migrate templates, hook overrides, and branding across environments via `make export-pdf-templates` and `make import-pdf-templates FILE=<path>`.
 
-### 6. CRM Pipeline & Opportunity Settings (`/admin/settings/crm`)
-* **Pipeline Stages (`projectStatuses`)**: Define ordered stages representing the sales journey (e.g. Discovery, Proposal, Negotiation, Won, Lost) that populate the CRM Opportunities Kanban board.
-* **Opportunity Types (`projectTypes`)**: Configure classification categories for deals (e.g. New Business, Renewal, Expansion, Consulting).
+### 6. CRM Pipeline & Entity Settings (`/admin/settings/crm`)
+* **Pipeline Stages (`opportunityStages`)**: Define ordered stages representing the sales journey (e.g. Discovery, Proposal, Negotiation, Won, Lost) that populate the CRM Opportunities Kanban board.
+* **Opportunity Types (`opportunityTypes`)**: Configure classification categories for deals (e.g. New Business, Renewal, Expansion, Consulting).
+* **Tags, Roles & Activity Lists**: Customize `organizationTags`, `organizationContactRoles`, `opportunityContactRoles`, `opportunityOrganizationRoles`, configurable `activityTypes`, and `referralModes`.
+
+### 7. Project Settings (`/admin/settings/projects`) & Custom Fields (`/admin/settings/custom-fields`)
+* **Project Settings (`/admin/settings/projects`)**: Configure ordered **Project Delivery Stages** (`projectStages`) shown on Project workspaces.
+* **Custom Fields (`/admin/settings/custom-fields`)**: Build JSON Schema custom field definitions across 7 domains (Sales, Purchasing, Manufacturing, Inventory, Projects, CRM, Finance). See [Custom Fields & Schema Builder](custom-fields).
 
 ---
 

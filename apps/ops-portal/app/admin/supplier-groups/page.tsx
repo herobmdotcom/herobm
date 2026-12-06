@@ -12,6 +12,7 @@ import { Button } from '@/components/shared/Button';
 import { ContentPageHeader } from '@/components/shared/ContentPageHeader';
 import { InlineSettingsTable, InlineTableColumn } from '@/components/shared/InlineSettingsTable';
 import FinancialDefaultsSlideOver from '@/components/shared/FinancialDefaultsSlideOver';
+import PdfTemplatesSlideOver from '@/components/shared/PdfTemplatesSlideOver';
 
 export default function SupplierGroupsAdmin() {
   const t = useTranslations('admin.supplierGroups');
@@ -29,17 +30,37 @@ export default function SupplierGroupsAdmin() {
   const [loading, setLoading] = useState(true);
 
   const [financialGroup, setFinancialGroup] = useState<Partial<api.SupplierGroupResponseDto> | null>(null);
+  const [pdfTemplatesGroup, setPdfTemplatesGroup] = useState<Partial<api.SupplierGroupResponseDto> | null>(null);
+  const [pdfTemplates, setPdfTemplates] = useState<api.ReportDto[]>([]);
+  const [hookAssignments, setHookAssignments] = useState<api.HookAssignmentDto[]>([]);
   
   const loadData = async () => {
     try {
       setLoading(true);
-      const [data, customers, cc, act, taxPositionsData, tradingTermsData] = await Promise.all([
+      const [
+        data,
+        customers,
+        cc,
+        act,
+        taxPositionsData,
+        tradingTermsData,
+        templatesData,
+        assignmentsData,
+      ] = await Promise.all([
         api.supplierGroupsControllerFindAll().then(r => r.data || []),
         api.glControllerGetAccounts({ format: 'flat' }).then(r => r.data || []),
         api.costCentersControllerFindAll().then(r => r.data || []),
         api.activitiesControllerFindAll().then(r => r.data || []),
         api.taxPositionsControllerFindAll().then(r => r.data || []),
-        api.tradingTermsControllerFindAll().then(r => r.data || [])
+        api.tradingTermsControllerFindAll().then(r => r.data || []),
+        api.pdfTemplatesControllerGetAllReports().then(r => r.data || []).catch((err: unknown) => {
+          reportError(err, 'SupplierGroupsAdmin_loadPdfTemplates');
+          return [] as api.ReportDto[];
+        }),
+        api.pdfTemplatesControllerGetAssignments().then(r => r.data || []).catch((err: unknown) => {
+          reportError(err, 'SupplierGroupsAdmin_loadHookAssignments');
+          return [] as api.HookAssignmentDto[];
+        }),
       ]);
       const sorted = [...data].sort((a, b) => 
         a.name.localeCompare(b.name, undefined, { numeric: true })
@@ -50,6 +71,8 @@ export default function SupplierGroupsAdmin() {
       setActivities(act);
       setTaxPositions(taxPositionsData);
       setTradingTerms(tradingTermsData);
+      setPdfTemplates(templatesData);
+      setHookAssignments(assignmentsData);
     } catch(err) {
       toast.error(t('toasts.loadFailed') + ': ' + (err as Error).message);
       reportError(err as Error, 'SupplierGroupsAdmin_loadData');
@@ -88,6 +111,30 @@ export default function SupplierGroupsAdmin() {
           </Button>
         );
       }
+    },
+    {
+      key: 'pdfTemplates',
+      title: tc('pdfTemplates'),
+      width: 140,
+      render: (row, isEditing) => {
+        if (isEditing) {
+          return <span className="text-xs text-muted italic">{tc('saveToManage')}</span>;
+        }
+        const hasOverrides = Object.values(row.pdfTemplateOverrides ?? {}).some(Boolean);
+        return (
+          <Button
+            variant="secondary"
+            size="xs"
+            className="relative"
+            onClick={() => setPdfTemplatesGroup(row)}
+          >
+            {tc('manage')}
+            {hasOverrides && (
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500 ml-2"></span>
+            )}
+          </Button>
+        );
+      },
     }
   ], [tc, t]);
 
@@ -101,7 +148,9 @@ export default function SupplierGroupsAdmin() {
     }
     try {
       const formattedPayload = {
-        ...payload,
+        groupCode: payload.groupCode,
+        name: payload.name,
+        pdfTemplateOverrides: payload.pdfTemplateOverrides,
         defaultApAccountId: payload.defaultApAccountId || null,
         defaultExpenseAccountId: payload.defaultExpenseAccountId || null,
         defaultCostCenterId: payload.defaultCostCenterId || null,
@@ -112,7 +161,10 @@ export default function SupplierGroupsAdmin() {
         earlyPaymentDiscount: payload.earlyPaymentDiscount || null,
         earlyPaymentDiscountDays: payload.earlyPaymentDiscountDays || null,
         isPurchasingBlocked: payload.isPurchasingBlocked || false,
+        purchasingBlockReason: payload.purchasingBlockReason || undefined,
         isPaymentBlocked: payload.isPaymentBlocked || false,
+        paymentBlockReason: payload.paymentBlockReason || undefined,
+        blockNotes: payload.blockNotes || null,
       } as api.UpdateSupplierGroupDto;
 
       if (!isNew) {
@@ -186,6 +238,17 @@ export default function SupplierGroupsAdmin() {
         activityOptions={activityOptions}
         taxPositionOptions={taxPositionOptions}
         tradingTermsOptions={tradingTermsOptions}
+      />
+
+      <PdfTemplatesSlideOver
+        isOpen={!!pdfTemplatesGroup}
+        onClose={() => setPdfTemplatesGroup(null)}
+        groupType="supplier"
+        ownerLabel={pdfTemplatesGroup ? `${pdfTemplatesGroup.groupCode} — ${pdfTemplatesGroup.name}` : ''}
+        data={pdfTemplatesGroup}
+        onSave={(data) => handleSave(data, false)}
+        templates={pdfTemplates}
+        systemAssignments={hookAssignments}
       />
     </div>
   );

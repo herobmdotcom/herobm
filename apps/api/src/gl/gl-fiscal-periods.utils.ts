@@ -198,7 +198,7 @@ export async function updatePeriodStatus(
       throw new NotFoundException(`Fiscal period '${periodId}' not found.`);
     }
 
-    const updates: Record<string, unknown> = {
+    const updates: Partial<typeof glFiscalPeriods.$inferInsert> = {
       status,
       modifiedOn: new Date(),
     };

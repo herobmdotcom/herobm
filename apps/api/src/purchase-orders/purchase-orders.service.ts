@@ -4,12 +4,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
-import type { PaginationQuery } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import type {
   CreatePurchaseOrderDto,
   CreatePurchaseOrderLineDto,
+  PurchaseOrderListQueryDto,
   UpdatePurchaseOrderDto,
   UpdatePurchaseOrderLineDto,
   UpdatePurchasingSettingsDto,
@@ -41,7 +41,7 @@ export class PurchaseOrdersService {
     return this.writeService.create(createDto, userId);
   }
 
-  async findAll(query?: PaginationQuery) {
+  async findAll(query?: PurchaseOrderListQueryDto) {
     return this.queryService.findAll(query);
   }
 

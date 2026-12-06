@@ -3,17 +3,15 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { AgedBalanceResponseDto } from './agedBalanceResponseDto';
 import type { AgedBalancesTotalsDto } from './agedBalancesTotalsDto';
 
 export interface AgedBalancesPaginatedResponseDto {
   limit: number;
-  page?: number;
+  page: number;
   total?: number;
-  nextCursor?: string;
-  prevCursor?: string;
   data: AgedBalanceResponseDto[];
   totals?: AgedBalancesTotalsDto;
 }

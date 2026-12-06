@@ -55,7 +55,7 @@ test.describe('Workflow: General Ledger & Financial Posting', () => {
       // 6. Submit the balanced entry if enabled
       if (!(await submitBtn.isDisabled())) {
         const responsePromise = page.waitForResponse(
-          (res) => res.url().includes('/api/gl/manual-journal-entry') && res.request().method() === 'POST',
+          (res) => res.url().includes('/api/gl/journal-entries') && res.request().method() === 'POST',
           { timeout: 15000 }
         ).catch(() => null);
 

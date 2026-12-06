@@ -1,11 +1,9 @@
-import { applyDecorators, UseInterceptors } from '@nestjs/common';
+import { applyDecorators } from '@nestjs/common';
 import { ApiQuery } from '@nestjs/swagger';
-import { FieldMaskInterceptor } from '../interceptors/field-mask.interceptor';
 
 /**
- * Applies a `?fields=` query parameter to the OpenAPI spec and registers the
- * FieldMaskInterceptor to automatically filter the response payload to only
- * those fields. Useful for reducing payload size for AI agents.
+ * Documents the `?fields=` query parameter on the OpenAPI spec.
+ * Field masking itself is applied globally via FieldMaskInterceptor (APP_INTERCEPTOR).
  */
 export function ApiFieldMask() {
   return applyDecorators(
@@ -14,8 +12,7 @@ export function ApiFieldMask() {
       required: false,
       type: String,
       description:
-        'Comma separated list of fields to include in the response (e.g. "id,name")',
+        'Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")',
     }),
-    UseInterceptors(FieldMaskInterceptor),
   );
 }

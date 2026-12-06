@@ -45,7 +45,7 @@ test.describe('Workflow: Order-to-Cash', () => {
     await expect(createBtn).toBeVisible();
 
     const responsePromise = page.waitForResponse(
-      (res) => res.url().includes('/api/orders') && res.request().method() === 'POST',
+      (res) => res.url().includes('/api/sales-orders') && res.request().method() === 'POST',
       { timeout: 15000 }
     ).catch(() => null);
 

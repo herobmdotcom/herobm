@@ -12,7 +12,6 @@ import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   CreatePurchaseReturnDto,
-  EmptyBodyDto,
   PurchaseReturnResponseDto,
   ShipPurchaseReturnDto,
 } from './dto';
@@ -71,7 +70,6 @@ export class PurchaseReturnsController {
     description: 'Mark a purchase return as staged for shipping.',
   })
   @ApiOkResponse({ type: PurchaseReturnResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   stageReturn(
     @Param('id') _id: string,
@@ -88,7 +86,6 @@ export class PurchaseReturnsController {
     description: 'Revert a staged purchase return back to draft state.',
   })
   @ApiOkResponse({ type: PurchaseReturnResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   unstageReturn(
     @Param('id') _id: string,
@@ -127,7 +124,6 @@ export class PurchaseReturnsController {
     description: 'Revert a shipped purchase return back to staged state.',
   })
   @ApiOkResponse({ type: PurchaseReturnResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   unshipReturn(
     @Param('id') _id: string,
@@ -144,7 +140,6 @@ export class PurchaseReturnsController {
     description: 'Cancel a draft or staged purchase return.',
   })
   @ApiOkResponse({ type: PurchaseReturnResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   cancelReturn(
     @Param('id') _id: string,

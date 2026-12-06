@@ -58,7 +58,7 @@ export default function DetailsLayout({
         <div className={`px-4 lg:px-6 pt-4 flex flex-col flex-1 min-h-full min-h-[500px] relative ${containerClass}`}>
           {children}
           {(footerActions || showPrint) && (
-            <div className="flex items-center justify-between mt-6 mb-4 pt-4 border-t border-[var(--border)]">
+            <div className="flex items-center justify-between mt-6 mb-4 pt-4 border-t border-[var(--border)] print-hidden">
               <div>
                 {showPrint && <PrintButton />}
               </div>
@@ -70,7 +70,7 @@ export default function DetailsLayout({
             </div>
           )}
           {/* Spacer to ensure scroll clearance at the bottom of the details page */}
-          <div className="shrink-0 h-32 w-full" aria-hidden="true" />
+          <div className="shrink-0 h-32 w-full print-hidden" aria-hidden="true" />
         </div>
       </div>
     </div>

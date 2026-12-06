@@ -13,17 +13,16 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { PaginationQuery } from '../common/pagination';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { SalesCreditNoteService } from './sales-credit-note.service';
 import {
   CreateSalesCreditNoteDto,
-  EmptyBodyDto,
+  SalesCreditNoteListQueryDto,
   SalesCreditNoteResponseDto,
 } from './sales-credit-notes.dto';
 
@@ -39,17 +38,9 @@ export class SalesCreditNotesController {
     summary: 'Find Credit Notes',
     description: 'Retrieve a list of sales credit notes.',
   })
-  @ApiQuery({ name: 'customerId', required: false })
-  @ApiQuery({ name: 'balanceStatus', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'cursor', required: false })
-  @ApiQuery({ name: 'direction', required: false })
-  @ApiOkResponse({ type: [SalesCreditNoteResponseDto] })
-  findAll(
-    @Query() query: PaginationQuery,
-    @Query('balanceStatus') balanceStatus?: string,
-  ) {
-    return this.creditNoteService.findAll(query, balanceStatus);
+  @ApiPaginatedResponse(SalesCreditNoteResponseDto)
+  findAll(@Query() query: SalesCreditNoteListQueryDto) {
+    return this.creditNoteService.findAll(query, query.balanceStatus);
   }
 
   @Get(':id')
@@ -94,7 +85,6 @@ export class SalesCreditNotesController {
     description: 'Posted Credit Note',
     type: SalesCreditNoteResponseDto,
   })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   postCreditNote(@Param('id') id: string, @AuthUser() user: JwtUser) {
     // Re-using state transition to match purchase debit notes style

@@ -69,7 +69,6 @@ export default function OrgLogoUploader({
       'image/png',
       'image/webp',
       'image/gif',
-      'image/svg+xml',
     ];
     if (!validTypes.includes(file.type.toLowerCase())) {
       toast.error(t('maxSize'));
@@ -209,7 +208,7 @@ export default function OrgLogoUploader({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         className="hidden"
         onChange={handleFileChange}
         disabled={disabled || isUploading}

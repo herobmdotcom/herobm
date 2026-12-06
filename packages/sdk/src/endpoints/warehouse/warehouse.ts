@@ -3,33 +3,18 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
-  AddShipmentLineDto,
   AdjustStockDto,
-  AllocationResolveResponseDto,
-  AllocationSuccessResponseDto,
-  AllocationsControllerGetAvailablePoLinesParams,
-  AvailablePoLineDto,
   BinResponseDto,
-  CancelReceptionResponseDto,
-  ChangeShipmentStateDto,
   CreateBinBulkDto,
   CreateBinDto,
   CreateGoodsReceivedDto,
   CreateLocationDto,
-  CreateShipmentDto,
   CreateZoneDto,
-  EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   FindByProductIdsBulkDto,
-  GeneratePOsDto,
-  GenerateTransfersDto,
-  GlobalShipmentsControllerEmailDocument201,
-  GlobalShipmentsControllerFindAllParams,
-  GlobalShipmentsControllerFindOneParams,
-  GoodsReceivedControllerCancelReception200,
   GoodsReceivedControllerFindAll200,
   GoodsReceivedControllerFindAllLines200,
   GoodsReceivedControllerFindAllLinesParams,
@@ -45,46 +30,33 @@ import type {
   InventoryControllerFindBinsByLocationParams,
   InventoryControllerFindBinsParams,
   InventoryControllerFindByProductIdsParams,
+  InventoryControllerGetEntryDetailsParams,
+  InventoryControllerGetLedger200,
   InventoryControllerGetLedgerParams,
   InventoryControllerGetMovementParams,
   InventoryControllerGetPendingPutawayParams,
   InventoryControllerGetPutawayContextParams,
   InventoryControllerGetRestockParams,
+  InventoryControllerGetTopographyParams,
   InventoryEntryDetailsResponseDto,
-  InventoryLedgerResponseDto,
   InventoryLocationResponseDto,
   InventoryResponseDto,
-  InventorySuccessResponseDto,
-  LinkDemandToPoDto,
   LocationResponseDto,
+  LocationsControllerGetLocationParams,
   MoveStockDto,
   MovementReportResponseDto,
-  OpenDemandDto,
-  OrderPickingControllerGetPickingQueueParams,
-  OrderPickingControllerGetShippingQueueParams,
   PendingPutawayResponseDto,
-  PickOrderLineDto,
-  PickingBarcodeDto,
-  PickingQueueResponseDto,
-  PickingSummaryDto,
-  PickingSummaryPickDto,
-  PoAllocationDto,
   PutawayBulkDto,
   PutawayContextResponseDto,
   QuarantineMoveDto,
-  ReallocateDemandDto,
   ResolveAllocationDto,
   ResolveAllocationResponseDto,
   RestockResponseDto,
-  ShipmentResponseDto,
-  ShippingContextDto,
-  ShippingQueueOrderDto,
+  SuccessResponseDto,
   TopographyLocationResponseDto,
   UpdateBinDto,
   UpdateGoodsReceivedDto,
   UpdateLocationDto,
-  UpdateShipmentDto,
-  UpdateShipmentLineDto,
   UpdateZoneDto,
   ZoneResponseDto
 } from '../../model';
@@ -99,13 +71,58 @@ export type inventoryControllerFindAllResponse200 = {
   data: InventoryControllerFindAll200
   status: 200
 }
+
+export type inventoryControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerFindAllResponseSuccess = (inventoryControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindAllResponse = (inventoryControllerFindAllResponseSuccess)
+export type inventoryControllerFindAllResponseError = (inventoryControllerFindAllResponse400 | inventoryControllerFindAllResponse401 | inventoryControllerFindAllResponse403 | inventoryControllerFindAllResponse404 | inventoryControllerFindAllResponse409 | inventoryControllerFindAllResponse412 | inventoryControllerFindAllResponse422 | inventoryControllerFindAllResponse429 | inventoryControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindAllUrl = (params?: InventoryControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -119,12 +136,12 @@ export const getInventoryControllerFindAllUrl = (params?: InventoryControllerFin
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory?${stringifiedParams}` : `/inventory`
+  return stringifiedParams.length > 0 ? `/api/inventory?${stringifiedParams}` : `/api/inventory`
 }
 
-export const inventoryControllerFindAll = async (params?: InventoryControllerFindAllParams, options?: RequestInit): Promise<inventoryControllerFindAllResponse> => {
+export const inventoryControllerFindAll = async (params?: InventoryControllerFindAllParams, options?: RequestInit): Promise<inventoryControllerFindAllResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindAllResponse>(getInventoryControllerFindAllUrl(params),
+  return customFetch<inventoryControllerFindAllResponseSuccess>(getInventoryControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -142,13 +159,58 @@ export type inventoryControllerFindByProductIdsResponse200 = {
   data: InventoryResponseDto[]
   status: 200
 }
+
+export type inventoryControllerFindByProductIdsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindByProductIdsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindByProductIdsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindByProductIdsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindByProductIdsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindByProductIdsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindByProductIdsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindByProductIdsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindByProductIdsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerFindByProductIdsResponseSuccess = (inventoryControllerFindByProductIdsResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindByProductIdsResponse = (inventoryControllerFindByProductIdsResponseSuccess)
+export type inventoryControllerFindByProductIdsResponseError = (inventoryControllerFindByProductIdsResponse400 | inventoryControllerFindByProductIdsResponse401 | inventoryControllerFindByProductIdsResponse403 | inventoryControllerFindByProductIdsResponse404 | inventoryControllerFindByProductIdsResponse409 | inventoryControllerFindByProductIdsResponse412 | inventoryControllerFindByProductIdsResponse422 | inventoryControllerFindByProductIdsResponse429 | inventoryControllerFindByProductIdsResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindByProductIdsUrl = (params?: InventoryControllerFindByProductIdsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -162,12 +224,12 @@ export const getInventoryControllerFindByProductIdsUrl = (params?: InventoryCont
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/by-products?${stringifiedParams}` : `/inventory/by-products`
+  return stringifiedParams.length > 0 ? `/api/inventory/by-products?${stringifiedParams}` : `/api/inventory/by-products`
 }
 
-export const inventoryControllerFindByProductIds = async (params?: InventoryControllerFindByProductIdsParams, options?: RequestInit): Promise<inventoryControllerFindByProductIdsResponse> => {
+export const inventoryControllerFindByProductIds = async (params?: InventoryControllerFindByProductIdsParams, options?: RequestInit): Promise<inventoryControllerFindByProductIdsResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindByProductIdsResponse>(getInventoryControllerFindByProductIdsUrl(params),
+  return customFetch<inventoryControllerFindByProductIdsResponseSuccess>(getInventoryControllerFindByProductIdsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -181,29 +243,74 @@ export const inventoryControllerFindByProductIds = async (params?: InventoryCont
  * Retrieve inventory items for multiple product IDs in bulk.
  * @summary Bulk Get By Products
  */
-export type inventoryControllerFindByProductIdsBulkResponse201 = {
+export type inventoryControllerFindByProductIdsBulkResponse200 = {
   data: InventoryResponseDto[]
-  status: 201
+  status: 200
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindByProductIdsBulkResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type inventoryControllerFindByProductIdsBulkResponseSuccess = (inventoryControllerFindByProductIdsBulkResponse201) & {
+export type inventoryControllerFindByProductIdsBulkResponseSuccess = (inventoryControllerFindByProductIdsBulkResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindByProductIdsBulkResponse = (inventoryControllerFindByProductIdsBulkResponseSuccess)
+export type inventoryControllerFindByProductIdsBulkResponseError = (inventoryControllerFindByProductIdsBulkResponse400 | inventoryControllerFindByProductIdsBulkResponse401 | inventoryControllerFindByProductIdsBulkResponse403 | inventoryControllerFindByProductIdsBulkResponse404 | inventoryControllerFindByProductIdsBulkResponse409 | inventoryControllerFindByProductIdsBulkResponse412 | inventoryControllerFindByProductIdsBulkResponse422 | inventoryControllerFindByProductIdsBulkResponse429 | inventoryControllerFindByProductIdsBulkResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindByProductIdsBulkUrl = () => {
 
 
   
 
-  return `/inventory/by-products-bulk`
+  return `/api/inventory/by-products-bulk`
 }
 
-export const inventoryControllerFindByProductIdsBulk = async (findByProductIdsBulkDto: FindByProductIdsBulkDto, options?: RequestInit): Promise<inventoryControllerFindByProductIdsBulkResponse> => {
+export const inventoryControllerFindByProductIdsBulk = async (findByProductIdsBulkDto: FindByProductIdsBulkDto, options?: RequestInit): Promise<inventoryControllerFindByProductIdsBulkResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindByProductIdsBulkResponse>(getInventoryControllerFindByProductIdsBulkUrl(),
+  return customFetch<inventoryControllerFindByProductIdsBulkResponseSuccess>(getInventoryControllerFindByProductIdsBulkUrl(),
   {      
     ...options,
     method: 'POST',
@@ -222,13 +329,58 @@ export type inventoryControllerFindBinsResponse200 = {
   data: InventoryControllerFindBins200
   status: 200
 }
+
+export type inventoryControllerFindBinsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindBinsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindBinsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindBinsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindBinsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindBinsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindBinsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindBinsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindBinsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerFindBinsResponseSuccess = (inventoryControllerFindBinsResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindBinsResponse = (inventoryControllerFindBinsResponseSuccess)
+export type inventoryControllerFindBinsResponseError = (inventoryControllerFindBinsResponse400 | inventoryControllerFindBinsResponse401 | inventoryControllerFindBinsResponse403 | inventoryControllerFindBinsResponse404 | inventoryControllerFindBinsResponse409 | inventoryControllerFindBinsResponse412 | inventoryControllerFindBinsResponse422 | inventoryControllerFindBinsResponse429 | inventoryControllerFindBinsResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindBinsUrl = (params?: InventoryControllerFindBinsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -242,12 +394,12 @@ export const getInventoryControllerFindBinsUrl = (params?: InventoryControllerFi
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/bins?${stringifiedParams}` : `/inventory/bins`
+  return stringifiedParams.length > 0 ? `/api/inventory/bins?${stringifiedParams}` : `/api/inventory/bins`
 }
 
-export const inventoryControllerFindBins = async (params?: InventoryControllerFindBinsParams, options?: RequestInit): Promise<inventoryControllerFindBinsResponse> => {
+export const inventoryControllerFindBins = async (params?: InventoryControllerFindBinsParams, options?: RequestInit): Promise<inventoryControllerFindBinsResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindBinsResponse>(getInventoryControllerFindBinsUrl(params),
+  return customFetch<inventoryControllerFindBinsResponseSuccess>(getInventoryControllerFindBinsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -265,25 +417,70 @@ export type locationsControllerCreateBinResponse201 = {
   data: BinResponseDto
   status: 201
 }
+
+export type locationsControllerCreateBinResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerCreateBinResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerCreateBinResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerCreateBinResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerCreateBinResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerCreateBinResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerCreateBinResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerCreateBinResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerCreateBinResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerCreateBinResponseSuccess = (locationsControllerCreateBinResponse201) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerCreateBinResponse = (locationsControllerCreateBinResponseSuccess)
+export type locationsControllerCreateBinResponseError = (locationsControllerCreateBinResponse400 | locationsControllerCreateBinResponse401 | locationsControllerCreateBinResponse403 | locationsControllerCreateBinResponse404 | locationsControllerCreateBinResponse409 | locationsControllerCreateBinResponse412 | locationsControllerCreateBinResponse422 | locationsControllerCreateBinResponse429 | locationsControllerCreateBinResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerCreateBinUrl = () => {
 
 
   
 
-  return `/inventory/bins`
+  return `/api/inventory/bins`
 }
 
-export const locationsControllerCreateBin = async (createBinDto: CreateBinDto, options?: RequestInit): Promise<locationsControllerCreateBinResponse> => {
+export const locationsControllerCreateBin = async (createBinDto: CreateBinDto, options?: RequestInit): Promise<locationsControllerCreateBinResponseSuccess> => {
   
-  return customFetch<locationsControllerCreateBinResponse>(getLocationsControllerCreateBinUrl(),
+  return customFetch<locationsControllerCreateBinResponseSuccess>(getLocationsControllerCreateBinUrl(),
   {      
     ...options,
     method: 'POST',
@@ -302,13 +499,58 @@ export type inventoryControllerGetPutawayContextResponse200 = {
   data: PutawayContextResponseDto
   status: 200
 }
+
+export type inventoryControllerGetPutawayContextResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetPutawayContextResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetPutawayContextResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetPutawayContextResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetPutawayContextResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetPutawayContextResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetPutawayContextResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetPutawayContextResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetPutawayContextResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetPutawayContextResponseSuccess = (inventoryControllerGetPutawayContextResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerGetPutawayContextResponse = (inventoryControllerGetPutawayContextResponseSuccess)
+export type inventoryControllerGetPutawayContextResponseError = (inventoryControllerGetPutawayContextResponse400 | inventoryControllerGetPutawayContextResponse401 | inventoryControllerGetPutawayContextResponse403 | inventoryControllerGetPutawayContextResponse404 | inventoryControllerGetPutawayContextResponse409 | inventoryControllerGetPutawayContextResponse412 | inventoryControllerGetPutawayContextResponse422 | inventoryControllerGetPutawayContextResponse429 | inventoryControllerGetPutawayContextResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerGetPutawayContextUrl = (params: InventoryControllerGetPutawayContextParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -322,12 +564,12 @@ export const getInventoryControllerGetPutawayContextUrl = (params: InventoryCont
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/putaway/context?${stringifiedParams}` : `/inventory/putaway/context`
+  return stringifiedParams.length > 0 ? `/api/inventory/putaway/context?${stringifiedParams}` : `/api/inventory/putaway/context`
 }
 
-export const inventoryControllerGetPutawayContext = async (params: InventoryControllerGetPutawayContextParams, options?: RequestInit): Promise<inventoryControllerGetPutawayContextResponse> => {
+export const inventoryControllerGetPutawayContext = async (params: InventoryControllerGetPutawayContextParams, options?: RequestInit): Promise<inventoryControllerGetPutawayContextResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetPutawayContextResponse>(getInventoryControllerGetPutawayContextUrl(params),
+  return customFetch<inventoryControllerGetPutawayContextResponseSuccess>(getInventoryControllerGetPutawayContextUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -345,13 +587,58 @@ export type inventoryControllerFindAllLocationsResponse200 = {
   data: InventoryLocationResponseDto[]
   status: 200
 }
+
+export type inventoryControllerFindAllLocationsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindAllLocationsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindAllLocationsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindAllLocationsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindAllLocationsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindAllLocationsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindAllLocationsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindAllLocationsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindAllLocationsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerFindAllLocationsResponseSuccess = (inventoryControllerFindAllLocationsResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindAllLocationsResponse = (inventoryControllerFindAllLocationsResponseSuccess)
+export type inventoryControllerFindAllLocationsResponseError = (inventoryControllerFindAllLocationsResponse400 | inventoryControllerFindAllLocationsResponse401 | inventoryControllerFindAllLocationsResponse403 | inventoryControllerFindAllLocationsResponse404 | inventoryControllerFindAllLocationsResponse409 | inventoryControllerFindAllLocationsResponse412 | inventoryControllerFindAllLocationsResponse422 | inventoryControllerFindAllLocationsResponse429 | inventoryControllerFindAllLocationsResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindAllLocationsUrl = (params?: InventoryControllerFindAllLocationsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -365,12 +652,12 @@ export const getInventoryControllerFindAllLocationsUrl = (params?: InventoryCont
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/locations?${stringifiedParams}` : `/inventory/locations`
+  return stringifiedParams.length > 0 ? `/api/inventory/locations?${stringifiedParams}` : `/api/inventory/locations`
 }
 
-export const inventoryControllerFindAllLocations = async (params?: InventoryControllerFindAllLocationsParams, options?: RequestInit): Promise<inventoryControllerFindAllLocationsResponse> => {
+export const inventoryControllerFindAllLocations = async (params?: InventoryControllerFindAllLocationsParams, options?: RequestInit): Promise<inventoryControllerFindAllLocationsResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindAllLocationsResponse>(getInventoryControllerFindAllLocationsUrl(params),
+  return customFetch<inventoryControllerFindAllLocationsResponseSuccess>(getInventoryControllerFindAllLocationsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -388,25 +675,70 @@ export type locationsControllerCreateLocationResponse201 = {
   data: LocationResponseDto
   status: 201
 }
+
+export type locationsControllerCreateLocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerCreateLocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerCreateLocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerCreateLocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerCreateLocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerCreateLocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerCreateLocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerCreateLocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerCreateLocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerCreateLocationResponseSuccess = (locationsControllerCreateLocationResponse201) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerCreateLocationResponse = (locationsControllerCreateLocationResponseSuccess)
+export type locationsControllerCreateLocationResponseError = (locationsControllerCreateLocationResponse400 | locationsControllerCreateLocationResponse401 | locationsControllerCreateLocationResponse403 | locationsControllerCreateLocationResponse404 | locationsControllerCreateLocationResponse409 | locationsControllerCreateLocationResponse412 | locationsControllerCreateLocationResponse422 | locationsControllerCreateLocationResponse429 | locationsControllerCreateLocationResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerCreateLocationUrl = () => {
 
 
   
 
-  return `/inventory/locations`
+  return `/api/inventory/locations`
 }
 
-export const locationsControllerCreateLocation = async (createLocationDto: CreateLocationDto, options?: RequestInit): Promise<locationsControllerCreateLocationResponse> => {
+export const locationsControllerCreateLocation = async (createLocationDto: CreateLocationDto, options?: RequestInit): Promise<locationsControllerCreateLocationResponseSuccess> => {
   
-  return customFetch<locationsControllerCreateLocationResponse>(getLocationsControllerCreateLocationUrl(),
+  return customFetch<locationsControllerCreateLocationResponseSuccess>(getLocationsControllerCreateLocationUrl(),
   {      
     ...options,
     method: 'POST',
@@ -425,13 +757,58 @@ export type inventoryControllerFindBinsByLocationResponse200 = {
   data: InventoryBinResponseDto[]
   status: 200
 }
+
+export type inventoryControllerFindBinsByLocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerFindBinsByLocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerFindBinsByLocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerFindBinsByLocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerFindBinsByLocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerFindBinsByLocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerFindBinsByLocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerFindBinsByLocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerFindBinsByLocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerFindBinsByLocationResponseSuccess = (inventoryControllerFindBinsByLocationResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerFindBinsByLocationResponse = (inventoryControllerFindBinsByLocationResponseSuccess)
+export type inventoryControllerFindBinsByLocationResponseError = (inventoryControllerFindBinsByLocationResponse400 | inventoryControllerFindBinsByLocationResponse401 | inventoryControllerFindBinsByLocationResponse403 | inventoryControllerFindBinsByLocationResponse404 | inventoryControllerFindBinsByLocationResponse409 | inventoryControllerFindBinsByLocationResponse412 | inventoryControllerFindBinsByLocationResponse422 | inventoryControllerFindBinsByLocationResponse429 | inventoryControllerFindBinsByLocationResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerFindBinsByLocationUrl = (id: string,
     params?: InventoryControllerFindBinsByLocationParams,) => {
@@ -446,13 +823,13 @@ export const getInventoryControllerFindBinsByLocationUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/locations/${id}/bins?${stringifiedParams}` : `/inventory/locations/${id}/bins`
+  return stringifiedParams.length > 0 ? `/api/inventory/locations/${id}/bins?${stringifiedParams}` : `/api/inventory/locations/${id}/bins`
 }
 
 export const inventoryControllerFindBinsByLocation = async (id: string,
-    params?: InventoryControllerFindBinsByLocationParams, options?: RequestInit): Promise<inventoryControllerFindBinsByLocationResponse> => {
+    params?: InventoryControllerFindBinsByLocationParams, options?: RequestInit): Promise<inventoryControllerFindBinsByLocationResponseSuccess> => {
   
-  return customFetch<inventoryControllerFindBinsByLocationResponse>(getInventoryControllerFindBinsByLocationUrl(id,params),
+  return customFetch<inventoryControllerFindBinsByLocationResponseSuccess>(getInventoryControllerFindBinsByLocationUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -470,25 +847,77 @@ export type inventoryControllerGetTopographyResponse200 = {
   data: TopographyLocationResponseDto[]
   status: 200
 }
+
+export type inventoryControllerGetTopographyResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetTopographyResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetTopographyResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetTopographyResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetTopographyResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetTopographyResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetTopographyResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetTopographyResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetTopographyResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetTopographyResponseSuccess = (inventoryControllerGetTopographyResponse200) & {
   headers: Headers;
 };
-;
+export type inventoryControllerGetTopographyResponseError = (inventoryControllerGetTopographyResponse400 | inventoryControllerGetTopographyResponse401 | inventoryControllerGetTopographyResponse403 | inventoryControllerGetTopographyResponse404 | inventoryControllerGetTopographyResponse409 | inventoryControllerGetTopographyResponse412 | inventoryControllerGetTopographyResponse422 | inventoryControllerGetTopographyResponse429 | inventoryControllerGetTopographyResponse500) & {
+  headers: Headers;
+};
 
-export type inventoryControllerGetTopographyResponse = (inventoryControllerGetTopographyResponseSuccess)
+export const getInventoryControllerGetTopographyUrl = (params?: InventoryControllerGetTopographyParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getInventoryControllerGetTopographyUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/inventory/topography`
+  return stringifiedParams.length > 0 ? `/api/inventory/topography?${stringifiedParams}` : `/api/inventory/topography`
 }
 
-export const inventoryControllerGetTopography = async ( options?: RequestInit): Promise<inventoryControllerGetTopographyResponse> => {
+export const inventoryControllerGetTopography = async (params?: InventoryControllerGetTopographyParams, options?: RequestInit): Promise<inventoryControllerGetTopographyResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetTopographyResponse>(getInventoryControllerGetTopographyUrl(),
+  return customFetch<inventoryControllerGetTopographyResponseSuccess>(getInventoryControllerGetTopographyUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -499,20 +928,65 @@ export const inventoryControllerGetTopography = async ( options?: RequestInit): 
 
 
 /**
- * Retrieve inventory ledger entries.
+ * Retrieve a paginated list of inventory ledger entries.
  * @summary List Ledger Entries
  */
 export type inventoryControllerGetLedgerResponse200 = {
-  data: InventoryLedgerResponseDto[]
+  data: InventoryControllerGetLedger200
   status: 200
+}
+
+export type inventoryControllerGetLedgerResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetLedgerResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetLedgerResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetLedgerResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetLedgerResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetLedgerResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetLedgerResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetLedgerResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetLedgerResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type inventoryControllerGetLedgerResponseSuccess = (inventoryControllerGetLedgerResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerGetLedgerResponse = (inventoryControllerGetLedgerResponseSuccess)
+export type inventoryControllerGetLedgerResponseError = (inventoryControllerGetLedgerResponse400 | inventoryControllerGetLedgerResponse401 | inventoryControllerGetLedgerResponse403 | inventoryControllerGetLedgerResponse404 | inventoryControllerGetLedgerResponse409 | inventoryControllerGetLedgerResponse412 | inventoryControllerGetLedgerResponse422 | inventoryControllerGetLedgerResponse429 | inventoryControllerGetLedgerResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerGetLedgerUrl = (params?: InventoryControllerGetLedgerParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -526,12 +1000,12 @@ export const getInventoryControllerGetLedgerUrl = (params?: InventoryControllerG
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/ledger?${stringifiedParams}` : `/inventory/ledger`
+  return stringifiedParams.length > 0 ? `/api/inventory/ledger?${stringifiedParams}` : `/api/inventory/ledger`
 }
 
-export const inventoryControllerGetLedger = async (params?: InventoryControllerGetLedgerParams, options?: RequestInit): Promise<inventoryControllerGetLedgerResponse> => {
+export const inventoryControllerGetLedger = async (params?: InventoryControllerGetLedgerParams, options?: RequestInit): Promise<inventoryControllerGetLedgerResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetLedgerResponse>(getInventoryControllerGetLedgerUrl(params),
+  return customFetch<inventoryControllerGetLedgerResponseSuccess>(getInventoryControllerGetLedgerUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -549,25 +1023,79 @@ export type inventoryControllerGetEntryDetailsResponse200 = {
   data: InventoryEntryDetailsResponseDto
   status: 200
 }
+
+export type inventoryControllerGetEntryDetailsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetEntryDetailsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetEntryDetailsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetEntryDetailsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetEntryDetailsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetEntryDetailsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetEntryDetailsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetEntryDetailsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetEntryDetailsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetEntryDetailsResponseSuccess = (inventoryControllerGetEntryDetailsResponse200) & {
   headers: Headers;
 };
-;
+export type inventoryControllerGetEntryDetailsResponseError = (inventoryControllerGetEntryDetailsResponse400 | inventoryControllerGetEntryDetailsResponse401 | inventoryControllerGetEntryDetailsResponse403 | inventoryControllerGetEntryDetailsResponse404 | inventoryControllerGetEntryDetailsResponse409 | inventoryControllerGetEntryDetailsResponse412 | inventoryControllerGetEntryDetailsResponse422 | inventoryControllerGetEntryDetailsResponse429 | inventoryControllerGetEntryDetailsResponse500) & {
+  headers: Headers;
+};
 
-export type inventoryControllerGetEntryDetailsResponse = (inventoryControllerGetEntryDetailsResponseSuccess)
+export const getInventoryControllerGetEntryDetailsUrl = (id: string,
+    params?: InventoryControllerGetEntryDetailsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getInventoryControllerGetEntryDetailsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/inventory/entries/${id}`
+  return stringifiedParams.length > 0 ? `/api/inventory/entries/${id}?${stringifiedParams}` : `/api/inventory/entries/${id}`
 }
 
-export const inventoryControllerGetEntryDetails = async (id: string, options?: RequestInit): Promise<inventoryControllerGetEntryDetailsResponse> => {
+export const inventoryControllerGetEntryDetails = async (id: string,
+    params?: InventoryControllerGetEntryDetailsParams, options?: RequestInit): Promise<inventoryControllerGetEntryDetailsResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetEntryDetailsResponse>(getInventoryControllerGetEntryDetailsUrl(id),
+  return customFetch<inventoryControllerGetEntryDetailsResponseSuccess>(getInventoryControllerGetEntryDetailsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -585,13 +1113,58 @@ export type inventoryControllerGetRestockResponse200 = {
   data: RestockResponseDto
   status: 200
 }
+
+export type inventoryControllerGetRestockResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetRestockResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetRestockResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetRestockResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetRestockResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetRestockResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetRestockResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetRestockResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetRestockResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetRestockResponseSuccess = (inventoryControllerGetRestockResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerGetRestockResponse = (inventoryControllerGetRestockResponseSuccess)
+export type inventoryControllerGetRestockResponseError = (inventoryControllerGetRestockResponse400 | inventoryControllerGetRestockResponse401 | inventoryControllerGetRestockResponse403 | inventoryControllerGetRestockResponse404 | inventoryControllerGetRestockResponse409 | inventoryControllerGetRestockResponse412 | inventoryControllerGetRestockResponse422 | inventoryControllerGetRestockResponse429 | inventoryControllerGetRestockResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerGetRestockUrl = (params?: InventoryControllerGetRestockParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -605,12 +1178,12 @@ export const getInventoryControllerGetRestockUrl = (params?: InventoryController
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/restock?${stringifiedParams}` : `/inventory/restock`
+  return stringifiedParams.length > 0 ? `/api/inventory/restock?${stringifiedParams}` : `/api/inventory/restock`
 }
 
-export const inventoryControllerGetRestock = async (params?: InventoryControllerGetRestockParams, options?: RequestInit): Promise<inventoryControllerGetRestockResponse> => {
+export const inventoryControllerGetRestock = async (params?: InventoryControllerGetRestockParams, options?: RequestInit): Promise<inventoryControllerGetRestockResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetRestockResponse>(getInventoryControllerGetRestockUrl(params),
+  return customFetch<inventoryControllerGetRestockResponseSuccess>(getInventoryControllerGetRestockUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -628,13 +1201,58 @@ export type inventoryControllerGetMovementResponse200 = {
   data: MovementReportResponseDto
   status: 200
 }
+
+export type inventoryControllerGetMovementResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetMovementResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetMovementResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetMovementResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetMovementResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetMovementResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetMovementResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetMovementResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetMovementResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetMovementResponseSuccess = (inventoryControllerGetMovementResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerGetMovementResponse = (inventoryControllerGetMovementResponseSuccess)
+export type inventoryControllerGetMovementResponseError = (inventoryControllerGetMovementResponse400 | inventoryControllerGetMovementResponse401 | inventoryControllerGetMovementResponse403 | inventoryControllerGetMovementResponse404 | inventoryControllerGetMovementResponse409 | inventoryControllerGetMovementResponse412 | inventoryControllerGetMovementResponse422 | inventoryControllerGetMovementResponse429 | inventoryControllerGetMovementResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerGetMovementUrl = (params?: InventoryControllerGetMovementParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -648,12 +1266,12 @@ export const getInventoryControllerGetMovementUrl = (params?: InventoryControlle
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/movement?${stringifiedParams}` : `/inventory/movement`
+  return stringifiedParams.length > 0 ? `/api/inventory/movement?${stringifiedParams}` : `/api/inventory/movement`
 }
 
-export const inventoryControllerGetMovement = async (params?: InventoryControllerGetMovementParams, options?: RequestInit): Promise<inventoryControllerGetMovementResponse> => {
+export const inventoryControllerGetMovement = async (params?: InventoryControllerGetMovementParams, options?: RequestInit): Promise<inventoryControllerGetMovementResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetMovementResponse>(getInventoryControllerGetMovementUrl(params),
+  return customFetch<inventoryControllerGetMovementResponseSuccess>(getInventoryControllerGetMovementUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -671,13 +1289,58 @@ export type inventoryControllerGetPendingPutawayResponse200 = {
   data: PendingPutawayResponseDto[]
   status: 200
 }
+
+export type inventoryControllerGetPendingPutawayResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerGetPendingPutawayResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerGetPendingPutawayResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerGetPendingPutawayResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerGetPendingPutawayResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerGetPendingPutawayResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerGetPendingPutawayResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerGetPendingPutawayResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerGetPendingPutawayResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type inventoryControllerGetPendingPutawayResponseSuccess = (inventoryControllerGetPendingPutawayResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerGetPendingPutawayResponse = (inventoryControllerGetPendingPutawayResponseSuccess)
+export type inventoryControllerGetPendingPutawayResponseError = (inventoryControllerGetPendingPutawayResponse400 | inventoryControllerGetPendingPutawayResponse401 | inventoryControllerGetPendingPutawayResponse403 | inventoryControllerGetPendingPutawayResponse404 | inventoryControllerGetPendingPutawayResponse409 | inventoryControllerGetPendingPutawayResponse412 | inventoryControllerGetPendingPutawayResponse422 | inventoryControllerGetPendingPutawayResponse429 | inventoryControllerGetPendingPutawayResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerGetPendingPutawayUrl = (params?: InventoryControllerGetPendingPutawayParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -691,12 +1354,12 @@ export const getInventoryControllerGetPendingPutawayUrl = (params?: InventoryCon
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/pending-putaway?${stringifiedParams}` : `/inventory/pending-putaway`
+  return stringifiedParams.length > 0 ? `/api/inventory/pending-putaway?${stringifiedParams}` : `/api/inventory/pending-putaway`
 }
 
-export const inventoryControllerGetPendingPutaway = async (params?: InventoryControllerGetPendingPutawayParams, options?: RequestInit): Promise<inventoryControllerGetPendingPutawayResponse> => {
+export const inventoryControllerGetPendingPutaway = async (params?: InventoryControllerGetPendingPutawayParams, options?: RequestInit): Promise<inventoryControllerGetPendingPutawayResponseSuccess> => {
   
-  return customFetch<inventoryControllerGetPendingPutawayResponse>(getInventoryControllerGetPendingPutawayUrl(params),
+  return customFetch<inventoryControllerGetPendingPutawayResponseSuccess>(getInventoryControllerGetPendingPutawayUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -710,29 +1373,74 @@ export const inventoryControllerGetPendingPutaway = async (params?: InventoryCon
  * Process inventory putaway.
  * @summary Process Putaways
  */
-export type inventoryControllerPutawayResponse201 = {
-  data: InventorySuccessResponseDto
-  status: 201
+export type inventoryControllerPutawayResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type inventoryControllerPutawayResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerPutawayResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerPutawayResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerPutawayResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerPutawayResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerPutawayResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerPutawayResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerPutawayResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerPutawayResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type inventoryControllerPutawayResponseSuccess = (inventoryControllerPutawayResponse201) & {
+export type inventoryControllerPutawayResponseSuccess = (inventoryControllerPutawayResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerPutawayResponse = (inventoryControllerPutawayResponseSuccess)
+export type inventoryControllerPutawayResponseError = (inventoryControllerPutawayResponse400 | inventoryControllerPutawayResponse401 | inventoryControllerPutawayResponse403 | inventoryControllerPutawayResponse404 | inventoryControllerPutawayResponse409 | inventoryControllerPutawayResponse412 | inventoryControllerPutawayResponse422 | inventoryControllerPutawayResponse429 | inventoryControllerPutawayResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerPutawayUrl = () => {
 
 
   
 
-  return `/inventory/putaway`
+  return `/api/inventory/putaway`
 }
 
-export const inventoryControllerPutaway = async (putawayBulkDto: PutawayBulkDto, options?: RequestInit): Promise<inventoryControllerPutawayResponse> => {
+export const inventoryControllerPutaway = async (putawayBulkDto: PutawayBulkDto, options?: RequestInit): Promise<inventoryControllerPutawayResponseSuccess> => {
   
-  return customFetch<inventoryControllerPutawayResponse>(getInventoryControllerPutawayUrl(),
+  return customFetch<inventoryControllerPutawayResponseSuccess>(getInventoryControllerPutawayUrl(),
   {      
     ...options,
     method: 'POST',
@@ -747,29 +1455,74 @@ export const inventoryControllerPutaway = async (putawayBulkDto: PutawayBulkDto,
  * Move stock between quarantine and regular storage.
  * @summary Move to/from Quarantine
  */
-export type inventoryControllerQuarantineMoveResponse201 = {
-  data: InventorySuccessResponseDto
-  status: 201
+export type inventoryControllerQuarantineMoveResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type inventoryControllerQuarantineMoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerQuarantineMoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerQuarantineMoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerQuarantineMoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerQuarantineMoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerQuarantineMoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerQuarantineMoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerQuarantineMoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerQuarantineMoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type inventoryControllerQuarantineMoveResponseSuccess = (inventoryControllerQuarantineMoveResponse201) & {
+export type inventoryControllerQuarantineMoveResponseSuccess = (inventoryControllerQuarantineMoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerQuarantineMoveResponse = (inventoryControllerQuarantineMoveResponseSuccess)
+export type inventoryControllerQuarantineMoveResponseError = (inventoryControllerQuarantineMoveResponse400 | inventoryControllerQuarantineMoveResponse401 | inventoryControllerQuarantineMoveResponse403 | inventoryControllerQuarantineMoveResponse404 | inventoryControllerQuarantineMoveResponse409 | inventoryControllerQuarantineMoveResponse412 | inventoryControllerQuarantineMoveResponse422 | inventoryControllerQuarantineMoveResponse429 | inventoryControllerQuarantineMoveResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerQuarantineMoveUrl = () => {
 
 
   
 
-  return `/inventory/quarantine/move`
+  return `/api/inventory/quarantine/move`
 }
 
-export const inventoryControllerQuarantineMove = async (quarantineMoveDto: QuarantineMoveDto, options?: RequestInit): Promise<inventoryControllerQuarantineMoveResponse> => {
+export const inventoryControllerQuarantineMove = async (quarantineMoveDto: QuarantineMoveDto, options?: RequestInit): Promise<inventoryControllerQuarantineMoveResponseSuccess> => {
   
-  return customFetch<inventoryControllerQuarantineMoveResponse>(getInventoryControllerQuarantineMoveUrl(),
+  return customFetch<inventoryControllerQuarantineMoveResponseSuccess>(getInventoryControllerQuarantineMoveUrl(),
   {      
     ...options,
     method: 'POST',
@@ -784,29 +1537,74 @@ export const inventoryControllerQuarantineMove = async (quarantineMoveDto: Quara
  * Manually move stock between bins in the same location.
  * @summary Move Stock manually
  */
-export type inventoryControllerMoveStockResponse201 = {
-  data: InventorySuccessResponseDto
-  status: 201
+export type inventoryControllerMoveStockResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type inventoryControllerMoveStockResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerMoveStockResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerMoveStockResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerMoveStockResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerMoveStockResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerMoveStockResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerMoveStockResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerMoveStockResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerMoveStockResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type inventoryControllerMoveStockResponseSuccess = (inventoryControllerMoveStockResponse201) & {
+export type inventoryControllerMoveStockResponseSuccess = (inventoryControllerMoveStockResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerMoveStockResponse = (inventoryControllerMoveStockResponseSuccess)
+export type inventoryControllerMoveStockResponseError = (inventoryControllerMoveStockResponse400 | inventoryControllerMoveStockResponse401 | inventoryControllerMoveStockResponse403 | inventoryControllerMoveStockResponse404 | inventoryControllerMoveStockResponse409 | inventoryControllerMoveStockResponse412 | inventoryControllerMoveStockResponse422 | inventoryControllerMoveStockResponse429 | inventoryControllerMoveStockResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerMoveStockUrl = () => {
 
 
   
 
-  return `/inventory/move`
+  return `/api/inventory/move`
 }
 
-export const inventoryControllerMoveStock = async (moveStockDto: MoveStockDto, options?: RequestInit): Promise<inventoryControllerMoveStockResponse> => {
+export const inventoryControllerMoveStock = async (moveStockDto: MoveStockDto, options?: RequestInit): Promise<inventoryControllerMoveStockResponseSuccess> => {
   
-  return customFetch<inventoryControllerMoveStockResponse>(getInventoryControllerMoveStockUrl(),
+  return customFetch<inventoryControllerMoveStockResponseSuccess>(getInventoryControllerMoveStockUrl(),
   {      
     ...options,
     method: 'POST',
@@ -821,1126 +1619,80 @@ export const inventoryControllerMoveStock = async (moveStockDto: MoveStockDto, o
  * Manually adjust stock levels to match a physical count.
  * @summary Adjust Stock manually
  */
-export type inventoryControllerAdjustStockResponse201 = {
-  data: InventorySuccessResponseDto
-  status: 201
+export type inventoryControllerAdjustStockResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type inventoryControllerAdjustStockResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type inventoryControllerAdjustStockResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type inventoryControllerAdjustStockResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type inventoryControllerAdjustStockResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type inventoryControllerAdjustStockResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type inventoryControllerAdjustStockResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type inventoryControllerAdjustStockResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type inventoryControllerAdjustStockResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type inventoryControllerAdjustStockResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type inventoryControllerAdjustStockResponseSuccess = (inventoryControllerAdjustStockResponse201) & {
+export type inventoryControllerAdjustStockResponseSuccess = (inventoryControllerAdjustStockResponse200) & {
   headers: Headers;
 };
-;
-
-export type inventoryControllerAdjustStockResponse = (inventoryControllerAdjustStockResponseSuccess)
+export type inventoryControllerAdjustStockResponseError = (inventoryControllerAdjustStockResponse400 | inventoryControllerAdjustStockResponse401 | inventoryControllerAdjustStockResponse403 | inventoryControllerAdjustStockResponse404 | inventoryControllerAdjustStockResponse409 | inventoryControllerAdjustStockResponse412 | inventoryControllerAdjustStockResponse422 | inventoryControllerAdjustStockResponse429 | inventoryControllerAdjustStockResponse500) & {
+  headers: Headers;
+};
 
 export const getInventoryControllerAdjustStockUrl = () => {
 
 
   
 
-  return `/inventory/adjust`
+  return `/api/inventory/adjust`
 }
 
-export const inventoryControllerAdjustStock = async (adjustStockDto: AdjustStockDto, options?: RequestInit): Promise<inventoryControllerAdjustStockResponse> => {
+export const inventoryControllerAdjustStock = async (adjustStockDto: AdjustStockDto, options?: RequestInit): Promise<inventoryControllerAdjustStockResponseSuccess> => {
   
-  return customFetch<inventoryControllerAdjustStockResponse>(getInventoryControllerAdjustStockUrl(),
+  return customFetch<inventoryControllerAdjustStockResponseSuccess>(getInventoryControllerAdjustStockUrl(),
   {      
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
       adjustStockDto,)
-  }
-);}
-
-
-/**
- * Retrieve the paginated queue of orders ready to be picked at a specific location.
- * @summary Get Picking Queue
- */
-export type orderPickingControllerGetPickingQueueResponse200 = {
-  data: PickingQueueResponseDto
-  status: 200
-}
-    
-export type orderPickingControllerGetPickingQueueResponseSuccess = (orderPickingControllerGetPickingQueueResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerGetPickingQueueResponse = (orderPickingControllerGetPickingQueueResponseSuccess)
-
-export const getOrderPickingControllerGetPickingQueueUrl = (params?: OrderPickingControllerGetPickingQueueParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/sales-orders/picking-queue?${stringifiedParams}` : `/sales-orders/picking-queue`
-}
-
-export const orderPickingControllerGetPickingQueue = async (params?: OrderPickingControllerGetPickingQueueParams, options?: RequestInit): Promise<orderPickingControllerGetPickingQueueResponse> => {
-  
-  return customFetch<orderPickingControllerGetPickingQueueResponse>(getOrderPickingControllerGetPickingQueueUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve the picking summary for a specific sales order.
- * @summary Get Picking Summary
- */
-export type orderPickingControllerGetPickingSummaryResponse200 = {
-  data: PickingSummaryDto
-  status: 200
-}
-    
-export type orderPickingControllerGetPickingSummaryResponseSuccess = (orderPickingControllerGetPickingSummaryResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerGetPickingSummaryResponse = (orderPickingControllerGetPickingSummaryResponseSuccess)
-
-export const getOrderPickingControllerGetPickingSummaryUrl = (id: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/picking`
-}
-
-export const orderPickingControllerGetPickingSummary = async (id: string, options?: RequestInit): Promise<orderPickingControllerGetPickingSummaryResponse> => {
-  
-  return customFetch<orderPickingControllerGetPickingSummaryResponse>(getOrderPickingControllerGetPickingSummaryUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve scan-to-pick barcode payloads for all pickable lines and bins of an order.
- * @summary Get Picking Barcodes
- */
-export type orderPickingControllerGetPickingBarcodesResponse200 = {
-  data: PickingBarcodeDto[]
-  status: 200
-}
-    
-export type orderPickingControllerGetPickingBarcodesResponseSuccess = (orderPickingControllerGetPickingBarcodesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerGetPickingBarcodesResponse = (orderPickingControllerGetPickingBarcodesResponseSuccess)
-
-export const getOrderPickingControllerGetPickingBarcodesUrl = (id: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/picking/barcodes`
-}
-
-export const orderPickingControllerGetPickingBarcodes = async (id: string, options?: RequestInit): Promise<orderPickingControllerGetPickingBarcodesResponse> => {
-  
-  return customFetch<orderPickingControllerGetPickingBarcodesResponse>(getOrderPickingControllerGetPickingBarcodesUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Record a picked quantity for a specific sales order line item.
- * @summary Pick Order Line
- */
-export type orderPickingControllerPickLineResponse201 = {
-  data: PickingSummaryPickDto
-  status: 201
-}
-    
-export type orderPickingControllerPickLineResponseSuccess = (orderPickingControllerPickLineResponse201) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerPickLineResponse = (orderPickingControllerPickLineResponseSuccess)
-
-export const getOrderPickingControllerPickLineUrl = (id: string,
-    lineId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/picking/lines/${lineId}`
-}
-
-export const orderPickingControllerPickLine = async (id: string,
-    lineId: string,
-    pickOrderLineDto: PickOrderLineDto, options?: RequestInit): Promise<orderPickingControllerPickLineResponse> => {
-  
-  return customFetch<orderPickingControllerPickLineResponse>(getOrderPickingControllerPickLineUrl(id,lineId),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      pickOrderLineDto,)
-  }
-);}
-
-
-/**
- * Cancel and revert a recorded pick for a sales order.
- * @summary Cancel Pick
- */
-export type orderPickingControllerCancelPickResponse200 = {
-  data: PickingSummaryPickDto
-  status: 200
-}
-    
-export type orderPickingControllerCancelPickResponseSuccess = (orderPickingControllerCancelPickResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerCancelPickResponse = (orderPickingControllerCancelPickResponseSuccess)
-
-export const getOrderPickingControllerCancelPickUrl = (id: string,
-    pickId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/picking/picks/${pickId}`
-}
-
-export const orderPickingControllerCancelPick = async (id: string,
-    pickId: string, options?: RequestInit): Promise<orderPickingControllerCancelPickResponse> => {
-  
-  return customFetch<orderPickingControllerCancelPickResponse>(getOrderPickingControllerCancelPickUrl(id,pickId),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve the queue of orders ready to be shipped from a location.
- * @summary Get Shipping Queue
- */
-export type orderPickingControllerGetShippingQueueResponse200 = {
-  data: ShippingQueueOrderDto[]
-  status: 200
-}
-    
-export type orderPickingControllerGetShippingQueueResponseSuccess = (orderPickingControllerGetShippingQueueResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerGetShippingQueueResponse = (orderPickingControllerGetShippingQueueResponseSuccess)
-
-export const getOrderPickingControllerGetShippingQueueUrl = (params?: OrderPickingControllerGetShippingQueueParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/sales-orders/shipping-queue?${stringifiedParams}` : `/sales-orders/shipping-queue`
-}
-
-export const orderPickingControllerGetShippingQueue = async (params?: OrderPickingControllerGetShippingQueueParams, options?: RequestInit): Promise<orderPickingControllerGetShippingQueueResponse> => {
-  
-  return customFetch<orderPickingControllerGetShippingQueueResponse>(getOrderPickingControllerGetShippingQueueUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve shipment details and context for a sales order.
- * @summary Get Shipping Context
- */
-export type orderPickingControllerGetShippingContextResponse200 = {
-  data: ShippingContextDto
-  status: 200
-}
-    
-export type orderPickingControllerGetShippingContextResponseSuccess = (orderPickingControllerGetShippingContextResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderPickingControllerGetShippingContextResponse = (orderPickingControllerGetShippingContextResponseSuccess)
-
-export const getOrderPickingControllerGetShippingContextUrl = (id: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipping-context`
-}
-
-export const orderPickingControllerGetShippingContext = async (id: string, options?: RequestInit): Promise<orderPickingControllerGetShippingContextResponse> => {
-  
-  return customFetch<orderPickingControllerGetShippingContextResponse>(getOrderPickingControllerGetShippingContextUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Create a new shipment for a sales order or transfer order.
- * @summary Create Shipment
- */
-export type orderShipmentsControllerCreateShipmentResponse201 = {
-  data: ShipmentResponseDto
-  status: 201
-}
-    
-export type orderShipmentsControllerCreateShipmentResponseSuccess = (orderShipmentsControllerCreateShipmentResponse201) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerCreateShipmentResponse = (orderShipmentsControllerCreateShipmentResponseSuccess)
-
-export const getOrderShipmentsControllerCreateShipmentUrl = (id: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments`
-}
-
-export const orderShipmentsControllerCreateShipment = async (id: string,
-    createShipmentDto: CreateShipmentDto, options?: RequestInit): Promise<orderShipmentsControllerCreateShipmentResponse> => {
-  
-  return customFetch<orderShipmentsControllerCreateShipmentResponse>(getOrderShipmentsControllerCreateShipmentUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createShipmentDto,)
-  }
-);}
-
-
-/**
- * Retrieve all shipments associated with a specific sales order.
- * @summary Find Order Shipments
- */
-export type orderShipmentsControllerFindShipmentsResponse200 = {
-  data: ShipmentResponseDto[]
-  status: 200
-}
-    
-export type orderShipmentsControllerFindShipmentsResponseSuccess = (orderShipmentsControllerFindShipmentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerFindShipmentsResponse = (orderShipmentsControllerFindShipmentsResponseSuccess)
-
-export const getOrderShipmentsControllerFindShipmentsUrl = (id: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments`
-}
-
-export const orderShipmentsControllerFindShipments = async (id: string, options?: RequestInit): Promise<orderShipmentsControllerFindShipmentsResponse> => {
-  
-  return customFetch<orderShipmentsControllerFindShipmentsResponse>(getOrderShipmentsControllerFindShipmentsUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve detailed information for a specific shipment.
- * @summary Find Shipment
- */
-export type orderShipmentsControllerFindShipmentResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type orderShipmentsControllerFindShipmentResponseSuccess = (orderShipmentsControllerFindShipmentResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerFindShipmentResponse = (orderShipmentsControllerFindShipmentResponseSuccess)
-
-export const getOrderShipmentsControllerFindShipmentUrl = (id: string,
-    shipmentId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}`
-}
-
-export const orderShipmentsControllerFindShipment = async (id: string,
-    shipmentId: string, options?: RequestInit): Promise<orderShipmentsControllerFindShipmentResponse> => {
-  
-  return customFetch<orderShipmentsControllerFindShipmentResponse>(getOrderShipmentsControllerFindShipmentUrl(id,shipmentId),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Modify the details of an existing shipment.
- * @summary Update Shipment
- */
-export type orderShipmentsControllerUpdateShipmentResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type orderShipmentsControllerUpdateShipmentResponseSuccess = (orderShipmentsControllerUpdateShipmentResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerUpdateShipmentResponse = (orderShipmentsControllerUpdateShipmentResponseSuccess)
-
-export const getOrderShipmentsControllerUpdateShipmentUrl = (id: string,
-    shipmentId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}`
-}
-
-export const orderShipmentsControllerUpdateShipment = async (id: string,
-    shipmentId: string,
-    updateShipmentDto: UpdateShipmentDto, options?: RequestInit): Promise<orderShipmentsControllerUpdateShipmentResponse> => {
-  
-  return customFetch<orderShipmentsControllerUpdateShipmentResponse>(getOrderShipmentsControllerUpdateShipmentUrl(id,shipmentId),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateShipmentDto,)
-  }
-);}
-
-
-/**
- * Update the processing state of a shipment.
- * @summary Change Shipment State
- */
-export type orderShipmentsControllerChangeShipmentStateResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type orderShipmentsControllerChangeShipmentStateResponseSuccess = (orderShipmentsControllerChangeShipmentStateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerChangeShipmentStateResponse = (orderShipmentsControllerChangeShipmentStateResponseSuccess)
-
-export const getOrderShipmentsControllerChangeShipmentStateUrl = (id: string,
-    shipmentId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}/state`
-}
-
-export const orderShipmentsControllerChangeShipmentState = async (id: string,
-    shipmentId: string,
-    changeShipmentStateDto: ChangeShipmentStateDto, options?: RequestInit): Promise<orderShipmentsControllerChangeShipmentStateResponse> => {
-  
-  return customFetch<orderShipmentsControllerChangeShipmentStateResponse>(getOrderShipmentsControllerChangeShipmentStateUrl(id,shipmentId),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      changeShipmentStateDto,)
-  }
-);}
-
-
-/**
- * Cancel an open shipment and revert picked inventory.
- * @summary Cancel Shipment
- */
-export type orderShipmentsControllerCancelShipmentResponse201 = {
-  data: ShipmentResponseDto
-  status: 201
-}
-    
-export type orderShipmentsControllerCancelShipmentResponseSuccess = (orderShipmentsControllerCancelShipmentResponse201) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerCancelShipmentResponse = (orderShipmentsControllerCancelShipmentResponseSuccess)
-
-export const getOrderShipmentsControllerCancelShipmentUrl = (id: string,
-    shipmentId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}/cancel`
-}
-
-export const orderShipmentsControllerCancelShipment = async (id: string,
-    shipmentId: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<orderShipmentsControllerCancelShipmentResponse> => {
-  
-  return customFetch<orderShipmentsControllerCancelShipmentResponse>(getOrderShipmentsControllerCancelShipmentUrl(id,shipmentId),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Add a new line item to a shipment.
- * @summary Add Shipment Line
- */
-export type orderShipmentsControllerAddShipmentLineResponse201 = {
-  data: ShipmentResponseDto
-  status: 201
-}
-    
-export type orderShipmentsControllerAddShipmentLineResponseSuccess = (orderShipmentsControllerAddShipmentLineResponse201) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerAddShipmentLineResponse = (orderShipmentsControllerAddShipmentLineResponseSuccess)
-
-export const getOrderShipmentsControllerAddShipmentLineUrl = (id: string,
-    shipmentId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}/lines`
-}
-
-export const orderShipmentsControllerAddShipmentLine = async (id: string,
-    shipmentId: string,
-    addShipmentLineDto: AddShipmentLineDto, options?: RequestInit): Promise<orderShipmentsControllerAddShipmentLineResponse> => {
-  
-  return customFetch<orderShipmentsControllerAddShipmentLineResponse>(getOrderShipmentsControllerAddShipmentLineUrl(id,shipmentId),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      addShipmentLineDto,)
-  }
-);}
-
-
-/**
- * Modify an existing line item on a shipment.
- * @summary Update Shipment Line
- */
-export type orderShipmentsControllerUpdateShipmentLineResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type orderShipmentsControllerUpdateShipmentLineResponseSuccess = (orderShipmentsControllerUpdateShipmentLineResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerUpdateShipmentLineResponse = (orderShipmentsControllerUpdateShipmentLineResponseSuccess)
-
-export const getOrderShipmentsControllerUpdateShipmentLineUrl = (id: string,
-    shipmentId: string,
-    lineId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}/lines/${lineId}`
-}
-
-export const orderShipmentsControllerUpdateShipmentLine = async (id: string,
-    shipmentId: string,
-    lineId: string,
-    updateShipmentLineDto: UpdateShipmentLineDto, options?: RequestInit): Promise<orderShipmentsControllerUpdateShipmentLineResponse> => {
-  
-  return customFetch<orderShipmentsControllerUpdateShipmentLineResponse>(getOrderShipmentsControllerUpdateShipmentLineUrl(id,shipmentId,lineId),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateShipmentLineDto,)
-  }
-);}
-
-
-/**
- * Delete a line item from a shipment.
- * @summary Remove Shipment Line
- */
-export type orderShipmentsControllerRemoveShipmentLineResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type orderShipmentsControllerRemoveShipmentLineResponseSuccess = (orderShipmentsControllerRemoveShipmentLineResponse200) & {
-  headers: Headers;
-};
-;
-
-export type orderShipmentsControllerRemoveShipmentLineResponse = (orderShipmentsControllerRemoveShipmentLineResponseSuccess)
-
-export const getOrderShipmentsControllerRemoveShipmentLineUrl = (id: string,
-    shipmentId: string,
-    lineId: string,) => {
-
-
-  
-
-  return `/sales-orders/${id}/shipments/${shipmentId}/lines/${lineId}`
-}
-
-export const orderShipmentsControllerRemoveShipmentLine = async (id: string,
-    shipmentId: string,
-    lineId: string, options?: RequestInit): Promise<orderShipmentsControllerRemoveShipmentLineResponse> => {
-  
-  return customFetch<orderShipmentsControllerRemoveShipmentLineResponse>(getOrderShipmentsControllerRemoveShipmentLineUrl(id,shipmentId,lineId),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve a list of shipments globally.
- * @summary Find All Shipments
- */
-export type globalShipmentsControllerFindAllResponse200 = {
-  data: ShipmentResponseDto[]
-  status: 200
-}
-    
-export type globalShipmentsControllerFindAllResponseSuccess = (globalShipmentsControllerFindAllResponse200) & {
-  headers: Headers;
-};
-;
-
-export type globalShipmentsControllerFindAllResponse = (globalShipmentsControllerFindAllResponseSuccess)
-
-export const getGlobalShipmentsControllerFindAllUrl = (params?: GlobalShipmentsControllerFindAllParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/shipments?${stringifiedParams}` : `/shipments`
-}
-
-export const globalShipmentsControllerFindAll = async (params?: GlobalShipmentsControllerFindAllParams, options?: RequestInit): Promise<globalShipmentsControllerFindAllResponse> => {
-  
-  return customFetch<globalShipmentsControllerFindAllResponse>(getGlobalShipmentsControllerFindAllUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve detailed information for a specific shipment.
- * @summary Find Shipment
- */
-export type globalShipmentsControllerFindOneResponse200 = {
-  data: ShipmentResponseDto
-  status: 200
-}
-    
-export type globalShipmentsControllerFindOneResponseSuccess = (globalShipmentsControllerFindOneResponse200) & {
-  headers: Headers;
-};
-;
-
-export type globalShipmentsControllerFindOneResponse = (globalShipmentsControllerFindOneResponseSuccess)
-
-export const getGlobalShipmentsControllerFindOneUrl = (id: string,
-    params?: GlobalShipmentsControllerFindOneParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/shipments/${id}?${stringifiedParams}` : `/shipments/${id}`
-}
-
-export const globalShipmentsControllerFindOne = async (id: string,
-    params?: GlobalShipmentsControllerFindOneParams, options?: RequestInit): Promise<globalShipmentsControllerFindOneResponse> => {
-  
-  return customFetch<globalShipmentsControllerFindOneResponse>(getGlobalShipmentsControllerFindOneUrl(id,params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Generates and sends a shipment document (e.g. shipping docket) as an email attachment.
- * @summary Email Shipment Document
- */
-export type globalShipmentsControllerEmailDocumentResponse201 = {
-  data: GlobalShipmentsControllerEmailDocument201
-  status: 201
-}
-    
-export type globalShipmentsControllerEmailDocumentResponseSuccess = (globalShipmentsControllerEmailDocumentResponse201) & {
-  headers: Headers;
-};
-;
-
-export type globalShipmentsControllerEmailDocumentResponse = (globalShipmentsControllerEmailDocumentResponseSuccess)
-
-export const getGlobalShipmentsControllerEmailDocumentUrl = (id: string,) => {
-
-
-  
-
-  return `/shipments/${id}/email-document`
-}
-
-export const globalShipmentsControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<globalShipmentsControllerEmailDocumentResponse> => {
-  
-  return customFetch<globalShipmentsControllerEmailDocumentResponse>(getGlobalShipmentsControllerEmailDocumentUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emailDocumentDto,)
-  }
-);}
-
-
-/**
- * Retrieve pending or awaiting-receipt backorders across all sales orders and work orders.
- * @summary Get Open Demands
- */
-export type allocationsControllerGetOpenDemandsResponse200 = {
-  data: OpenDemandDto[]
-  status: 200
-}
-    
-export type allocationsControllerGetOpenDemandsResponseSuccess = (allocationsControllerGetOpenDemandsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerGetOpenDemandsResponse = (allocationsControllerGetOpenDemandsResponseSuccess)
-
-export const getAllocationsControllerGetOpenDemandsUrl = () => {
-
-
-  
-
-  return `/allocations/open`
-}
-
-export const allocationsControllerGetOpenDemands = async ( options?: RequestInit): Promise<allocationsControllerGetOpenDemandsResponse> => {
-  
-  return customFetch<allocationsControllerGetOpenDemandsResponse>(getAllocationsControllerGetOpenDemandsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve all backorder allocations linked to a specific purchase order.
- * @summary Get PO Allocations
- */
-export type allocationsControllerGetAllocationsByPoResponse200 = {
-  data: PoAllocationDto[]
-  status: 200
-}
-    
-export type allocationsControllerGetAllocationsByPoResponseSuccess = (allocationsControllerGetAllocationsByPoResponse200) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerGetAllocationsByPoResponse = (allocationsControllerGetAllocationsByPoResponseSuccess)
-
-export const getAllocationsControllerGetAllocationsByPoUrl = (poId: string,) => {
-
-
-  
-
-  return `/allocations/by-po/${poId}`
-}
-
-export const allocationsControllerGetAllocationsByPo = async (poId: string, options?: RequestInit): Promise<allocationsControllerGetAllocationsByPoResponse> => {
-  
-  return customFetch<allocationsControllerGetAllocationsByPoResponse>(getAllocationsControllerGetAllocationsByPoUrl(poId),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Find open purchase order lines for a specific product to allocate against.
- * @summary Get Available PO Lines
- */
-export type allocationsControllerGetAvailablePoLinesResponse200 = {
-  data: AvailablePoLineDto[]
-  status: 200
-}
-    
-export type allocationsControllerGetAvailablePoLinesResponseSuccess = (allocationsControllerGetAvailablePoLinesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerGetAvailablePoLinesResponse = (allocationsControllerGetAvailablePoLinesResponseSuccess)
-
-export const getAllocationsControllerGetAvailablePoLinesUrl = (params: AllocationsControllerGetAvailablePoLinesParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/allocations/available-po-lines?${stringifiedParams}` : `/allocations/available-po-lines`
-}
-
-export const allocationsControllerGetAvailablePoLines = async (params: AllocationsControllerGetAvailablePoLinesParams, options?: RequestInit): Promise<allocationsControllerGetAvailablePoLinesResponse> => {
-  
-  return customFetch<allocationsControllerGetAvailablePoLinesResponse>(getAllocationsControllerGetAvailablePoLinesUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Manually allocate a backorder demand to an open purchase order line.
- * @summary Link Demand To PO
- */
-export type allocationsControllerLinkDemandToPoResponse201 = {
-  data: AllocationSuccessResponseDto
-  status: 201
-}
-    
-export type allocationsControllerLinkDemandToPoResponseSuccess = (allocationsControllerLinkDemandToPoResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerLinkDemandToPoResponse = (allocationsControllerLinkDemandToPoResponseSuccess)
-
-export const getAllocationsControllerLinkDemandToPoUrl = () => {
-
-
-  
-
-  return `/allocations/link-po`
-}
-
-export const allocationsControllerLinkDemandToPo = async (linkDemandToPoDto: LinkDemandToPoDto, options?: RequestInit): Promise<allocationsControllerLinkDemandToPoResponse> => {
-  
-  return customFetch<allocationsControllerLinkDemandToPoResponse>(getAllocationsControllerLinkDemandToPoUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      linkDemandToPoDto,)
-  }
-);}
-
-
-/**
- * Run the MRP engine to automatically resolve backorder demands.
- * @summary Resolve Open Demands
- */
-export type allocationsControllerResolveOpenDemandsResponse201 = {
-  data: AllocationResolveResponseDto
-  status: 201
-}
-    
-export type allocationsControllerResolveOpenDemandsResponseSuccess = (allocationsControllerResolveOpenDemandsResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerResolveOpenDemandsResponse = (allocationsControllerResolveOpenDemandsResponseSuccess)
-
-export const getAllocationsControllerResolveOpenDemandsUrl = () => {
-
-
-  
-
-  return `/allocations/resolve`
-}
-
-export const allocationsControllerResolveOpenDemands = async (emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<allocationsControllerResolveOpenDemandsResponse> => {
-  
-  return customFetch<allocationsControllerResolveOpenDemandsResponse>(getAllocationsControllerResolveOpenDemandsUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Remove the link between a backorder demand and its allocated purchase order.
- * @summary Unlink Demand
- */
-export type allocationsControllerUnlinkDemandResponse201 = {
-  data: AllocationSuccessResponseDto
-  status: 201
-}
-    
-export type allocationsControllerUnlinkDemandResponseSuccess = (allocationsControllerUnlinkDemandResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerUnlinkDemandResponse = (allocationsControllerUnlinkDemandResponseSuccess)
-
-export const getAllocationsControllerUnlinkDemandUrl = (id: string,) => {
-
-
-  
-
-  return `/allocations/${id}/unlink`
-}
-
-export const allocationsControllerUnlinkDemand = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<allocationsControllerUnlinkDemandResponse> => {
-  
-  return customFetch<allocationsControllerUnlinkDemandResponse>(getAllocationsControllerUnlinkDemandUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Change the fulfillment location for an open backorder demand.
- * @summary Reallocate Demand
- */
-export type allocationsControllerReallocateDemandResponse201 = {
-  data: AllocationSuccessResponseDto
-  status: 201
-}
-    
-export type allocationsControllerReallocateDemandResponseSuccess = (allocationsControllerReallocateDemandResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerReallocateDemandResponse = (allocationsControllerReallocateDemandResponseSuccess)
-
-export const getAllocationsControllerReallocateDemandUrl = (id: string,) => {
-
-
-  
-
-  return `/allocations/${id}/reallocate`
-}
-
-export const allocationsControllerReallocateDemand = async (id: string,
-    reallocateDemandDto: ReallocateDemandDto, options?: RequestInit): Promise<allocationsControllerReallocateDemandResponse> => {
-  
-  return customFetch<allocationsControllerReallocateDemandResponse>(getAllocationsControllerReallocateDemandUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      reallocateDemandDto,)
-  }
-);}
-
-
-/**
- * Bulk create purchase orders from open backorder demands.
- * @summary Generate POs
- */
-export type allocationsControllerGeneratePOsResponse201 = {
-  data: AllocationSuccessResponseDto
-  status: 201
-}
-    
-export type allocationsControllerGeneratePOsResponseSuccess = (allocationsControllerGeneratePOsResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerGeneratePOsResponse = (allocationsControllerGeneratePOsResponseSuccess)
-
-export const getAllocationsControllerGeneratePOsUrl = () => {
-
-
-  
-
-  return `/allocations/generate-pos`
-}
-
-export const allocationsControllerGeneratePOs = async (generatePOsDto: GeneratePOsDto, options?: RequestInit): Promise<allocationsControllerGeneratePOsResponse> => {
-  
-  return customFetch<allocationsControllerGeneratePOsResponse>(getAllocationsControllerGeneratePOsUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      generatePOsDto,)
-  }
-);}
-
-
-/**
- * Bulk create inventory transfers from open backorder demands.
- * @summary Generate Transfers
- */
-export type allocationsControllerGenerateTransfersResponse201 = {
-  data: AllocationSuccessResponseDto
-  status: 201
-}
-    
-export type allocationsControllerGenerateTransfersResponseSuccess = (allocationsControllerGenerateTransfersResponse201) & {
-  headers: Headers;
-};
-;
-
-export type allocationsControllerGenerateTransfersResponse = (allocationsControllerGenerateTransfersResponseSuccess)
-
-export const getAllocationsControllerGenerateTransfersUrl = () => {
-
-
-  
-
-  return `/allocations/generate-transfers`
-}
-
-export const allocationsControllerGenerateTransfers = async (generateTransfersDto: GenerateTransfersDto, options?: RequestInit): Promise<allocationsControllerGenerateTransfersResponse> => {
-  
-  return customFetch<allocationsControllerGenerateTransfersResponse>(getAllocationsControllerGenerateTransfersUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      generateTransfersDto,)
   }
 );}
 
@@ -1953,25 +1705,79 @@ export type locationsControllerGetLocationResponse200 = {
   data: LocationResponseDto
   status: 200
 }
+
+export type locationsControllerGetLocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerGetLocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerGetLocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerGetLocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerGetLocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerGetLocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerGetLocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerGetLocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerGetLocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerGetLocationResponseSuccess = (locationsControllerGetLocationResponse200) & {
   headers: Headers;
 };
-;
+export type locationsControllerGetLocationResponseError = (locationsControllerGetLocationResponse400 | locationsControllerGetLocationResponse401 | locationsControllerGetLocationResponse403 | locationsControllerGetLocationResponse404 | locationsControllerGetLocationResponse409 | locationsControllerGetLocationResponse412 | locationsControllerGetLocationResponse422 | locationsControllerGetLocationResponse429 | locationsControllerGetLocationResponse500) & {
+  headers: Headers;
+};
 
-export type locationsControllerGetLocationResponse = (locationsControllerGetLocationResponseSuccess)
+export const getLocationsControllerGetLocationUrl = (id: string,
+    params?: LocationsControllerGetLocationParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getLocationsControllerGetLocationUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/inventory/locations/${id}`
+  return stringifiedParams.length > 0 ? `/api/inventory/locations/${id}?${stringifiedParams}` : `/api/inventory/locations/${id}`
 }
 
-export const locationsControllerGetLocation = async (id: string, options?: RequestInit): Promise<locationsControllerGetLocationResponse> => {
+export const locationsControllerGetLocation = async (id: string,
+    params?: LocationsControllerGetLocationParams, options?: RequestInit): Promise<locationsControllerGetLocationResponseSuccess> => {
   
-  return customFetch<locationsControllerGetLocationResponse>(getLocationsControllerGetLocationUrl(id),
+  return customFetch<locationsControllerGetLocationResponseSuccess>(getLocationsControllerGetLocationUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1989,26 +1795,71 @@ export type locationsControllerUpdateLocationResponse200 = {
   data: LocationResponseDto
   status: 200
 }
+
+export type locationsControllerUpdateLocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerUpdateLocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerUpdateLocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerUpdateLocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerUpdateLocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerUpdateLocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerUpdateLocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerUpdateLocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerUpdateLocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerUpdateLocationResponseSuccess = (locationsControllerUpdateLocationResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerUpdateLocationResponse = (locationsControllerUpdateLocationResponseSuccess)
+export type locationsControllerUpdateLocationResponseError = (locationsControllerUpdateLocationResponse400 | locationsControllerUpdateLocationResponse401 | locationsControllerUpdateLocationResponse403 | locationsControllerUpdateLocationResponse404 | locationsControllerUpdateLocationResponse409 | locationsControllerUpdateLocationResponse412 | locationsControllerUpdateLocationResponse422 | locationsControllerUpdateLocationResponse429 | locationsControllerUpdateLocationResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerUpdateLocationUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/locations/${id}`
+  return `/api/inventory/locations/${id}`
 }
 
 export const locationsControllerUpdateLocation = async (id: string,
-    updateLocationDto: UpdateLocationDto, options?: RequestInit): Promise<locationsControllerUpdateLocationResponse> => {
+    updateLocationDto: UpdateLocationDto, options?: RequestInit): Promise<locationsControllerUpdateLocationResponseSuccess> => {
   
-  return customFetch<locationsControllerUpdateLocationResponse>(getLocationsControllerUpdateLocationUrl(id),
+  return customFetch<locationsControllerUpdateLocationResponseSuccess>(getLocationsControllerUpdateLocationUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -2027,25 +1878,70 @@ export type locationsControllerDeleteLocationResponse200 = {
   data: LocationResponseDto
   status: 200
 }
+
+export type locationsControllerDeleteLocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerDeleteLocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerDeleteLocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerDeleteLocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerDeleteLocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerDeleteLocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerDeleteLocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerDeleteLocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerDeleteLocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerDeleteLocationResponseSuccess = (locationsControllerDeleteLocationResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerDeleteLocationResponse = (locationsControllerDeleteLocationResponseSuccess)
+export type locationsControllerDeleteLocationResponseError = (locationsControllerDeleteLocationResponse400 | locationsControllerDeleteLocationResponse401 | locationsControllerDeleteLocationResponse403 | locationsControllerDeleteLocationResponse404 | locationsControllerDeleteLocationResponse409 | locationsControllerDeleteLocationResponse412 | locationsControllerDeleteLocationResponse422 | locationsControllerDeleteLocationResponse429 | locationsControllerDeleteLocationResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerDeleteLocationUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/locations/${id}`
+  return `/api/inventory/locations/${id}`
 }
 
-export const locationsControllerDeleteLocation = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteLocationResponse> => {
+export const locationsControllerDeleteLocation = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteLocationResponseSuccess> => {
   
-  return customFetch<locationsControllerDeleteLocationResponse>(getLocationsControllerDeleteLocationUrl(id),
+  return customFetch<locationsControllerDeleteLocationResponseSuccess>(getLocationsControllerDeleteLocationUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -2063,25 +1959,70 @@ export type locationsControllerCreateZoneResponse201 = {
   data: ZoneResponseDto
   status: 201
 }
+
+export type locationsControllerCreateZoneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerCreateZoneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerCreateZoneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerCreateZoneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerCreateZoneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerCreateZoneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerCreateZoneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerCreateZoneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerCreateZoneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerCreateZoneResponseSuccess = (locationsControllerCreateZoneResponse201) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerCreateZoneResponse = (locationsControllerCreateZoneResponseSuccess)
+export type locationsControllerCreateZoneResponseError = (locationsControllerCreateZoneResponse400 | locationsControllerCreateZoneResponse401 | locationsControllerCreateZoneResponse403 | locationsControllerCreateZoneResponse404 | locationsControllerCreateZoneResponse409 | locationsControllerCreateZoneResponse412 | locationsControllerCreateZoneResponse422 | locationsControllerCreateZoneResponse429 | locationsControllerCreateZoneResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerCreateZoneUrl = () => {
 
 
   
 
-  return `/inventory/zones`
+  return `/api/inventory/zones`
 }
 
-export const locationsControllerCreateZone = async (createZoneDto: CreateZoneDto, options?: RequestInit): Promise<locationsControllerCreateZoneResponse> => {
+export const locationsControllerCreateZone = async (createZoneDto: CreateZoneDto, options?: RequestInit): Promise<locationsControllerCreateZoneResponseSuccess> => {
   
-  return customFetch<locationsControllerCreateZoneResponse>(getLocationsControllerCreateZoneUrl(),
+  return customFetch<locationsControllerCreateZoneResponseSuccess>(getLocationsControllerCreateZoneUrl(),
   {      
     ...options,
     method: 'POST',
@@ -2100,26 +2041,71 @@ export type locationsControllerUpdateZoneResponse200 = {
   data: ZoneResponseDto
   status: 200
 }
+
+export type locationsControllerUpdateZoneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerUpdateZoneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerUpdateZoneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerUpdateZoneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerUpdateZoneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerUpdateZoneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerUpdateZoneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerUpdateZoneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerUpdateZoneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerUpdateZoneResponseSuccess = (locationsControllerUpdateZoneResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerUpdateZoneResponse = (locationsControllerUpdateZoneResponseSuccess)
+export type locationsControllerUpdateZoneResponseError = (locationsControllerUpdateZoneResponse400 | locationsControllerUpdateZoneResponse401 | locationsControllerUpdateZoneResponse403 | locationsControllerUpdateZoneResponse404 | locationsControllerUpdateZoneResponse409 | locationsControllerUpdateZoneResponse412 | locationsControllerUpdateZoneResponse422 | locationsControllerUpdateZoneResponse429 | locationsControllerUpdateZoneResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerUpdateZoneUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/zones/${id}`
+  return `/api/inventory/zones/${id}`
 }
 
 export const locationsControllerUpdateZone = async (id: string,
-    updateZoneDto: UpdateZoneDto, options?: RequestInit): Promise<locationsControllerUpdateZoneResponse> => {
+    updateZoneDto: UpdateZoneDto, options?: RequestInit): Promise<locationsControllerUpdateZoneResponseSuccess> => {
   
-  return customFetch<locationsControllerUpdateZoneResponse>(getLocationsControllerUpdateZoneUrl(id),
+  return customFetch<locationsControllerUpdateZoneResponseSuccess>(getLocationsControllerUpdateZoneUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -2138,25 +2124,70 @@ export type locationsControllerDeleteZoneResponse200 = {
   data: ZoneResponseDto
   status: 200
 }
+
+export type locationsControllerDeleteZoneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerDeleteZoneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerDeleteZoneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerDeleteZoneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerDeleteZoneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerDeleteZoneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerDeleteZoneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerDeleteZoneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerDeleteZoneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerDeleteZoneResponseSuccess = (locationsControllerDeleteZoneResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerDeleteZoneResponse = (locationsControllerDeleteZoneResponseSuccess)
+export type locationsControllerDeleteZoneResponseError = (locationsControllerDeleteZoneResponse400 | locationsControllerDeleteZoneResponse401 | locationsControllerDeleteZoneResponse403 | locationsControllerDeleteZoneResponse404 | locationsControllerDeleteZoneResponse409 | locationsControllerDeleteZoneResponse412 | locationsControllerDeleteZoneResponse422 | locationsControllerDeleteZoneResponse429 | locationsControllerDeleteZoneResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerDeleteZoneUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/zones/${id}`
+  return `/api/inventory/zones/${id}`
 }
 
-export const locationsControllerDeleteZone = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteZoneResponse> => {
+export const locationsControllerDeleteZone = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteZoneResponseSuccess> => {
   
-  return customFetch<locationsControllerDeleteZoneResponse>(getLocationsControllerDeleteZoneUrl(id),
+  return customFetch<locationsControllerDeleteZoneResponseSuccess>(getLocationsControllerDeleteZoneUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -2174,25 +2205,70 @@ export type locationsControllerCreateBinsBulkResponse201 = {
   data: BinResponseDto[]
   status: 201
 }
+
+export type locationsControllerCreateBinsBulkResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerCreateBinsBulkResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerCreateBinsBulkResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerCreateBinsBulkResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerCreateBinsBulkResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerCreateBinsBulkResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerCreateBinsBulkResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerCreateBinsBulkResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerCreateBinsBulkResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerCreateBinsBulkResponseSuccess = (locationsControllerCreateBinsBulkResponse201) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerCreateBinsBulkResponse = (locationsControllerCreateBinsBulkResponseSuccess)
+export type locationsControllerCreateBinsBulkResponseError = (locationsControllerCreateBinsBulkResponse400 | locationsControllerCreateBinsBulkResponse401 | locationsControllerCreateBinsBulkResponse403 | locationsControllerCreateBinsBulkResponse404 | locationsControllerCreateBinsBulkResponse409 | locationsControllerCreateBinsBulkResponse412 | locationsControllerCreateBinsBulkResponse422 | locationsControllerCreateBinsBulkResponse429 | locationsControllerCreateBinsBulkResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerCreateBinsBulkUrl = () => {
 
 
   
 
-  return `/inventory/bins/bulk`
+  return `/api/inventory/bins/bulk`
 }
 
-export const locationsControllerCreateBinsBulk = async (createBinBulkDto: CreateBinBulkDto, options?: RequestInit): Promise<locationsControllerCreateBinsBulkResponse> => {
+export const locationsControllerCreateBinsBulk = async (createBinBulkDto: CreateBinBulkDto, options?: RequestInit): Promise<locationsControllerCreateBinsBulkResponseSuccess> => {
   
-  return customFetch<locationsControllerCreateBinsBulkResponse>(getLocationsControllerCreateBinsBulkUrl(),
+  return customFetch<locationsControllerCreateBinsBulkResponseSuccess>(getLocationsControllerCreateBinsBulkUrl(),
   {      
     ...options,
     method: 'POST',
@@ -2211,26 +2287,71 @@ export type locationsControllerUpdateBinResponse200 = {
   data: BinResponseDto
   status: 200
 }
+
+export type locationsControllerUpdateBinResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerUpdateBinResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerUpdateBinResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerUpdateBinResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerUpdateBinResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerUpdateBinResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerUpdateBinResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerUpdateBinResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerUpdateBinResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerUpdateBinResponseSuccess = (locationsControllerUpdateBinResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerUpdateBinResponse = (locationsControllerUpdateBinResponseSuccess)
+export type locationsControllerUpdateBinResponseError = (locationsControllerUpdateBinResponse400 | locationsControllerUpdateBinResponse401 | locationsControllerUpdateBinResponse403 | locationsControllerUpdateBinResponse404 | locationsControllerUpdateBinResponse409 | locationsControllerUpdateBinResponse412 | locationsControllerUpdateBinResponse422 | locationsControllerUpdateBinResponse429 | locationsControllerUpdateBinResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerUpdateBinUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/bins/${id}`
+  return `/api/inventory/bins/${id}`
 }
 
 export const locationsControllerUpdateBin = async (id: string,
-    updateBinDto: UpdateBinDto, options?: RequestInit): Promise<locationsControllerUpdateBinResponse> => {
+    updateBinDto: UpdateBinDto, options?: RequestInit): Promise<locationsControllerUpdateBinResponseSuccess> => {
   
-  return customFetch<locationsControllerUpdateBinResponse>(getLocationsControllerUpdateBinUrl(id),
+  return customFetch<locationsControllerUpdateBinResponseSuccess>(getLocationsControllerUpdateBinUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -2249,25 +2370,70 @@ export type locationsControllerDeleteBinResponse200 = {
   data: BinResponseDto
   status: 200
 }
+
+export type locationsControllerDeleteBinResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type locationsControllerDeleteBinResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type locationsControllerDeleteBinResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type locationsControllerDeleteBinResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type locationsControllerDeleteBinResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type locationsControllerDeleteBinResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type locationsControllerDeleteBinResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type locationsControllerDeleteBinResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type locationsControllerDeleteBinResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type locationsControllerDeleteBinResponseSuccess = (locationsControllerDeleteBinResponse200) & {
   headers: Headers;
 };
-;
-
-export type locationsControllerDeleteBinResponse = (locationsControllerDeleteBinResponseSuccess)
+export type locationsControllerDeleteBinResponseError = (locationsControllerDeleteBinResponse400 | locationsControllerDeleteBinResponse401 | locationsControllerDeleteBinResponse403 | locationsControllerDeleteBinResponse404 | locationsControllerDeleteBinResponse409 | locationsControllerDeleteBinResponse412 | locationsControllerDeleteBinResponse422 | locationsControllerDeleteBinResponse429 | locationsControllerDeleteBinResponse500) & {
+  headers: Headers;
+};
 
 export const getLocationsControllerDeleteBinUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/bins/${id}`
+  return `/api/inventory/bins/${id}`
 }
 
-export const locationsControllerDeleteBin = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteBinResponse> => {
+export const locationsControllerDeleteBin = async (id: string, options?: RequestInit): Promise<locationsControllerDeleteBinResponseSuccess> => {
   
-  return customFetch<locationsControllerDeleteBinResponse>(getLocationsControllerDeleteBinUrl(id),
+  return customFetch<locationsControllerDeleteBinResponseSuccess>(getLocationsControllerDeleteBinUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -2285,25 +2451,70 @@ export type goodsReceivedControllerCreateResponse201 = {
   data: GoodsReceivedResponseDto
   status: 201
 }
+
+export type goodsReceivedControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type goodsReceivedControllerCreateResponseSuccess = (goodsReceivedControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerCreateResponse = (goodsReceivedControllerCreateResponseSuccess)
+export type goodsReceivedControllerCreateResponseError = (goodsReceivedControllerCreateResponse400 | goodsReceivedControllerCreateResponse401 | goodsReceivedControllerCreateResponse403 | goodsReceivedControllerCreateResponse404 | goodsReceivedControllerCreateResponse409 | goodsReceivedControllerCreateResponse412 | goodsReceivedControllerCreateResponse422 | goodsReceivedControllerCreateResponse429 | goodsReceivedControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerCreateUrl = () => {
 
 
   
 
-  return `/goods-received`
+  return `/api/goods-received`
 }
 
-export const goodsReceivedControllerCreate = async (createGoodsReceivedDto: CreateGoodsReceivedDto, options?: RequestInit): Promise<goodsReceivedControllerCreateResponse> => {
+export const goodsReceivedControllerCreate = async (createGoodsReceivedDto: CreateGoodsReceivedDto, options?: RequestInit): Promise<goodsReceivedControllerCreateResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerCreateResponse>(getGoodsReceivedControllerCreateUrl(),
+  return customFetch<goodsReceivedControllerCreateResponseSuccess>(getGoodsReceivedControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -2322,13 +2533,58 @@ export type goodsReceivedControllerFindAllResponse200 = {
   data: GoodsReceivedControllerFindAll200
   status: 200
 }
+
+export type goodsReceivedControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type goodsReceivedControllerFindAllResponseSuccess = (goodsReceivedControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerFindAllResponse = (goodsReceivedControllerFindAllResponseSuccess)
+export type goodsReceivedControllerFindAllResponseError = (goodsReceivedControllerFindAllResponse400 | goodsReceivedControllerFindAllResponse401 | goodsReceivedControllerFindAllResponse403 | goodsReceivedControllerFindAllResponse404 | goodsReceivedControllerFindAllResponse409 | goodsReceivedControllerFindAllResponse412 | goodsReceivedControllerFindAllResponse422 | goodsReceivedControllerFindAllResponse429 | goodsReceivedControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerFindAllUrl = (params?: GoodsReceivedControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2342,12 +2598,12 @@ export const getGoodsReceivedControllerFindAllUrl = (params?: GoodsReceivedContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/goods-received?${stringifiedParams}` : `/goods-received`
+  return stringifiedParams.length > 0 ? `/api/goods-received?${stringifiedParams}` : `/api/goods-received`
 }
 
-export const goodsReceivedControllerFindAll = async (params?: GoodsReceivedControllerFindAllParams, options?: RequestInit): Promise<goodsReceivedControllerFindAllResponse> => {
+export const goodsReceivedControllerFindAll = async (params?: GoodsReceivedControllerFindAllParams, options?: RequestInit): Promise<goodsReceivedControllerFindAllResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerFindAllResponse>(getGoodsReceivedControllerFindAllUrl(params),
+  return customFetch<goodsReceivedControllerFindAllResponseSuccess>(getGoodsReceivedControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2365,13 +2621,58 @@ export type goodsReceivedControllerFindAllLinesResponse200 = {
   data: GoodsReceivedControllerFindAllLines200
   status: 200
 }
+
+export type goodsReceivedControllerFindAllLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerFindAllLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerFindAllLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerFindAllLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerFindAllLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerFindAllLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerFindAllLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerFindAllLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerFindAllLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type goodsReceivedControllerFindAllLinesResponseSuccess = (goodsReceivedControllerFindAllLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerFindAllLinesResponse = (goodsReceivedControllerFindAllLinesResponseSuccess)
+export type goodsReceivedControllerFindAllLinesResponseError = (goodsReceivedControllerFindAllLinesResponse400 | goodsReceivedControllerFindAllLinesResponse401 | goodsReceivedControllerFindAllLinesResponse403 | goodsReceivedControllerFindAllLinesResponse404 | goodsReceivedControllerFindAllLinesResponse409 | goodsReceivedControllerFindAllLinesResponse412 | goodsReceivedControllerFindAllLinesResponse422 | goodsReceivedControllerFindAllLinesResponse429 | goodsReceivedControllerFindAllLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerFindAllLinesUrl = (params?: GoodsReceivedControllerFindAllLinesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2385,12 +2686,12 @@ export const getGoodsReceivedControllerFindAllLinesUrl = (params?: GoodsReceived
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/goods-received/lines?${stringifiedParams}` : `/goods-received/lines`
+  return stringifiedParams.length > 0 ? `/api/goods-received/lines?${stringifiedParams}` : `/api/goods-received/lines`
 }
 
-export const goodsReceivedControllerFindAllLines = async (params?: GoodsReceivedControllerFindAllLinesParams, options?: RequestInit): Promise<goodsReceivedControllerFindAllLinesResponse> => {
+export const goodsReceivedControllerFindAllLines = async (params?: GoodsReceivedControllerFindAllLinesParams, options?: RequestInit): Promise<goodsReceivedControllerFindAllLinesResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerFindAllLinesResponse>(getGoodsReceivedControllerFindAllLinesUrl(params),
+  return customFetch<goodsReceivedControllerFindAllLinesResponseSuccess>(getGoodsReceivedControllerFindAllLinesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2408,13 +2709,58 @@ export type goodsReceivedControllerFindOneResponse200 = {
   data: GoodsReceivedResponseDto
   status: 200
 }
+
+export type goodsReceivedControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type goodsReceivedControllerFindOneResponseSuccess = (goodsReceivedControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerFindOneResponse = (goodsReceivedControllerFindOneResponseSuccess)
+export type goodsReceivedControllerFindOneResponseError = (goodsReceivedControllerFindOneResponse400 | goodsReceivedControllerFindOneResponse401 | goodsReceivedControllerFindOneResponse403 | goodsReceivedControllerFindOneResponse404 | goodsReceivedControllerFindOneResponse409 | goodsReceivedControllerFindOneResponse412 | goodsReceivedControllerFindOneResponse422 | goodsReceivedControllerFindOneResponse429 | goodsReceivedControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerFindOneUrl = (id: string,
     params?: GoodsReceivedControllerFindOneParams,) => {
@@ -2429,13 +2775,13 @@ export const getGoodsReceivedControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/goods-received/${id}?${stringifiedParams}` : `/goods-received/${id}`
+  return stringifiedParams.length > 0 ? `/api/goods-received/${id}?${stringifiedParams}` : `/api/goods-received/${id}`
 }
 
 export const goodsReceivedControllerFindOne = async (id: string,
-    params?: GoodsReceivedControllerFindOneParams, options?: RequestInit): Promise<goodsReceivedControllerFindOneResponse> => {
+    params?: GoodsReceivedControllerFindOneParams, options?: RequestInit): Promise<goodsReceivedControllerFindOneResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerFindOneResponse>(getGoodsReceivedControllerFindOneUrl(id,params),
+  return customFetch<goodsReceivedControllerFindOneResponseSuccess>(getGoodsReceivedControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -2453,26 +2799,71 @@ export type goodsReceivedControllerUpdateResponse200 = {
   data: GoodsReceivedResponseDto
   status: 200
 }
+
+export type goodsReceivedControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type goodsReceivedControllerUpdateResponseSuccess = (goodsReceivedControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerUpdateResponse = (goodsReceivedControllerUpdateResponseSuccess)
+export type goodsReceivedControllerUpdateResponseError = (goodsReceivedControllerUpdateResponse400 | goodsReceivedControllerUpdateResponse401 | goodsReceivedControllerUpdateResponse403 | goodsReceivedControllerUpdateResponse404 | goodsReceivedControllerUpdateResponse409 | goodsReceivedControllerUpdateResponse412 | goodsReceivedControllerUpdateResponse422 | goodsReceivedControllerUpdateResponse429 | goodsReceivedControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/goods-received/${id}`
+  return `/api/goods-received/${id}`
 }
 
 export const goodsReceivedControllerUpdate = async (id: string,
-    updateGoodsReceivedDto: UpdateGoodsReceivedDto, options?: RequestInit): Promise<goodsReceivedControllerUpdateResponse> => {
+    updateGoodsReceivedDto: UpdateGoodsReceivedDto, options?: RequestInit): Promise<goodsReceivedControllerUpdateResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerUpdateResponse>(getGoodsReceivedControllerUpdateUrl(id),
+  return customFetch<goodsReceivedControllerUpdateResponseSuccess>(getGoodsReceivedControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -2488,40 +2879,78 @@ export const goodsReceivedControllerUpdate = async (id: string,
  * @summary Cancel Goods Receipt
  */
 export type goodsReceivedControllerCancelReceptionResponse200 = {
-  data: GoodsReceivedControllerCancelReception200
+  data: SuccessResponseDto
   status: 200
 }
 
-export type goodsReceivedControllerCancelReceptionResponse201 = {
-  data: CancelReceptionResponseDto
-  status: 201
+export type goodsReceivedControllerCancelReceptionResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerCancelReceptionResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerCancelReceptionResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerCancelReceptionResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerCancelReceptionResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerCancelReceptionResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerCancelReceptionResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerCancelReceptionResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerCancelReceptionResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type goodsReceivedControllerCancelReceptionResponseSuccess = (goodsReceivedControllerCancelReceptionResponse200 | goodsReceivedControllerCancelReceptionResponse201) & {
+export type goodsReceivedControllerCancelReceptionResponseSuccess = (goodsReceivedControllerCancelReceptionResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerCancelReceptionResponse = (goodsReceivedControllerCancelReceptionResponseSuccess)
+export type goodsReceivedControllerCancelReceptionResponseError = (goodsReceivedControllerCancelReceptionResponse400 | goodsReceivedControllerCancelReceptionResponse401 | goodsReceivedControllerCancelReceptionResponse403 | goodsReceivedControllerCancelReceptionResponse404 | goodsReceivedControllerCancelReceptionResponse409 | goodsReceivedControllerCancelReceptionResponse412 | goodsReceivedControllerCancelReceptionResponse422 | goodsReceivedControllerCancelReceptionResponse429 | goodsReceivedControllerCancelReceptionResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerCancelReceptionUrl = (id: string,) => {
 
 
   
 
-  return `/goods-received/${id}/cancel`
+  return `/api/goods-received/${id}/cancel`
 }
 
-export const goodsReceivedControllerCancelReception = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<goodsReceivedControllerCancelReceptionResponse> => {
+export const goodsReceivedControllerCancelReception = async (id: string, options?: RequestInit): Promise<goodsReceivedControllerCancelReceptionResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerCancelReceptionResponse>(getGoodsReceivedControllerCancelReceptionUrl(id),
+  return customFetch<goodsReceivedControllerCancelReceptionResponseSuccess>(getGoodsReceivedControllerCancelReceptionUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -2535,30 +2964,70 @@ export type goodsReceivedControllerResolveAllocationResponse200 = {
   status: 200
 }
 
-export type goodsReceivedControllerResolveAllocationResponse201 = {
-  data: ResolveAllocationResponseDto
-  status: 201
+export type goodsReceivedControllerResolveAllocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerResolveAllocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerResolveAllocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerResolveAllocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerResolveAllocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerResolveAllocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerResolveAllocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerResolveAllocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerResolveAllocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type goodsReceivedControllerResolveAllocationResponseSuccess = (goodsReceivedControllerResolveAllocationResponse200 | goodsReceivedControllerResolveAllocationResponse201) & {
+export type goodsReceivedControllerResolveAllocationResponseSuccess = (goodsReceivedControllerResolveAllocationResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerResolveAllocationResponse = (goodsReceivedControllerResolveAllocationResponseSuccess)
+export type goodsReceivedControllerResolveAllocationResponseError = (goodsReceivedControllerResolveAllocationResponse400 | goodsReceivedControllerResolveAllocationResponse401 | goodsReceivedControllerResolveAllocationResponse403 | goodsReceivedControllerResolveAllocationResponse404 | goodsReceivedControllerResolveAllocationResponse409 | goodsReceivedControllerResolveAllocationResponse412 | goodsReceivedControllerResolveAllocationResponse422 | goodsReceivedControllerResolveAllocationResponse429 | goodsReceivedControllerResolveAllocationResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerResolveAllocationUrl = (lineId: string,) => {
 
 
   
 
-  return `/goods-received/lines/${lineId}/resolve`
+  return `/api/goods-received/lines/${lineId}/resolve`
 }
 
 export const goodsReceivedControllerResolveAllocation = async (lineId: string,
-    resolveAllocationDto: ResolveAllocationDto, options?: RequestInit): Promise<goodsReceivedControllerResolveAllocationResponse> => {
+    resolveAllocationDto: ResolveAllocationDto, options?: RequestInit): Promise<goodsReceivedControllerResolveAllocationResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerResolveAllocationResponse>(getGoodsReceivedControllerResolveAllocationUrl(lineId),
+  return customFetch<goodsReceivedControllerResolveAllocationResponseSuccess>(getGoodsReceivedControllerResolveAllocationUrl(lineId),
   {      
     ...options,
     method: 'POST',
@@ -2578,36 +3047,74 @@ export type goodsReceivedControllerUnresolveAllocationResponse200 = {
   status: 200
 }
 
-export type goodsReceivedControllerUnresolveAllocationResponse201 = {
-  data: GoodsReceivedLineResponseDto
-  status: 201
+export type goodsReceivedControllerUnresolveAllocationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type goodsReceivedControllerUnresolveAllocationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type goodsReceivedControllerUnresolveAllocationResponseSuccess = (goodsReceivedControllerUnresolveAllocationResponse200 | goodsReceivedControllerUnresolveAllocationResponse201) & {
+export type goodsReceivedControllerUnresolveAllocationResponseSuccess = (goodsReceivedControllerUnresolveAllocationResponse200) & {
   headers: Headers;
 };
-;
-
-export type goodsReceivedControllerUnresolveAllocationResponse = (goodsReceivedControllerUnresolveAllocationResponseSuccess)
+export type goodsReceivedControllerUnresolveAllocationResponseError = (goodsReceivedControllerUnresolveAllocationResponse400 | goodsReceivedControllerUnresolveAllocationResponse401 | goodsReceivedControllerUnresolveAllocationResponse403 | goodsReceivedControllerUnresolveAllocationResponse404 | goodsReceivedControllerUnresolveAllocationResponse409 | goodsReceivedControllerUnresolveAllocationResponse412 | goodsReceivedControllerUnresolveAllocationResponse422 | goodsReceivedControllerUnresolveAllocationResponse429 | goodsReceivedControllerUnresolveAllocationResponse500) & {
+  headers: Headers;
+};
 
 export const getGoodsReceivedControllerUnresolveAllocationUrl = (lineId: string,) => {
 
 
   
 
-  return `/goods-received/lines/${lineId}/unresolve`
+  return `/api/goods-received/lines/${lineId}/unresolve`
 }
 
-export const goodsReceivedControllerUnresolveAllocation = async (lineId: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<goodsReceivedControllerUnresolveAllocationResponse> => {
+export const goodsReceivedControllerUnresolveAllocation = async (lineId: string, options?: RequestInit): Promise<goodsReceivedControllerUnresolveAllocationResponseSuccess> => {
   
-  return customFetch<goodsReceivedControllerUnresolveAllocationResponse>(getGoodsReceivedControllerUnresolveAllocationUrl(lineId),
+  return customFetch<goodsReceivedControllerUnresolveAllocationResponseSuccess>(getGoodsReceivedControllerUnresolveAllocationUrl(lineId),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 

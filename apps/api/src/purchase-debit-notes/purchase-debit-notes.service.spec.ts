@@ -483,7 +483,7 @@ describe('PurchaseDebitNotesService', () => {
         'test-user',
       );
 
-      const list = await service.findAll();
+      const { data: list } = await service.findAll();
       expect(list.length).toBeGreaterThanOrEqual(1);
       expect(list[0]).toHaveProperty('debitNoteNumber');
       expect(list[0]).toHaveProperty('vendorName', 'Test Supplier');

@@ -15,7 +15,7 @@ describe('API Keys (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
     server = app.getHttpServer();
 
     // Login as admin to get JWT

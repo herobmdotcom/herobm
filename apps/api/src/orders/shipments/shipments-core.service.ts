@@ -18,13 +18,32 @@ import {
   warehouseEvents,
 } from '@herobm/db-schema';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, gte, inArray, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { EntityType } from '../../common/event-types';
+import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../../common/pagination';
 import type { DrizzleDB } from '../../drizzle/drizzle.module';
 import { DRIZZLE } from '../../drizzle/drizzle.module';
 import { GlService } from '../../gl/gl.service';
 import { AppConfigService } from '../../settings/app-config.service';
+import type { ShipmentListQueryDto } from '../dto';
 
 import {
   getValidStates,
@@ -358,25 +377,58 @@ export class ShipmentsCoreService {
    * Fetch a flattened, global list of Sales Order Shipments.
    * Useful for the "All Shipments" page.
    */
-  async findAll(query: {
-    days?: number;
-    salesOrderId?: string;
-    limit?: number;
-  }) {
-    const { days = 30, salesOrderId, limit = 100 } = query;
+  async findAll(query: ShipmentListQueryDto = {}) {
+    const { limit, cursor, direction, searchTerm, states } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      shipmentId: assertValidUuid,
+    });
     const conditions: SQL[] = [];
 
-    if (days > 0) {
+    const effectiveDays = query.days === undefined ? 30 : query.days;
+    if (String(effectiveDays).toLowerCase() === 'mtd') {
+      conditions.push(
+        sql`date_trunc('month', ${salesOrderShipments.createdOn}) = date_trunc('month', CURRENT_DATE)`,
+      );
+    } else if (
+      String(effectiveDays).toLowerCase() !== 'all' &&
+      Number(effectiveDays) > 0
+    ) {
       const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - days);
+      cutoffDate.setDate(cutoffDate.getDate() - Number(effectiveDays));
       conditions.push(gte(salesOrderShipments.createdOn, cutoffDate));
     }
 
-    if (salesOrderId) {
-      conditions.push(eq(salesOrderShipments.salesOrderId, salesOrderId));
+    if (query.salesOrderId) {
+      conditions.push(eq(salesOrderShipments.salesOrderId, query.salesOrderId));
     }
 
-    const data = await this.db
+    if (states && states.length > 0) {
+      conditions.push(
+        inArray(
+          salesOrderShipments.stateCode,
+          states as (typeof salesOrderShipments.$inferSelect.stateCode)[],
+        ),
+      );
+    }
+
+    if (searchTerm) {
+      const rawSearch = searchTerm.replace(/^%+|%+$/g, '');
+      const pattern = `%${rawSearch}%`;
+      conditions.push(
+        or(
+          ilike(salesOrderShipments.shipmentNumber, pattern),
+          ilike(salesOrders.orderNumber, pattern),
+          ilike(organizations.name, pattern),
+          ilike(salesOrderShipments.trackingNumber, pattern),
+        )!,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    let qb = this.db
       .select({
         shipmentId: salesOrderShipments.shipmentId,
         shipmentNumber: salesOrderShipments.shipmentNumber,
@@ -386,6 +438,7 @@ export class ShipmentsCoreService {
         customerName: organizations.name,
         stateCode: salesOrderShipments.stateCode,
         createdOn: salesOrderShipments.createdOn,
+        createdOnCursor: sql<string>`to_char(${salesOrderShipments.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         notes: salesOrderShipments.notes,
         trackingNumber: salesOrderShipments.trackingNumber,
       })
@@ -402,11 +455,75 @@ export class ShipmentsCoreService {
         organizations,
         eq(coreAccounts.organizationId, organizations.organizationId),
       )
-      .where(and(...conditions))
-      .orderBy(desc(salesOrderShipments.createdOn))
-      .limit(limit > 0 ? limit : 100);
+      .$dynamic();
 
-    if (data.length === 0) return [];
+    if (whereClause) {
+      qb = qb.where(whereClause);
+    }
+
+    let countQb = this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(salesOrderShipments)
+      .innerJoin(
+        salesOrders,
+        eq(salesOrderShipments.salesOrderId, salesOrders.salesOrderId),
+      )
+      .leftJoin(
+        coreAccounts,
+        eq(salesOrders.customerId, coreAccounts.customerId),
+      )
+      .leftJoin(
+        organizations,
+        eq(coreAccounts.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
+    }
+    const [{ count }] = await countQb;
+    const total = Number(count || 0);
+
+    const { data, nextCursor, prevCursor } = await withCursorPagination({
+      qb,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${salesOrderShipments.createdOn} < ${cursorTs}`,
+                and(
+                  sql`${salesOrderShipments.createdOn} = ${cursorTs}`,
+                  sql`${salesOrderShipments.shipmentId} < ${c.shipmentId}`,
+                ),
+              )
+            : or(
+                sql`${salesOrderShipments.createdOn} > ${cursorTs}`,
+                and(
+                  sql`${salesOrderShipments.createdOn} = ${cursorTs}`,
+                  sql`${salesOrderShipments.shipmentId} > ${c.shipmentId}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
+      },
+      applyOrderBy: (q, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          orderFn(salesOrderShipments.createdOn),
+          orderFn(salesOrderShipments.shipmentId),
+        );
+      },
+      encodeRow: (row) => ({
+        createdOn: row.createdOnCursor,
+        shipmentId: row.shipmentId,
+      }),
+    });
+
+    if (data.length === 0) {
+      return { data: [], limit, total, nextCursor, prevCursor };
+    }
 
     const shipmentIds = data.map((s) => s.shipmentId);
 
@@ -441,9 +558,15 @@ export class ShipmentsCoreService {
       if (link.poNumber) poMap.get(link.shipmentId)!.add(link.poNumber);
     }
 
-    return data.map((s) => ({
-      ...s,
-      purchaseOrders: Array.from(poMap.get(s.shipmentId) || []),
-    }));
+    return {
+      data: data.map(({ createdOnCursor: _c, ...s }) => ({
+        ...s,
+        purchaseOrders: Array.from(poMap.get(s.shipmentId) || []),
+      })),
+      limit,
+      total,
+      nextCursor,
+      prevCursor,
+    };
   }
 }

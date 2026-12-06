@@ -100,6 +100,33 @@ describe('Discount Bounds Validation (ADV-165)', () => {
       expect(underErrors.length).toBeGreaterThan(0);
       expect(underErrors[0].property).toBe('discountPercentage');
     });
+
+    it('validates maxDiscountPercentage bounds and nullable values on discount matrix', async () => {
+      const validMaxOnly = plainToInstance(CreateDiscountMatrixDto, {
+        maxDiscountPercentage: '15.50',
+      });
+      expect(await validate(validMaxOnly)).toHaveLength(0);
+
+      const validNullableUpdate = plainToInstance(UpdateDiscountMatrixDto, {
+        discountPercentage: null,
+        maxDiscountPercentage: '20.00',
+      });
+      expect(await validate(validNullableUpdate)).toHaveLength(0);
+
+      const invalidOverMax = plainToInstance(CreateDiscountMatrixDto, {
+        maxDiscountPercentage: '105.00',
+      });
+      const overMaxErrors = await validate(invalidOverMax);
+      expect(overMaxErrors.length).toBeGreaterThan(0);
+      expect(overMaxErrors[0].property).toBe('maxDiscountPercentage');
+
+      const invalidUnderMax = plainToInstance(UpdateDiscountMatrixDto, {
+        maxDiscountPercentage: '-1',
+      });
+      const underMaxErrors = await validate(invalidUnderMax);
+      expect(underMaxErrors.length).toBeGreaterThan(0);
+      expect(underMaxErrors[0].property).toBe('maxDiscountPercentage');
+    });
   });
 
   describe('Purchase Order Line DTOs', () => {

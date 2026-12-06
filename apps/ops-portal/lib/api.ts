@@ -1,8 +1,10 @@
 /**
  * API client for portal frontends.
- * All requests go through Next.js rewrite (/api/* → backend).
- * JWT token is backed by localStorage so sessions survive page reloads
- * and direct URL navigation. The in-memory variables act as a fast cache.
+ * All requests go through Next.js rewrite (/api/* → backend) on the same origin.
+ * Authentication is managed via an httpOnly, SameSite=Lax session cookie set by
+ * the backend — JWTs are never stored in localStorage or accessible to JavaScript.
+ * Non-sensitive user display metadata (role, username, permissions) is cached in
+ * localStorage only for offline/booting fallback.
  */
 
 export class ApiError extends Error {
@@ -16,7 +18,8 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = 'herobm_token';
+const LEGACY_TOKEN_KEY = 'herobm_token';
+const USER_ID_KEY = 'herobm_user_id';
 const ROLE_KEY = 'herobm_role';
 const USERNAME_KEY = 'herobm_username';
 const DISPLAY_NAME_KEY = 'herobm_display_name';
@@ -37,23 +40,30 @@ function writeStorage(key: string, value: string | null): void {
 
 import { setSdkConfig } from '@herobm/sdk';
 
-let token: string | null = readStorage(TOKEN_KEY);
+// Actively purge any legacy JWT left in localStorage from pre-BL-058 sessions
+writeStorage(LEGACY_TOKEN_KEY, null);
+
+let userId: string | null = readStorage(USER_ID_KEY);
 let role: string | null = readStorage(ROLE_KEY);
 let username: string | null = readStorage(USERNAME_KEY);
 let displayName: string | null = readStorage(DISPLAY_NAME_KEY);
 
-// Wire up the new @herobm/sdk to use the portal's token and error handling
-setSdkConfig({
-  baseUrl: '/api', // Using Next.js rewrites, so relative URL is correct
-  getToken: () => token,
-  onUnauthorized: () => clearSessionAndReload(),
-  onError: (error) => reportError(error, 'SDK'),
-});
-
+// Wire up @herobm/sdk: cookies are attached automatically via credentials: 'same-origin'.
+// baseUrl: '/api' works seamlessly with both /api/... SDK paths (deduplicated by joinApiUrl)
+// and relative customFetch paths (e.g. /help/topics).
+if (typeof setSdkConfig === 'function') {
+  setSdkConfig({
+    baseUrl: '/api',
+    getToken: () => null,
+    onUnauthorized: () => clearSessionAndReload(),
+    onError: (error) => reportError(error, 'SDK'),
+  });
+}
 
 export async function login(user: string, pass: string) {
   const res = await fetch('/api/auth/login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ username: user, password: pass }),
   });
@@ -62,17 +72,16 @@ export async function login(user: string, pass: string) {
     throw new ApiError(errData?.message ?? 'Login failed', res.status, errData);
   }
   const data = await res.json();
-  
+
   if (data.twoFactorRequired) {
     clearSession();
     return data;
   }
 
-  token = data.access_token;
   role = data.role;
   username = data.username || user;
   displayName = data.displayName || null;
-  writeStorage(TOKEN_KEY, token);
+  writeStorage(LEGACY_TOKEN_KEY, null);
   writeStorage(ROLE_KEY, role);
   writeStorage(USERNAME_KEY, username);
   writeStorage(DISPLAY_NAME_KEY, displayName);
@@ -82,6 +91,7 @@ export async function login(user: string, pass: string) {
 export async function verify2FaLogin(tempToken: string, code: string) {
   const res = await fetch('/api/auth/2fa/verify-login', {
     method: 'POST',
+    credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ tempToken, code }),
   });
@@ -90,20 +100,18 @@ export async function verify2FaLogin(tempToken: string, code: string) {
     throw new ApiError(errData?.message ?? '2FA verification failed', res.status, errData);
   }
   const data = await res.json();
-  
-  token = data.access_token;
+
   role = data.role;
   username = data.username;
   displayName = data.displayName || null;
-  writeStorage(TOKEN_KEY, token);
+  writeStorage(LEGACY_TOKEN_KEY, null);
   writeStorage(ROLE_KEY, role);
   writeStorage(USERNAME_KEY, username);
   writeStorage(DISPLAY_NAME_KEY, displayName);
   return data;
 }
 
-export function getToken() { return token; }
-export function setToken(t: string) { token = t; writeStorage(TOKEN_KEY, t); }
+export function getUserId() { return userId; }
 export function getRole() { return role; }
 export function getUsername() { return username; }
 export function getDisplayName() { return displayName; }
@@ -119,50 +127,68 @@ export function getPermissions(): { resource: string; action: string; effect: st
 }
 
 function clearSession() {
-  token = null;
+  userId = null;
   role = null;
   username = null;
   displayName = null;
-  writeStorage(TOKEN_KEY, null);
+  writeStorage(LEGACY_TOKEN_KEY, null);
+  writeStorage(USER_ID_KEY, null);
   writeStorage(ROLE_KEY, null);
   writeStorage(USERNAME_KEY, null);
   writeStorage(DISPLAY_NAME_KEY, null);
   writeStorage(PERMISSIONS_KEY, null);
 }
 
-export function logout() {
+export async function logout() {
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+  } catch {
+    // Best-effort server cookie clear; always clear local UI state
+  }
   clearSession();
   if (typeof window !== 'undefined') window.location.reload();
 }
 
-/** Clear credentials and reload so AuthGate shows the login screen. */
+/** Clear cached UI state and reload so AuthGate shows the login screen. */
 function clearSessionAndReload(): never {
   clearSession();
-  // Using console/reportError to trace when users get forced to login page
   reportError(new Error('Session expired — forcing reload'), 'apiFetch');
   if (typeof window !== 'undefined') window.location.reload();
   throw new Error('Session expired');
 }
 
 /**
- * Validate the stored token against the API.
- * Returns true if valid, false if expired/invalid (and clears storage).
- * Used by AuthGate on startup so stale tokens don't skip the login screen.
+ * Validate the current httpOnly session cookie against the API.
+ * Returns true if valid, false if unauthenticated/expired (and clears cached UI state).
+ * Used by AuthGate on startup as the single source of truth for session status.
  */
 export async function validateSession(): Promise<{ valid: boolean; data?: any; fromCache?: boolean }> {
-  if (!token) return { valid: false };
+  const hasCachedSession = Boolean(getUsername() || getRole());
   try {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 3500) : null;
 
     const res = await fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'same-origin',
       signal: controller?.signal,
     });
     if (timeoutId) clearTimeout(timeoutId);
 
     if (res.ok) {
       const data = await res.json();
+      if (data.userId) {
+        userId = data.userId;
+        writeStorage(USER_ID_KEY, userId);
+      }
+      if (data.role) {
+        role = data.role;
+        writeStorage(ROLE_KEY, role);
+      }
       if (data.username) {
         username = data.username;
         writeStorage(USERNAME_KEY, username);
@@ -176,17 +202,21 @@ export async function validateSession(): Promise<{ valid: boolean; data?: any; f
       }
       return { valid: true, data, fromCache: false };
     }
-    // Only clear session if the backend explicitly rejected the token as invalid/unauthorized
+    // Backend explicitly rejected the session cookie as missing/expired/invalid
     if (res.status === 401 || res.status === 403) {
-      console.info(`[validateSession] Token rejected/expired (Status: ${res.status})`);
+      console.info(`[validateSession] Session rejected/expired (Status: ${res.status})`);
       clearSession();
       return { valid: false };
     }
-    // Server error (e.g. 502/503/504 while API is booting) — preserve cached session
+    // Server error (e.g. 502/503/504 while API is booting) — preserve cached session only if one exists
+    if (!hasCachedSession) {
+      return { valid: false };
+    }
     console.warn(`[validateSession] API unavailable (Status: ${res.status}). Preserving cached session.`);
     return {
       valid: true,
       data: {
+        userId: getUserId(),
         role: getRole(),
         username: getUsername(),
         displayName: getDisplayName(),
@@ -195,11 +225,15 @@ export async function validateSession(): Promise<{ valid: boolean; data?: any; f
       fromCache: true,
     };
   } catch (err) {
-    // Network error or timeout (API starting up) — keep the token, let real API calls handle it
+    // Network error or timeout (API starting up) — preserve cached session only if one exists
+    if (!hasCachedSession) {
+      return { valid: false };
+    }
     console.warn('[validateSession] API unreachable or timed out. Preserving cached session.', err);
     return {
       valid: true,
       data: {
+        userId: getUserId(),
         role: getRole(),
         username: getUsername(),
         displayName: getDisplayName(),
@@ -212,29 +246,16 @@ export async function validateSession(): Promise<{ valid: boolean; data?: any; f
 
 /**
  * Fetches data from the API (GET requests).
- * The JWT token is automatically injected.
- * 
- * @example
- * // Correct:
- * const data = await apiFetch<User>('/api/users/me');
- * 
- * @example
- * // Incorrect: DO NOT use this for POST/PATCH (use apiMutate instead).
- * // Incorrect: DO NOT stringify JSON bodies here.
+ * The httpOnly session cookie is attached automatically via credentials: 'same-origin'.
  */
 export async function apiFetch<T = unknown>(path: string, init?: RequestInit): Promise<T> {
-  if (!token) throw new Error('Not authenticated');
-  
   const headers: Record<string, string> = {
     ...(init?.headers as Record<string, string> ?? {}),
   };
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
 
   const res = await fetch(path, {
     ...init,
+    credentials: 'same-origin',
     headers,
   });
   if (res.status === 401) clearSessionAndReload();
@@ -245,19 +266,14 @@ export async function apiFetch<T = unknown>(path: string, init?: RequestInit): P
   return res.json();
 }
 
-/** 
- * Fetch for binary data (e.g. PDF reports). 
- * 
- * @example
- * const blob = await apiFetchBlob('/api/reports/invoice.pdf');
- * const url = URL.createObjectURL(blob);
+/**
+ * Fetch for binary data (e.g. PDF reports).
  */
 export async function apiFetchBlob(path: string, init?: RequestInit): Promise<Blob> {
-  if (!token) throw new Error('Not authenticated');
   const res = await fetch(path, {
     ...init,
+    credentials: 'same-origin',
     headers: {
-      Authorization: `Bearer ${token}`,
       ...(init?.headers ?? {}),
     },
   });
@@ -271,36 +287,22 @@ export async function apiFetchBlob(path: string, init?: RequestInit): Promise<Bl
   return res.blob();
 }
 
-/** 
+/**
  * Performs state-mutating requests (POST, PATCH, DELETE) with a JSON body.
- * Automatically injects headers and stringifies the body.
- * 
- * @example
- * // Correct: Pass raw object as body
- * await apiMutate('/api/users', 'POST', { name: 'Alice' });
- * 
- * @example
- * // Incorrect: DO NOT stringify the body yourself.
- * await apiMutate('/api/users', 'POST', JSON.stringify({ name: 'Alice' }));
  */
 export async function apiMutate<T = unknown>(
   path: string,
   method: 'POST' | 'PATCH' | 'DELETE',
   body?: unknown,
 ): Promise<T> {
-  if (!token) throw new Error('Not authenticated');
-
   const headers: Record<string, string> = {};
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
   if (body) {
     headers['Content-Type'] = 'application/json';
   }
 
   const res = await fetch(path, {
     method,
+    credentials: 'same-origin',
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -309,7 +311,6 @@ export async function apiMutate<T = unknown>(
     const errData = await res.json().catch(() => null);
     throw new ApiError(errData?.message ?? `API error: ${res.status}`, res.status, errData);
   }
-  // Empty response (DELETE, void methods)
   const contentLength = res.headers.get('content-length');
   if (res.status === 204 || contentLength === '0') return undefined as T;
   const text = await res.text();
@@ -325,15 +326,9 @@ export async function apiUpload<T = unknown>(
   formData: FormData,
   method: 'POST' | 'PATCH' = 'POST',
 ): Promise<T> {
-  if (!token) throw new Error('Not authenticated');
-
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-  };
-
   const res = await fetch(path, {
     method,
-    headers,
+    credentials: 'same-origin',
     body: formData,
   });
   if (res.status === 401) clearSessionAndReload();
@@ -359,8 +354,9 @@ export function reportError(err: unknown, component?: string): void {
   try {
     fetch('/api/telemetry/client-errors', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      keepalive: true, // Make sure request survives page unload/reload
+      keepalive: true,
       body: JSON.stringify({
         message,
         stack,

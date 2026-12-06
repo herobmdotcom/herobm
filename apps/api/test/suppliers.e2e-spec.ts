@@ -18,7 +18,7 @@ describe('Suppliers (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
     db = moduleFixture.get(DRIZZLE);
 
     // Login as admin
@@ -28,7 +28,7 @@ describe('Suppliers (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       });
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(
         `${'adminRes'} login failed: ${adminRes.status} ${JSON.stringify(adminRes.body)}`,
       );

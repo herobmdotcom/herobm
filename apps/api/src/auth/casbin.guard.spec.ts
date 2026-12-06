@@ -40,7 +40,12 @@ function resolveCasbinAsset(filename: string): string {
  */
 function createMockContext(opts: {
   metadata?: Record<string, unknown>;
-  user?: { userId: string; username: string; role: string } | null;
+  user?: {
+    userId: string;
+    username: string;
+    role: string;
+    scopes?: { resource: string; action: string }[] | null;
+  } | null;
 }): ExecutionContext & { __metadata: Record<string, unknown> } {
   const handler = jest.fn();
   const classRef = jest.fn();
@@ -516,6 +521,142 @@ describe('CasbinGuard', () => {
 
         const result = await guard.canActivate(ctx);
         expect(result).toBe(true);
+      });
+    });
+
+    describe('API Key Scope Intersection (ADV-291)', () => {
+      it('should allow full Casbin role access when user.scopes is null or undefined', async () => {
+        const ctx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'sales-orders',
+            [CASBIN_ACTION]: 'write',
+          },
+          user: {
+            userId: 'k1',
+            username: 'api_key_admin',
+            role: 'admin',
+            scopes: null,
+          },
+        });
+
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => ctx.__metadata[key]);
+
+        await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      });
+
+      it('should deny all access when user.scopes is an empty array even for admin', async () => {
+        const ctx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'products',
+            [CASBIN_ACTION]: 'read',
+          },
+          user: {
+            userId: 'k2',
+            username: 'api_key_empty',
+            role: 'admin',
+            scopes: [],
+          },
+        });
+
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => ctx.__metadata[key]);
+
+        await expect(guard.canActivate(ctx)).rejects.toThrow(
+          ForbiddenException,
+        );
+      });
+
+      it('should enforce strict scope intersection on admin role', async () => {
+        const scopes = [{ resource: 'sales-orders', action: 'read' }];
+
+        const allowedCtx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'sales-orders',
+            [CASBIN_ACTION]: 'read',
+          },
+          user: { userId: 'k3', username: 'api_key_ro', role: 'admin', scopes },
+        });
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => allowedCtx.__metadata[key]);
+        await expect(guard.canActivate(allowedCtx)).resolves.toBe(true);
+
+        const wrongActionCtx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'sales-orders',
+            [CASBIN_ACTION]: 'write',
+          },
+          user: { userId: 'k3', username: 'api_key_ro', role: 'admin', scopes },
+        });
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => wrongActionCtx.__metadata[key]);
+        await expect(guard.canActivate(wrongActionCtx)).rejects.toThrow(
+          ForbiddenException,
+        );
+
+        const wrongResourceCtx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'products',
+            [CASBIN_ACTION]: 'read',
+          },
+          user: { userId: 'k3', username: 'api_key_ro', role: 'admin', scopes },
+        });
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation(
+            (key: string) => wrongResourceCtx.__metadata[key],
+          );
+        await expect(guard.canActivate(wrongResourceCtx)).rejects.toThrow(
+          ForbiddenException,
+        );
+      });
+
+      it('should NOT escalate viewer role even when scopes grant users:write', async () => {
+        const ctx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'users',
+            [CASBIN_ACTION]: 'write',
+          },
+          user: {
+            userId: 'k4',
+            username: 'api_key_viewer',
+            role: 'viewer',
+            scopes: [{ resource: 'users', action: 'write' }],
+          },
+        });
+
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => ctx.__metadata[key]);
+
+        await expect(guard.canActivate(ctx)).rejects.toThrow(
+          ForbiddenException,
+        );
+      });
+
+      it('should support explicit * wildcard scopes when permitted by Casbin role', async () => {
+        const ctx = createMockContext({
+          metadata: {
+            [CASBIN_RESOURCE]: 'products',
+            [CASBIN_ACTION]: 'write',
+          },
+          user: {
+            userId: 'k5',
+            username: 'api_key_star',
+            role: 'admin',
+            scopes: [{ resource: '*', action: '*' }],
+          },
+        });
+
+        jest
+          .spyOn(reflector, 'getAllAndOverride')
+          .mockImplementation((key: string) => ctx.__metadata[key]);
+
+        await expect(guard.canActivate(ctx)).resolves.toBe(true);
       });
     });
   });

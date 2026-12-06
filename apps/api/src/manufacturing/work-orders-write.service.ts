@@ -341,7 +341,9 @@ export class WorkOrdersWriteService {
         }
       }
 
-      const updateData: Record<string, unknown> = { modifiedOn: new Date() };
+      const updateData: Partial<typeof workOrders.$inferInsert> = {
+        modifiedOn: new Date(),
+      };
       if (dto.targetQuantity !== undefined)
         updateData.targetQuantity = dto.targetQuantity.toString();
       if (dto.locationId !== undefined) updateData.locationId = dto.locationId;
@@ -415,7 +417,7 @@ export class WorkOrdersWriteService {
     }
 
     const executeUpdate = async (innerTx: DrizzleDB) => {
-      const updateData: Record<string, unknown> = {};
+      const updateData: Partial<typeof workOrderComponents.$inferInsert> = {};
       if (dto.unitCost !== undefined) updateData.unitCost = dto.unitCost;
 
       await innerTx

@@ -47,28 +47,35 @@ import {
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
-import { ProductCostSummaryResponseDto } from './dto';
+import { ProductCostSummaryResponseDto, ProductListQueryDto } from './dto';
 
 @Injectable()
 export class ProductsService {
   constructor(@Inject(DRIZZLE) private db: DrizzleDB) {}
 
-  async findAll(query?: PaginationQuery) {
+  async findAll(query?: ProductListQueryDto) {
     const {
-      page,
       limit,
       cursor,
       direction,
       searchTerm,
       includeArchived,
       productType,
-    } = parsePagination(query);
+    } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      productId: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -150,11 +157,7 @@ export class ProductsService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        name: string;
-        productId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -283,7 +286,6 @@ export class ProductsService {
 
     return {
       data,
-      page,
       limit,
       total: Number(rowCount),
       nextCursor,

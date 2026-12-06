@@ -3,7 +3,6 @@ import { EnrichmentModule } from '../enrichment/enrichment.module';
 import { GlModule } from '../gl/gl.module';
 import { OrdersModule } from '../orders/orders.module';
 import { TaxModule } from '../tax/tax.module';
-import { ExternalSyncController } from './external-sync.controller';
 import { GlobalNotesService } from './global-notes.service';
 import {
   InvoiceDetailController,
@@ -33,7 +32,6 @@ import { SalesCreditNotesController } from './sales-credit-notes.controller';
     SalesInvoiceController,
     PurchaseInvoiceController,
     InvoiceDetailController,
-    ExternalSyncController,
     SalesCreditNotesController,
     GlobalNotesController,
   ],

@@ -182,7 +182,7 @@ describe('ResourceDetailClient', () => {
     fireEvent.click(archiveBtn);
 
     expect(confirmSpy).toHaveBeenCalledWith('projects.resources.confirmArchive Lead Controls Engineer');
-    expect(api.projectsControllerArchiveResource).toHaveBeenCalledWith('res-1', {});
+    expect(api.projectsControllerArchiveResource).toHaveBeenCalledWith('res-1');
 
     confirmSpy.mockRestore();
   });

@@ -124,7 +124,15 @@ export default function Sidebar() {
   ];
 
   // Finance section
-  if (hasAnyPermission(permissions, [SystemResource.GL, SystemResource.FISCAL_PERIODS], 'read')) {
+  const canAccessFinancePayments =
+    hasPermission(permissions, SystemResource.PAYMENTS, 'write') ||
+    (hasPermission(permissions, SystemResource.GL, 'read') &&
+      hasPermission(permissions, SystemResource.PAYMENTS, 'read'));
+
+  if (
+    hasAnyPermission(permissions, [SystemResource.GL, SystemResource.FISCAL_PERIODS], 'read') ||
+    canAccessFinancePayments
+  ) {
     const financeItems: NavSection['items'] = [];
     if (hasPermission(permissions, SystemResource.GL, 'read')) {
       financeItems.push(
@@ -151,7 +159,15 @@ export default function Sidebar() {
             { href: routes.balances.tax(), label: 'Tax' },
           ]
         },
+      );
+    }
+    if (canAccessFinancePayments) {
+      financeItems.push(
         { href: routes.payments.list(), label: 'Payments', icon: 'account_balance_wallet' },
+      );
+    }
+    if (hasPermission(permissions, SystemResource.GL, 'read')) {
+      financeItems.push(
         { 
           href: routes.reconciliations.list(), 
           label: 'Bank Rec\'n', 

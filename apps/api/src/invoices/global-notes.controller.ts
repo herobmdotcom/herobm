@@ -1,14 +1,8 @@
 import { SystemResource } from '@herobm/shared';
 import { Controller, Get, Query } from '@nestjs/common';
-import {
-  ApiOkResponse,
-  ApiOperation,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { PaginationQuery } from '../common/pagination';
-import { GlobalNotesListResponseDto } from './dto';
+import { GlobalNotesListResponseDto, GlobalNotesQueryDto } from './dto';
 import { GlobalNotesService } from './global-notes.service';
 
 @Controller('global-notes')
@@ -25,10 +19,7 @@ export class GlobalNotesController {
     description:
       'Retrieve a unified paginated list of sales credit notes and purchase debit notes.',
   })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'page', required: false })
-  @ApiQuery({ name: 'q', required: false })
-  findAll(@Query() query: PaginationQuery) {
+  findAll(@Query() query: GlobalNotesQueryDto) {
     return this.globalNotesService.findAll(query);
   }
 }

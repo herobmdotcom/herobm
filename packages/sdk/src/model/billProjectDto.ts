@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { BillProjectLineDto } from './billProjectLineDto';
 
@@ -14,4 +14,6 @@ export interface BillProjectDto {
   notes?: string;
   /** Invoice line items to bill */
   lines: BillProjectLineDto[];
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
 }

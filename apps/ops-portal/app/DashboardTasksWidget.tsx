@@ -58,7 +58,7 @@ export default function DashboardTasksWidget() {
     setTasks((prev) => prev.filter((item) => item.activityId !== act.activityId));
 
     try {
-      await api.crmActivitiesControllerComplete(act.activityId, {});
+      await api.crmActivitiesControllerComplete(act.activityId);
       toast.success(t('taskCompleted'));
       fetchTasks();
     } catch {

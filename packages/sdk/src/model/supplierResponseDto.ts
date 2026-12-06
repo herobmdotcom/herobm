@@ -3,8 +3,9 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { SupplierResponseDtoStateCode } from './supplierResponseDtoStateCode';
 import type { SupplierResponseDtoMetadata } from './supplierResponseDtoMetadata';
 
 export interface SupplierResponseDto {
@@ -12,6 +13,8 @@ export interface SupplierResponseDto {
   earlyPaymentDiscount?: string | null;
   /** @nullable */
   earlyPaymentDiscountDays?: number | null;
+  /** @nullable */
+  stateCode?: SupplierResponseDtoStateCode;
   supplierId: string;
   organizationId: string;
   vendorNumber: string;
@@ -62,8 +65,6 @@ export interface SupplierResponseDto {
   isTaxRegistered: boolean;
   /** @nullable */
   taxPositionId: string | null;
-  /** @nullable */
-  stateCode: string | null;
   /** @nullable */
   metadata?: SupplierResponseDtoMetadata;
   tenantId: string;

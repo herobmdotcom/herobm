@@ -3,20 +3,25 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AddReturnLineDto,
   ChangeReturnStateDto,
   CreateReturnDto,
   CreateSalesCreditNoteDto,
-  EmptyBodyDto,
-  GlobalReturnListResponseDto,
+  ErrorResponseDto,
+  GlobalReturnsControllerFindGlobalReturns200,
   GlobalReturnsControllerFindGlobalReturnsParams,
+  GlobalReturnsControllerFindOneParams,
+  OrderReturnsControllerFindReturnParams,
+  OrderReturnsControllerFindReturnsParams,
   ReceiveReturnDto,
   ReturnResponseDto,
   SalesCreditNoteResponseDto,
+  SalesCreditNotesControllerFindAll200,
   SalesCreditNotesControllerFindAllParams,
+  SalesCreditNotesControllerFindOneParams,
   UpdateReturnDto,
   UpdateReturnLineDto
 } from '../../model';
@@ -31,26 +36,71 @@ export type orderReturnsControllerCreateReturnResponse201 = {
   data: ReturnResponseDto
   status: 201
 }
+
+export type orderReturnsControllerCreateReturnResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerCreateReturnResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerCreateReturnResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerCreateReturnResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerCreateReturnResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerCreateReturnResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerCreateReturnResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerCreateReturnResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerCreateReturnResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerCreateReturnResponseSuccess = (orderReturnsControllerCreateReturnResponse201) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerCreateReturnResponse = (orderReturnsControllerCreateReturnResponseSuccess)
+export type orderReturnsControllerCreateReturnResponseError = (orderReturnsControllerCreateReturnResponse400 | orderReturnsControllerCreateReturnResponse401 | orderReturnsControllerCreateReturnResponse403 | orderReturnsControllerCreateReturnResponse404 | orderReturnsControllerCreateReturnResponse409 | orderReturnsControllerCreateReturnResponse412 | orderReturnsControllerCreateReturnResponse422 | orderReturnsControllerCreateReturnResponse429 | orderReturnsControllerCreateReturnResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerCreateReturnUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/returns`
+  return `/api/sales-orders/${id}/returns`
 }
 
 export const orderReturnsControllerCreateReturn = async (id: string,
-    createReturnDto: CreateReturnDto, options?: RequestInit): Promise<orderReturnsControllerCreateReturnResponse> => {
+    createReturnDto: CreateReturnDto, options?: RequestInit): Promise<orderReturnsControllerCreateReturnResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerCreateReturnResponse>(getOrderReturnsControllerCreateReturnUrl(id),
+  return customFetch<orderReturnsControllerCreateReturnResponseSuccess>(getOrderReturnsControllerCreateReturnUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -69,25 +119,79 @@ export type orderReturnsControllerFindReturnsResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerFindReturnsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerFindReturnsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerFindReturnsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerFindReturnsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerFindReturnsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerFindReturnsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerFindReturnsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerFindReturnsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerFindReturnsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerFindReturnsResponseSuccess = (orderReturnsControllerFindReturnsResponse200) & {
   headers: Headers;
 };
-;
+export type orderReturnsControllerFindReturnsResponseError = (orderReturnsControllerFindReturnsResponse400 | orderReturnsControllerFindReturnsResponse401 | orderReturnsControllerFindReturnsResponse403 | orderReturnsControllerFindReturnsResponse404 | orderReturnsControllerFindReturnsResponse409 | orderReturnsControllerFindReturnsResponse412 | orderReturnsControllerFindReturnsResponse422 | orderReturnsControllerFindReturnsResponse429 | orderReturnsControllerFindReturnsResponse500) & {
+  headers: Headers;
+};
 
-export type orderReturnsControllerFindReturnsResponse = (orderReturnsControllerFindReturnsResponseSuccess)
+export const getOrderReturnsControllerFindReturnsUrl = (id: string,
+    params?: OrderReturnsControllerFindReturnsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOrderReturnsControllerFindReturnsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-orders/${id}/returns`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/${id}/returns?${stringifiedParams}` : `/api/sales-orders/${id}/returns`
 }
 
-export const orderReturnsControllerFindReturns = async (id: string, options?: RequestInit): Promise<orderReturnsControllerFindReturnsResponse> => {
+export const orderReturnsControllerFindReturns = async (id: string,
+    params?: OrderReturnsControllerFindReturnsParams, options?: RequestInit): Promise<orderReturnsControllerFindReturnsResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerFindReturnsResponse>(getOrderReturnsControllerFindReturnsUrl(id),
+  return customFetch<orderReturnsControllerFindReturnsResponseSuccess>(getOrderReturnsControllerFindReturnsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -105,27 +209,81 @@ export type orderReturnsControllerFindReturnResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerFindReturnResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerFindReturnResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerFindReturnResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerFindReturnResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerFindReturnResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerFindReturnResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerFindReturnResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerFindReturnResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerFindReturnResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerFindReturnResponseSuccess = (orderReturnsControllerFindReturnResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerFindReturnResponse = (orderReturnsControllerFindReturnResponseSuccess)
+export type orderReturnsControllerFindReturnResponseError = (orderReturnsControllerFindReturnResponse400 | orderReturnsControllerFindReturnResponse401 | orderReturnsControllerFindReturnResponse403 | orderReturnsControllerFindReturnResponse404 | orderReturnsControllerFindReturnResponse409 | orderReturnsControllerFindReturnResponse412 | orderReturnsControllerFindReturnResponse422 | orderReturnsControllerFindReturnResponse429 | orderReturnsControllerFindReturnResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerFindReturnUrl = (id: string,
-    returnId: string,) => {
+    returnId: string,
+    params?: OrderReturnsControllerFindReturnParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
-  
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/sales-orders/${id}/returns/${returnId}`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/${id}/returns/${returnId}?${stringifiedParams}` : `/api/sales-orders/${id}/returns/${returnId}`
 }
 
 export const orderReturnsControllerFindReturn = async (id: string,
-    returnId: string, options?: RequestInit): Promise<orderReturnsControllerFindReturnResponse> => {
+    returnId: string,
+    params?: OrderReturnsControllerFindReturnParams, options?: RequestInit): Promise<orderReturnsControllerFindReturnResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerFindReturnResponse>(getOrderReturnsControllerFindReturnUrl(id,returnId),
+  return customFetch<orderReturnsControllerFindReturnResponseSuccess>(getOrderReturnsControllerFindReturnUrl(id,returnId,params),
   {      
     ...options,
     method: 'GET'
@@ -143,13 +301,58 @@ export type orderReturnsControllerUpdateReturnResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerUpdateReturnResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerUpdateReturnResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerUpdateReturnResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerUpdateReturnResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerUpdateReturnResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerUpdateReturnResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerUpdateReturnResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerUpdateReturnResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerUpdateReturnResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerUpdateReturnResponseSuccess = (orderReturnsControllerUpdateReturnResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerUpdateReturnResponse = (orderReturnsControllerUpdateReturnResponseSuccess)
+export type orderReturnsControllerUpdateReturnResponseError = (orderReturnsControllerUpdateReturnResponse400 | orderReturnsControllerUpdateReturnResponse401 | orderReturnsControllerUpdateReturnResponse403 | orderReturnsControllerUpdateReturnResponse404 | orderReturnsControllerUpdateReturnResponse409 | orderReturnsControllerUpdateReturnResponse412 | orderReturnsControllerUpdateReturnResponse422 | orderReturnsControllerUpdateReturnResponse429 | orderReturnsControllerUpdateReturnResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerUpdateReturnUrl = (id: string,
     returnId: string,) => {
@@ -157,14 +360,14 @@ export const getOrderReturnsControllerUpdateReturnUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}`
+  return `/api/sales-orders/${id}/returns/${returnId}`
 }
 
 export const orderReturnsControllerUpdateReturn = async (id: string,
     returnId: string,
-    updateReturnDto: UpdateReturnDto, options?: RequestInit): Promise<orderReturnsControllerUpdateReturnResponse> => {
+    updateReturnDto: UpdateReturnDto, options?: RequestInit): Promise<orderReturnsControllerUpdateReturnResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerUpdateReturnResponse>(getOrderReturnsControllerUpdateReturnUrl(id,returnId),
+  return customFetch<orderReturnsControllerUpdateReturnResponseSuccess>(getOrderReturnsControllerUpdateReturnUrl(id,returnId),
   {      
     ...options,
     method: 'PATCH',
@@ -183,13 +386,58 @@ export type orderReturnsControllerChangeReturnStateResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerChangeReturnStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerChangeReturnStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerChangeReturnStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerChangeReturnStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerChangeReturnStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerChangeReturnStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerChangeReturnStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerChangeReturnStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerChangeReturnStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerChangeReturnStateResponseSuccess = (orderReturnsControllerChangeReturnStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerChangeReturnStateResponse = (orderReturnsControllerChangeReturnStateResponseSuccess)
+export type orderReturnsControllerChangeReturnStateResponseError = (orderReturnsControllerChangeReturnStateResponse400 | orderReturnsControllerChangeReturnStateResponse401 | orderReturnsControllerChangeReturnStateResponse403 | orderReturnsControllerChangeReturnStateResponse404 | orderReturnsControllerChangeReturnStateResponse409 | orderReturnsControllerChangeReturnStateResponse412 | orderReturnsControllerChangeReturnStateResponse422 | orderReturnsControllerChangeReturnStateResponse429 | orderReturnsControllerChangeReturnStateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerChangeReturnStateUrl = (id: string,
     returnId: string,) => {
@@ -197,14 +445,14 @@ export const getOrderReturnsControllerChangeReturnStateUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}/state`
+  return `/api/sales-orders/${id}/returns/${returnId}/state`
 }
 
 export const orderReturnsControllerChangeReturnState = async (id: string,
     returnId: string,
-    changeReturnStateDto: ChangeReturnStateDto, options?: RequestInit): Promise<orderReturnsControllerChangeReturnStateResponse> => {
+    changeReturnStateDto: ChangeReturnStateDto, options?: RequestInit): Promise<orderReturnsControllerChangeReturnStateResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerChangeReturnStateResponse>(getOrderReturnsControllerChangeReturnStateUrl(id,returnId),
+  return customFetch<orderReturnsControllerChangeReturnStateResponseSuccess>(getOrderReturnsControllerChangeReturnStateUrl(id,returnId),
   {      
     ...options,
     method: 'PATCH',
@@ -223,13 +471,58 @@ export type orderReturnsControllerAddReturnLineResponse201 = {
   data: ReturnResponseDto
   status: 201
 }
+
+export type orderReturnsControllerAddReturnLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerAddReturnLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerAddReturnLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerAddReturnLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerAddReturnLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerAddReturnLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerAddReturnLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerAddReturnLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerAddReturnLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerAddReturnLineResponseSuccess = (orderReturnsControllerAddReturnLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerAddReturnLineResponse = (orderReturnsControllerAddReturnLineResponseSuccess)
+export type orderReturnsControllerAddReturnLineResponseError = (orderReturnsControllerAddReturnLineResponse400 | orderReturnsControllerAddReturnLineResponse401 | orderReturnsControllerAddReturnLineResponse403 | orderReturnsControllerAddReturnLineResponse404 | orderReturnsControllerAddReturnLineResponse409 | orderReturnsControllerAddReturnLineResponse412 | orderReturnsControllerAddReturnLineResponse422 | orderReturnsControllerAddReturnLineResponse429 | orderReturnsControllerAddReturnLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerAddReturnLineUrl = (id: string,
     returnId: string,) => {
@@ -237,14 +530,14 @@ export const getOrderReturnsControllerAddReturnLineUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}/lines`
+  return `/api/sales-orders/${id}/returns/${returnId}/lines`
 }
 
 export const orderReturnsControllerAddReturnLine = async (id: string,
     returnId: string,
-    addReturnLineDto: AddReturnLineDto, options?: RequestInit): Promise<orderReturnsControllerAddReturnLineResponse> => {
+    addReturnLineDto: AddReturnLineDto, options?: RequestInit): Promise<orderReturnsControllerAddReturnLineResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerAddReturnLineResponse>(getOrderReturnsControllerAddReturnLineUrl(id,returnId),
+  return customFetch<orderReturnsControllerAddReturnLineResponseSuccess>(getOrderReturnsControllerAddReturnLineUrl(id,returnId),
   {      
     ...options,
     method: 'POST',
@@ -263,13 +556,58 @@ export type orderReturnsControllerUpdateReturnLineResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerUpdateReturnLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerUpdateReturnLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerUpdateReturnLineResponseSuccess = (orderReturnsControllerUpdateReturnLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerUpdateReturnLineResponse = (orderReturnsControllerUpdateReturnLineResponseSuccess)
+export type orderReturnsControllerUpdateReturnLineResponseError = (orderReturnsControllerUpdateReturnLineResponse400 | orderReturnsControllerUpdateReturnLineResponse401 | orderReturnsControllerUpdateReturnLineResponse403 | orderReturnsControllerUpdateReturnLineResponse404 | orderReturnsControllerUpdateReturnLineResponse409 | orderReturnsControllerUpdateReturnLineResponse412 | orderReturnsControllerUpdateReturnLineResponse422 | orderReturnsControllerUpdateReturnLineResponse429 | orderReturnsControllerUpdateReturnLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerUpdateReturnLineUrl = (id: string,
     returnId: string,
@@ -278,15 +616,15 @@ export const getOrderReturnsControllerUpdateReturnLineUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}/lines/${lineId}`
+  return `/api/sales-orders/${id}/returns/${returnId}/lines/${lineId}`
 }
 
 export const orderReturnsControllerUpdateReturnLine = async (id: string,
     returnId: string,
     lineId: string,
-    updateReturnLineDto: UpdateReturnLineDto, options?: RequestInit): Promise<orderReturnsControllerUpdateReturnLineResponse> => {
+    updateReturnLineDto: UpdateReturnLineDto, options?: RequestInit): Promise<orderReturnsControllerUpdateReturnLineResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerUpdateReturnLineResponse>(getOrderReturnsControllerUpdateReturnLineUrl(id,returnId,lineId),
+  return customFetch<orderReturnsControllerUpdateReturnLineResponseSuccess>(getOrderReturnsControllerUpdateReturnLineUrl(id,returnId,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -305,13 +643,58 @@ export type orderReturnsControllerRemoveReturnLineResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type orderReturnsControllerRemoveReturnLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerRemoveReturnLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type orderReturnsControllerRemoveReturnLineResponseSuccess = (orderReturnsControllerRemoveReturnLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerRemoveReturnLineResponse = (orderReturnsControllerRemoveReturnLineResponseSuccess)
+export type orderReturnsControllerRemoveReturnLineResponseError = (orderReturnsControllerRemoveReturnLineResponse400 | orderReturnsControllerRemoveReturnLineResponse401 | orderReturnsControllerRemoveReturnLineResponse403 | orderReturnsControllerRemoveReturnLineResponse404 | orderReturnsControllerRemoveReturnLineResponse409 | orderReturnsControllerRemoveReturnLineResponse412 | orderReturnsControllerRemoveReturnLineResponse422 | orderReturnsControllerRemoveReturnLineResponse429 | orderReturnsControllerRemoveReturnLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerRemoveReturnLineUrl = (id: string,
     returnId: string,
@@ -320,14 +703,14 @@ export const getOrderReturnsControllerRemoveReturnLineUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}/lines/${lineId}`
+  return `/api/sales-orders/${id}/returns/${returnId}/lines/${lineId}`
 }
 
 export const orderReturnsControllerRemoveReturnLine = async (id: string,
     returnId: string,
-    lineId: string, options?: RequestInit): Promise<orderReturnsControllerRemoveReturnLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<orderReturnsControllerRemoveReturnLineResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerRemoveReturnLineResponse>(getOrderReturnsControllerRemoveReturnLineUrl(id,returnId,lineId),
+  return customFetch<orderReturnsControllerRemoveReturnLineResponseSuccess>(getOrderReturnsControllerRemoveReturnLineUrl(id,returnId,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -341,17 +724,62 @@ export const orderReturnsControllerRemoveReturnLine = async (id: string,
  * Process the receipt of returned goods into inventory.
  * @summary Receive Return
  */
-export type orderReturnsControllerReceiveReturnResponse201 = {
+export type orderReturnsControllerReceiveReturnResponse200 = {
   data: ReturnResponseDto
-  status: 201
+  status: 200
+}
+
+export type orderReturnsControllerReceiveReturnResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type orderReturnsControllerReceiveReturnResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type orderReturnsControllerReceiveReturnResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type orderReturnsControllerReceiveReturnResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type orderReturnsControllerReceiveReturnResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type orderReturnsControllerReceiveReturnResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type orderReturnsControllerReceiveReturnResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type orderReturnsControllerReceiveReturnResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type orderReturnsControllerReceiveReturnResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type orderReturnsControllerReceiveReturnResponseSuccess = (orderReturnsControllerReceiveReturnResponse201) & {
+export type orderReturnsControllerReceiveReturnResponseSuccess = (orderReturnsControllerReceiveReturnResponse200) & {
   headers: Headers;
 };
-;
-
-export type orderReturnsControllerReceiveReturnResponse = (orderReturnsControllerReceiveReturnResponseSuccess)
+export type orderReturnsControllerReceiveReturnResponseError = (orderReturnsControllerReceiveReturnResponse400 | orderReturnsControllerReceiveReturnResponse401 | orderReturnsControllerReceiveReturnResponse403 | orderReturnsControllerReceiveReturnResponse404 | orderReturnsControllerReceiveReturnResponse409 | orderReturnsControllerReceiveReturnResponse412 | orderReturnsControllerReceiveReturnResponse422 | orderReturnsControllerReceiveReturnResponse429 | orderReturnsControllerReceiveReturnResponse500) & {
+  headers: Headers;
+};
 
 export const getOrderReturnsControllerReceiveReturnUrl = (id: string,
     returnId: string,) => {
@@ -359,14 +787,14 @@ export const getOrderReturnsControllerReceiveReturnUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/returns/${returnId}/receive`
+  return `/api/sales-orders/${id}/returns/${returnId}/receive`
 }
 
 export const orderReturnsControllerReceiveReturn = async (id: string,
     returnId: string,
-    receiveReturnDto: ReceiveReturnDto, options?: RequestInit): Promise<orderReturnsControllerReceiveReturnResponse> => {
+    receiveReturnDto: ReceiveReturnDto, options?: RequestInit): Promise<orderReturnsControllerReceiveReturnResponseSuccess> => {
   
-  return customFetch<orderReturnsControllerReceiveReturnResponse>(getOrderReturnsControllerReceiveReturnUrl(id,returnId),
+  return customFetch<orderReturnsControllerReceiveReturnResponseSuccess>(getOrderReturnsControllerReceiveReturnUrl(id,returnId),
   {      
     ...options,
     method: 'POST',
@@ -382,16 +810,61 @@ export const orderReturnsControllerReceiveReturn = async (id: string,
  * @summary Find Global Returns
  */
 export type globalReturnsControllerFindGlobalReturnsResponse200 = {
-  data: GlobalReturnListResponseDto
+  data: GlobalReturnsControllerFindGlobalReturns200
   status: 200
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type globalReturnsControllerFindGlobalReturnsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type globalReturnsControllerFindGlobalReturnsResponseSuccess = (globalReturnsControllerFindGlobalReturnsResponse200) & {
   headers: Headers;
 };
-;
-
-export type globalReturnsControllerFindGlobalReturnsResponse = (globalReturnsControllerFindGlobalReturnsResponseSuccess)
+export type globalReturnsControllerFindGlobalReturnsResponseError = (globalReturnsControllerFindGlobalReturnsResponse400 | globalReturnsControllerFindGlobalReturnsResponse401 | globalReturnsControllerFindGlobalReturnsResponse403 | globalReturnsControllerFindGlobalReturnsResponse404 | globalReturnsControllerFindGlobalReturnsResponse409 | globalReturnsControllerFindGlobalReturnsResponse412 | globalReturnsControllerFindGlobalReturnsResponse422 | globalReturnsControllerFindGlobalReturnsResponse429 | globalReturnsControllerFindGlobalReturnsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlobalReturnsControllerFindGlobalReturnsUrl = (params?: GlobalReturnsControllerFindGlobalReturnsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -405,12 +878,12 @@ export const getGlobalReturnsControllerFindGlobalReturnsUrl = (params?: GlobalRe
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-returns?${stringifiedParams}` : `/sales-returns`
+  return stringifiedParams.length > 0 ? `/api/sales-returns?${stringifiedParams}` : `/api/sales-returns`
 }
 
-export const globalReturnsControllerFindGlobalReturns = async (params?: GlobalReturnsControllerFindGlobalReturnsParams, options?: RequestInit): Promise<globalReturnsControllerFindGlobalReturnsResponse> => {
+export const globalReturnsControllerFindGlobalReturns = async (params?: GlobalReturnsControllerFindGlobalReturnsParams, options?: RequestInit): Promise<globalReturnsControllerFindGlobalReturnsResponseSuccess> => {
   
-  return customFetch<globalReturnsControllerFindGlobalReturnsResponse>(getGlobalReturnsControllerFindGlobalReturnsUrl(params),
+  return customFetch<globalReturnsControllerFindGlobalReturnsResponseSuccess>(getGlobalReturnsControllerFindGlobalReturnsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -428,25 +901,79 @@ export type globalReturnsControllerFindOneResponse200 = {
   data: ReturnResponseDto
   status: 200
 }
+
+export type globalReturnsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type globalReturnsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type globalReturnsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type globalReturnsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type globalReturnsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type globalReturnsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type globalReturnsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type globalReturnsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type globalReturnsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type globalReturnsControllerFindOneResponseSuccess = (globalReturnsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type globalReturnsControllerFindOneResponseError = (globalReturnsControllerFindOneResponse400 | globalReturnsControllerFindOneResponse401 | globalReturnsControllerFindOneResponse403 | globalReturnsControllerFindOneResponse404 | globalReturnsControllerFindOneResponse409 | globalReturnsControllerFindOneResponse412 | globalReturnsControllerFindOneResponse422 | globalReturnsControllerFindOneResponse429 | globalReturnsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type globalReturnsControllerFindOneResponse = (globalReturnsControllerFindOneResponseSuccess)
+export const getGlobalReturnsControllerFindOneUrl = (id: string,
+    params?: GlobalReturnsControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlobalReturnsControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-returns/${id}`
+  return stringifiedParams.length > 0 ? `/api/sales-returns/${id}?${stringifiedParams}` : `/api/sales-returns/${id}`
 }
 
-export const globalReturnsControllerFindOne = async (id: string, options?: RequestInit): Promise<globalReturnsControllerFindOneResponse> => {
+export const globalReturnsControllerFindOne = async (id: string,
+    params?: GlobalReturnsControllerFindOneParams, options?: RequestInit): Promise<globalReturnsControllerFindOneResponseSuccess> => {
   
-  return customFetch<globalReturnsControllerFindOneResponse>(getGlobalReturnsControllerFindOneUrl(id),
+  return customFetch<globalReturnsControllerFindOneResponseSuccess>(getGlobalReturnsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -461,16 +988,61 @@ export const globalReturnsControllerFindOne = async (id: string, options?: Reque
  * @summary Find Credit Notes
  */
 export type salesCreditNotesControllerFindAllResponse200 = {
-  data: SalesCreditNoteResponseDto[]
+  data: SalesCreditNotesControllerFindAll200
   status: 200
+}
+
+export type salesCreditNotesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesCreditNotesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesCreditNotesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesCreditNotesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesCreditNotesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesCreditNotesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesCreditNotesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesCreditNotesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesCreditNotesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type salesCreditNotesControllerFindAllResponseSuccess = (salesCreditNotesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type salesCreditNotesControllerFindAllResponse = (salesCreditNotesControllerFindAllResponseSuccess)
+export type salesCreditNotesControllerFindAllResponseError = (salesCreditNotesControllerFindAllResponse400 | salesCreditNotesControllerFindAllResponse401 | salesCreditNotesControllerFindAllResponse403 | salesCreditNotesControllerFindAllResponse404 | salesCreditNotesControllerFindAllResponse409 | salesCreditNotesControllerFindAllResponse412 | salesCreditNotesControllerFindAllResponse422 | salesCreditNotesControllerFindAllResponse429 | salesCreditNotesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getSalesCreditNotesControllerFindAllUrl = (params?: SalesCreditNotesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -484,12 +1056,12 @@ export const getSalesCreditNotesControllerFindAllUrl = (params?: SalesCreditNote
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-credit-notes?${stringifiedParams}` : `/sales-credit-notes`
+  return stringifiedParams.length > 0 ? `/api/sales-credit-notes?${stringifiedParams}` : `/api/sales-credit-notes`
 }
 
-export const salesCreditNotesControllerFindAll = async (params?: SalesCreditNotesControllerFindAllParams, options?: RequestInit): Promise<salesCreditNotesControllerFindAllResponse> => {
+export const salesCreditNotesControllerFindAll = async (params?: SalesCreditNotesControllerFindAllParams, options?: RequestInit): Promise<salesCreditNotesControllerFindAllResponseSuccess> => {
   
-  return customFetch<salesCreditNotesControllerFindAllResponse>(getSalesCreditNotesControllerFindAllUrl(params),
+  return customFetch<salesCreditNotesControllerFindAllResponseSuccess>(getSalesCreditNotesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -507,25 +1079,70 @@ export type salesCreditNotesControllerCreateCreditNoteResponse201 = {
   data: SalesCreditNoteResponseDto
   status: 201
 }
+
+export type salesCreditNotesControllerCreateCreditNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesCreditNotesControllerCreateCreditNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type salesCreditNotesControllerCreateCreditNoteResponseSuccess = (salesCreditNotesControllerCreateCreditNoteResponse201) & {
   headers: Headers;
 };
-;
-
-export type salesCreditNotesControllerCreateCreditNoteResponse = (salesCreditNotesControllerCreateCreditNoteResponseSuccess)
+export type salesCreditNotesControllerCreateCreditNoteResponseError = (salesCreditNotesControllerCreateCreditNoteResponse400 | salesCreditNotesControllerCreateCreditNoteResponse401 | salesCreditNotesControllerCreateCreditNoteResponse403 | salesCreditNotesControllerCreateCreditNoteResponse404 | salesCreditNotesControllerCreateCreditNoteResponse409 | salesCreditNotesControllerCreateCreditNoteResponse412 | salesCreditNotesControllerCreateCreditNoteResponse422 | salesCreditNotesControllerCreateCreditNoteResponse429 | salesCreditNotesControllerCreateCreditNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getSalesCreditNotesControllerCreateCreditNoteUrl = () => {
 
 
   
 
-  return `/sales-credit-notes`
+  return `/api/sales-credit-notes`
 }
 
-export const salesCreditNotesControllerCreateCreditNote = async (createSalesCreditNoteDto: CreateSalesCreditNoteDto, options?: RequestInit): Promise<salesCreditNotesControllerCreateCreditNoteResponse> => {
+export const salesCreditNotesControllerCreateCreditNote = async (createSalesCreditNoteDto: CreateSalesCreditNoteDto, options?: RequestInit): Promise<salesCreditNotesControllerCreateCreditNoteResponseSuccess> => {
   
-  return customFetch<salesCreditNotesControllerCreateCreditNoteResponse>(getSalesCreditNotesControllerCreateCreditNoteUrl(),
+  return customFetch<salesCreditNotesControllerCreateCreditNoteResponseSuccess>(getSalesCreditNotesControllerCreateCreditNoteUrl(),
   {      
     ...options,
     method: 'POST',
@@ -544,25 +1161,79 @@ export type salesCreditNotesControllerFindOneResponse200 = {
   data: SalesCreditNoteResponseDto
   status: 200
 }
+
+export type salesCreditNotesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesCreditNotesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesCreditNotesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesCreditNotesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesCreditNotesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesCreditNotesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesCreditNotesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesCreditNotesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesCreditNotesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type salesCreditNotesControllerFindOneResponseSuccess = (salesCreditNotesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type salesCreditNotesControllerFindOneResponseError = (salesCreditNotesControllerFindOneResponse400 | salesCreditNotesControllerFindOneResponse401 | salesCreditNotesControllerFindOneResponse403 | salesCreditNotesControllerFindOneResponse404 | salesCreditNotesControllerFindOneResponse409 | salesCreditNotesControllerFindOneResponse412 | salesCreditNotesControllerFindOneResponse422 | salesCreditNotesControllerFindOneResponse429 | salesCreditNotesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type salesCreditNotesControllerFindOneResponse = (salesCreditNotesControllerFindOneResponseSuccess)
+export const getSalesCreditNotesControllerFindOneUrl = (id: string,
+    params?: SalesCreditNotesControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getSalesCreditNotesControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-credit-notes/${id}`
+  return stringifiedParams.length > 0 ? `/api/sales-credit-notes/${id}?${stringifiedParams}` : `/api/sales-credit-notes/${id}`
 }
 
-export const salesCreditNotesControllerFindOne = async (id: string, options?: RequestInit): Promise<salesCreditNotesControllerFindOneResponse> => {
+export const salesCreditNotesControllerFindOne = async (id: string,
+    params?: SalesCreditNotesControllerFindOneParams, options?: RequestInit): Promise<salesCreditNotesControllerFindOneResponseSuccess> => {
   
-  return customFetch<salesCreditNotesControllerFindOneResponse>(getSalesCreditNotesControllerFindOneUrl(id),
+  return customFetch<salesCreditNotesControllerFindOneResponseSuccess>(getSalesCreditNotesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -580,32 +1251,75 @@ export type salesCreditNotesControllerPostCreditNoteResponse200 = {
   data: SalesCreditNoteResponseDto
   status: 200
 }
+
+export type salesCreditNotesControllerPostCreditNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesCreditNotesControllerPostCreditNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type salesCreditNotesControllerPostCreditNoteResponseSuccess = (salesCreditNotesControllerPostCreditNoteResponse200) & {
   headers: Headers;
 };
-;
-
-export type salesCreditNotesControllerPostCreditNoteResponse = (salesCreditNotesControllerPostCreditNoteResponseSuccess)
+export type salesCreditNotesControllerPostCreditNoteResponseError = (salesCreditNotesControllerPostCreditNoteResponse400 | salesCreditNotesControllerPostCreditNoteResponse401 | salesCreditNotesControllerPostCreditNoteResponse403 | salesCreditNotesControllerPostCreditNoteResponse404 | salesCreditNotesControllerPostCreditNoteResponse409 | salesCreditNotesControllerPostCreditNoteResponse412 | salesCreditNotesControllerPostCreditNoteResponse422 | salesCreditNotesControllerPostCreditNoteResponse429 | salesCreditNotesControllerPostCreditNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getSalesCreditNotesControllerPostCreditNoteUrl = (id: string,) => {
 
 
   
 
-  return `/sales-credit-notes/${id}/post`
+  return `/api/sales-credit-notes/${id}/post`
 }
 
-export const salesCreditNotesControllerPostCreditNote = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<salesCreditNotesControllerPostCreditNoteResponse> => {
+export const salesCreditNotesControllerPostCreditNote = async (id: string, options?: RequestInit): Promise<salesCreditNotesControllerPostCreditNoteResponseSuccess> => {
   
-  return customFetch<salesCreditNotesControllerPostCreditNoteResponse>(getSalesCreditNotesControllerPostCreditNoteUrl(id),
+  return customFetch<salesCreditNotesControllerPostCreditNoteResponseSuccess>(getSalesCreditNotesControllerPostCreditNoteUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 

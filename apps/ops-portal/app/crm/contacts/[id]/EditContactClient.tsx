@@ -27,18 +27,18 @@ interface ContactFormDto {
   email: string;
   phone: string;
   mobile: string;
-  createdOn: string;
-  modifiedOn: string;
   metadata?: Record<string, unknown>;
 }
 
 function GeneralInfoTab({
   dto,
+  contact,
   updateField,
   saveField,
   loading
 }: {
   dto: ContactFormDto;
+  contact: api.ContactResponseDto | null;
   updateField: (field: string, value: string | undefined) => void;
   saveField: (field: keyof api.UpdateContactDto, value: string | undefined) => void;
   loading: boolean;
@@ -126,11 +126,11 @@ function GeneralInfoTab({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
             <div>
               <label className="block text-xs font-medium mb-1.5 text-[var(--text-muted)]">Created On</label>
-              <input type="text" className="input w-full" value={dto.createdOn ? new Date(dto.createdOn).toLocaleString() : ''} disabled />
+              <input type="text" className="input w-full" value={contact?.createdOn ? new Date(contact.createdOn).toLocaleString() : ''} disabled />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1.5 text-[var(--text-muted)]">Last Modified</label>
-              <input type="text" className="input w-full" value={dto.modifiedOn ? new Date(dto.modifiedOn).toLocaleString() : ''} disabled />
+              <input type="text" className="input w-full" value={contact?.modifiedOn ? new Date(contact.modifiedOn).toLocaleString() : ''} disabled />
             </div>
           </div>
         </div>
@@ -179,8 +179,6 @@ export default function EditContactClient({ contactId }: { contactId: string }) 
       email: data.email || '',
       phone: data.phone || '',
       mobile: data.mobile || '',
-      createdOn: (data.createdOn as unknown as string) || '',
-      modifiedOn: (data.modifiedOn as unknown as string) || '',
       metadata: (data.metadata as Record<string, unknown>) || {},
     }),
   });
@@ -188,7 +186,7 @@ export default function EditContactClient({ contactId }: { contactId: string }) 
   const archiveContact = async () => {
     if (!confirm('Are you sure you want to archive this contact?')) return;
     try {
-      await api.contactsControllerArchive(contactId, {});
+      await api.contactsControllerArchive(contactId);
       toast.success('Contact archived');
       loadContact();
     } catch (e) {
@@ -199,7 +197,7 @@ export default function EditContactClient({ contactId }: { contactId: string }) 
 
   const unarchiveContact = async () => {
     try {
-      await api.contactsControllerUnarchive(contactId, {});
+      await api.contactsControllerUnarchive(contactId);
       toast.success('Contact unarchived');
       loadContact();
     } catch (e) {
@@ -295,6 +293,7 @@ export default function EditContactClient({ contactId }: { contactId: string }) 
             <div id="info-section">
               <GeneralInfoTab 
                 dto={dto} 
+                contact={contact}
                 updateField={updateField as (field: string, value: unknown) => void} 
                 saveField={saveFieldWrapper as (field: string, value: unknown) => void} 
                 loading={loading} 

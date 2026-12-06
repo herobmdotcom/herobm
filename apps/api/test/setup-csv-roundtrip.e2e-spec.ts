@@ -1,13 +1,13 @@
 import { customers, pipelineJobs, users } from '@herobm/db-schema';
 import { CUSTOMER_STATE } from '@herobm/shared';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
 import { parse } from 'csv-parse/sync';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { DRIZZLE, type DrizzleDB } from '../src/drizzle/drizzle.module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 describe('CSV Export & Import Round-Trip (e2e)', () => {
   let app: INestApplication;
@@ -15,15 +15,13 @@ describe('CSV Export & Import Round-Trip (e2e)', () => {
   let db: DrizzleDB;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await (
+      await createE2eModule()
+    ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ transform: true, whitelist: true }),
-    );
-    await app.init();
+    setupE2eApp(app, { globalPrefix: false });
+    await app.listen(0, '127.0.0.1');
 
     db = app.get(DRIZZLE);
     const [adminUser] = await db
@@ -114,7 +112,7 @@ describe('CSV Export & Import Round-Trip (e2e)', () => {
       .field('tableName', 'customers')
       .field('strategy', 'upsert')
       .attach('file', Buffer.from(modifiedCsv, 'utf8'), 'customers_update.csv')
-      .expect(201);
+      .expect(200);
 
     expect(importRes.body.jobId).toBeDefined();
     const jobId = importRes.body.jobId;

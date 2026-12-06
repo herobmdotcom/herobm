@@ -28,7 +28,7 @@ fields:
 related:
   - "sales-orders"
   - "inventory-shipping"
-  - "inventory"
+  - "inventory-management"
   - "putaway"
 ---
 

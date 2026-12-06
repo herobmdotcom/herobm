@@ -23,6 +23,15 @@ const BACKUP_CODE_LENGTH = 8; // 8 alphanumeric chars, formatted as xxxx-xxxx
 @Injectable()
 export class TwoFactorService {
   private readonly logger = new Logger(TwoFactorService.name);
+  // ADV-282: Server-side pending setup store (10-minute TTL) so /2fa/enable
+  // uses the server-generated secret & backup codes instead of blindly trusting client input.
+  private readonly pendingSetups = new Map<
+    string,
+    { secret: string; backupCodes: string[]; expiresAt: number }
+  >();
+  // ADV-282: Track last-verified TOTP 30s time step per user to block replay within the same window.
+  private readonly lastVerifiedTotpStep = new Map<string, number>();
+  private static readonly SETUP_TTL_MS = 10 * 60 * 1000;
 
   constructor(
     @Inject(DRIZZLE) private db: DrizzleDB,
@@ -45,6 +54,12 @@ export class TwoFactorService {
     // Generate backup codes (plaintext returned once, hashes stored on enable)
     const backupCodes = this.generateBackupCodes();
 
+    this.pendingSetups.set(userId, {
+      secret,
+      backupCodes,
+      expiresAt: Date.now() + TwoFactorService.SETUP_TTL_MS,
+    });
+
     return {
       secret,
       otpauthUrl,
@@ -61,11 +76,31 @@ export class TwoFactorService {
     userId: string,
     code: string,
     rawSecret: string,
-    backupCodes: string[],
+    backupCodes: string[] | undefined,
     actor: string,
-  ) {
-    // Verify the code against the raw secret before storing
-    const result = verifySync({ token: code, secret: rawSecret });
+  ): Promise<{ backupCodes: string[] }> {
+    // ADV-282: Prevent silently overwriting an already-active 2FA configuration
+    const [existing] = await this.db
+      .select({ isEnabled: userTwoFactor.isEnabled })
+      .from(userTwoFactor)
+      .where(eq(userTwoFactor.userId, userId))
+      .limit(1);
+
+    if (existing?.isEnabled) {
+      throw new BadRequestException(
+        '2FA is already enabled. Disable existing 2FA before re-enabling.',
+      );
+    }
+
+    const pending = this.pendingSetups.get(userId);
+    const hasValidPending = pending && pending.expiresAt > Date.now();
+    const effectiveSecret = hasValidPending ? pending.secret : rawSecret;
+    const effectiveBackupCodes =
+      backupCodes ??
+      (hasValidPending ? pending.backupCodes : this.generateBackupCodes());
+
+    // Verify the code against the effective secret before storing
+    const result = verifySync({ token: code, secret: effectiveSecret });
     if (!result.valid) {
       throw new BadRequestException(
         'Invalid verification code. Please try again.',
@@ -73,11 +108,11 @@ export class TwoFactorService {
     }
 
     // Encrypt the secret for storage
-    const secretEncrypted = this.encryptionService.encrypt(rawSecret);
+    const secretEncrypted = this.encryptionService.encrypt(effectiveSecret);
 
     // Hash backup codes with bcrypt
     const hashedBackupCodes = await Promise.all(
-      backupCodes.map(async (plainCode) => ({
+      effectiveBackupCodes.map(async (plainCode) => ({
         hash: await bcrypt.hash(plainCode.replace(/-/g, ''), BCRYPT_ROUNDS),
       })),
     );
@@ -85,7 +120,6 @@ export class TwoFactorService {
     const now = new Date();
 
     await this.db.transaction(async (tx) => {
-      // Upsert: delete any existing 2FA config, then insert
       await tx.delete(userTwoFactor).where(eq(userTwoFactor.userId, userId));
 
       await tx.insert(userTwoFactor).values({
@@ -108,7 +142,9 @@ export class TwoFactorService {
       });
     });
 
+    this.pendingSetups.delete(userId);
     this.logger.log(`[AUDIT] User '${actor}' enabled 2FA`);
+    return { backupCodes: effectiveBackupCodes };
   }
 
   /**
@@ -144,47 +180,68 @@ export class TwoFactorService {
             token: code,
             secret: decryptedSecret,
           });
-          if (totpResult.valid) return true;
+          if (totpResult.valid) {
+            // ADV-282: Reject TOTP replay within the same 30-second time step
+            const currentStep = Math.floor(Date.now() / 30000);
+            const lastStep = this.lastVerifiedTotpStep.get(userId);
+            if (lastStep !== undefined && currentStep <= lastStep) {
+              return false;
+            }
+            this.lastVerifiedTotpStep.set(userId, currentStep);
+            return true;
+          }
         } catch {
           // Non-6-digit codes (e.g. backup codes) will throw TokenLengthError — expected
         }
 
-        // Then try backup codes (strip dashes for comparison)
+        // ADV-282: Consume backup codes atomically inside a transaction with row locking
         const normalizedCode = code.replace(/-/g, '');
-        const backupCodes = twoFa.backupCodes as {
-          hash: string;
-          usedAt?: string;
-        }[];
+        return this.db.transaction(async (tx) => {
+          const [lockedTwoFa] = await tx
+            .select()
+            .from(userTwoFactor)
+            .where(eq(userTwoFactor.userId, userId))
+            .for('update')
+            .limit(1);
 
-        for (let i = 0; i < backupCodes.length; i++) {
-          const entry = backupCodes[i];
-          if (entry.usedAt) continue; // Already consumed
-
-          const matches = await bcrypt.compare(normalizedCode, entry.hash);
-          if (matches) {
-            // Mark backup code as consumed
-            const updatedCodes = [...backupCodes];
-            updatedCodes[i] = {
-              ...entry,
-              usedAt: new Date().toISOString(),
-            };
-
-            await this.db
-              .update(userTwoFactor)
-              .set({
-                backupCodes: updatedCodes,
-                updatedAt: new Date(),
-              })
-              .where(eq(userTwoFactor.userId, userId));
-
-            this.logger.log(
-              `[AUDIT] User '${userId}' used backup code #${i + 1}`,
-            );
-            return true;
+          if (!lockedTwoFa || !lockedTwoFa.isEnabled) {
+            return false;
           }
-        }
 
-        return false;
+          const backupCodes = lockedTwoFa.backupCodes as {
+            hash: string;
+            usedAt?: string;
+          }[];
+
+          for (let i = 0; i < backupCodes.length; i++) {
+            const entry = backupCodes[i];
+            if (entry.usedAt) continue; // Already consumed
+
+            const matches = await bcrypt.compare(normalizedCode, entry.hash);
+            if (matches) {
+              const updatedCodes = [...backupCodes];
+              updatedCodes[i] = {
+                ...entry,
+                usedAt: new Date().toISOString(),
+              };
+
+              await tx
+                .update(userTwoFactor)
+                .set({
+                  backupCodes: updatedCodes,
+                  updatedAt: new Date(),
+                })
+                .where(eq(userTwoFactor.userId, userId));
+
+              this.logger.log(
+                `[AUDIT] User '${userId}' used backup code #${i + 1}`,
+              );
+              return true;
+            }
+          }
+
+          return false;
+        });
       },
     };
   }

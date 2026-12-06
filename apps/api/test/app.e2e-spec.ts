@@ -15,12 +15,12 @@ import {
   taxCategories,
 } from '@herobm/db-schema';
 import { SALES_ORDER_STATE } from '@herobm/shared';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { DRIZZLE, DrizzleDB } from '../src/drizzle/drizzle.module';
-import { createE2eModule } from './utils/e2e-module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 describe('API E2E — Data Pipeline Verification', () => {
   let app: INestApplication;
@@ -32,22 +32,16 @@ describe('API E2E — Data Pipeline Verification', () => {
     ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+    setupE2eApp(app);
+    await app.listen(0, '127.0.0.1');
 
     // Obtain auth token
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
 
-    if (loginRes.status !== 201) {
+    if (loginRes.status !== 200) {
       throw new Error(
         `${'loginRes'} login failed: ${loginRes.status} ${JSON.stringify(loginRes.body)}`,
       );
@@ -157,7 +151,7 @@ describe('API E2E — Data Pipeline Verification', () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/login')
         .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-        .expect(201);
+        .expect(200);
 
       expect(res.body).toHaveProperty('access_token');
       expect(res.body).toHaveProperty('username', 'admin');
@@ -197,7 +191,7 @@ describe('API E2E — Data Pipeline Verification', () => {
         .expect(200);
 
       expect(res.body).toHaveProperty('data');
-      expect(res.body).toHaveProperty('page', 1);
+      expect(res.body).not.toHaveProperty('page');
       expect(res.body).toHaveProperty('limit', 50);
       expect(Array.isArray(res.body.data)).toBe(true);
 
@@ -212,15 +206,22 @@ describe('API E2E — Data Pipeline Verification', () => {
       expect(firstAccount.name).toBeTruthy();
     });
 
-    it('GET /api/accounts — pagination works', async () => {
+    it('GET /api/accounts — pagination works and rejects ?page>1', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/customers?page=1&limit=2')
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
       expect(res.body.data.length).toBeLessThanOrEqual(2);
-      expect(res.body.page).toBe(1);
+      expect(res.body).not.toHaveProperty('page');
       expect(res.body.limit).toBe(2);
+
+      const page2Res = await request(app.getHttpServer())
+        .get('/api/customers?page=2&limit=2')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(400);
+
+      expect(page2Res.body.errorCode).toBe('OFFSET_PAGINATION_UNSUPPORTED');
     });
 
     it('GET /api/accounts — search filters results', async () => {

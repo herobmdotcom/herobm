@@ -129,7 +129,14 @@ describe('OrderPricingTab', () => {
         });
 
         expect(screen.getAllByText('AUD 48.00 @ 5 EA')[0]).toBeInTheDocument();
-        expect(screen.getAllByText('pricing.thisCustomer')[0]).toBeInTheDocument();
+        const currentCustomerEls = screen.getAllByText('ACME Corp');
+        expect(currentCustomerEls.length).toBeGreaterThan(0);
+        // Verify customer name uses bold & underline styling instead of badge
+        const pastOrderCustomerEl = currentCustomerEls.find((el) => el.className.includes('underline'));
+        expect(pastOrderCustomerEl).toBeDefined();
+        expect(pastOrderCustomerEl?.className).toMatch(/font-bold/);
+        expect(pastOrderCustomerEl?.className).toMatch(/underline/);
+        expect(pastOrderCustomerEl).toHaveAttribute('title', 'pricing.thisCustomer');
 
         // Verify View All button text and no Material symbol
         const viewAllBtns = screen.getAllByRole('button', { name: /pricing\.viewAllWithCount:1/i });

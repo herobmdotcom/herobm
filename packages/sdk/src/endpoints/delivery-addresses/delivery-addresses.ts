@@ -3,12 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateDeliveryAddressDto,
-  DeleteDeliveryAddressSuccessDto,
   DeliveryAddressResponseDto,
+  ErrorResponseDto,
+  SuccessResponseDto,
   UpdateDeliveryAddressDto
 } from '../../model';
 
@@ -22,25 +23,70 @@ export type deliveryAddressesControllerCreateResponse201 = {
   data: DeliveryAddressResponseDto
   status: 201
 }
+
+export type deliveryAddressesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type deliveryAddressesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type deliveryAddressesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type deliveryAddressesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type deliveryAddressesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type deliveryAddressesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type deliveryAddressesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type deliveryAddressesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type deliveryAddressesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type deliveryAddressesControllerCreateResponseSuccess = (deliveryAddressesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type deliveryAddressesControllerCreateResponse = (deliveryAddressesControllerCreateResponseSuccess)
+export type deliveryAddressesControllerCreateResponseError = (deliveryAddressesControllerCreateResponse400 | deliveryAddressesControllerCreateResponse401 | deliveryAddressesControllerCreateResponse403 | deliveryAddressesControllerCreateResponse404 | deliveryAddressesControllerCreateResponse409 | deliveryAddressesControllerCreateResponse412 | deliveryAddressesControllerCreateResponse422 | deliveryAddressesControllerCreateResponse429 | deliveryAddressesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getDeliveryAddressesControllerCreateUrl = () => {
 
 
   
 
-  return `/delivery-addresses`
+  return `/api/delivery-addresses`
 }
 
-export const deliveryAddressesControllerCreate = async (createDeliveryAddressDto: CreateDeliveryAddressDto, options?: RequestInit): Promise<deliveryAddressesControllerCreateResponse> => {
+export const deliveryAddressesControllerCreate = async (createDeliveryAddressDto: CreateDeliveryAddressDto, options?: RequestInit): Promise<deliveryAddressesControllerCreateResponseSuccess> => {
   
-  return customFetch<deliveryAddressesControllerCreateResponse>(getDeliveryAddressesControllerCreateUrl(),
+  return customFetch<deliveryAddressesControllerCreateResponseSuccess>(getDeliveryAddressesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -59,26 +105,155 @@ export type deliveryAddressesControllerUpdateResponse200 = {
   data: DeliveryAddressResponseDto
   status: 200
 }
+
+export type deliveryAddressesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type deliveryAddressesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type deliveryAddressesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type deliveryAddressesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type deliveryAddressesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type deliveryAddressesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type deliveryAddressesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type deliveryAddressesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type deliveryAddressesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type deliveryAddressesControllerUpdateResponseSuccess = (deliveryAddressesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type deliveryAddressesControllerUpdateResponse = (deliveryAddressesControllerUpdateResponseSuccess)
+export type deliveryAddressesControllerUpdateResponseError = (deliveryAddressesControllerUpdateResponse400 | deliveryAddressesControllerUpdateResponse401 | deliveryAddressesControllerUpdateResponse403 | deliveryAddressesControllerUpdateResponse404 | deliveryAddressesControllerUpdateResponse409 | deliveryAddressesControllerUpdateResponse412 | deliveryAddressesControllerUpdateResponse422 | deliveryAddressesControllerUpdateResponse429 | deliveryAddressesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getDeliveryAddressesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/delivery-addresses/${id}`
+  return `/api/delivery-addresses/${id}`
 }
 
 export const deliveryAddressesControllerUpdate = async (id: string,
-    updateDeliveryAddressDto: UpdateDeliveryAddressDto, options?: RequestInit): Promise<deliveryAddressesControllerUpdateResponse> => {
+    updateDeliveryAddressDto: UpdateDeliveryAddressDto, options?: RequestInit): Promise<deliveryAddressesControllerUpdateResponseSuccess> => {
   
-  return customFetch<deliveryAddressesControllerUpdateResponse>(getDeliveryAddressesControllerUpdateUrl(id),
+  return customFetch<deliveryAddressesControllerUpdateResponseSuccess>(getDeliveryAddressesControllerUpdateUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateDeliveryAddressDto,)
+  }
+);}
+
+
+/**
+ * Legacy PUT alias for updating a delivery address. Prefer PATCH /api/delivery-addresses/:id.
+ * @deprecated
+ * @summary Update an existing delivery address (Deprecated)
+ */
+export type deliveryAddressesControllerUpdateLegacyResponse200 = {
+  data: DeliveryAddressResponseDto
+  status: 200
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type deliveryAddressesControllerUpdateLegacyResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type deliveryAddressesControllerUpdateLegacyResponseSuccess = (deliveryAddressesControllerUpdateLegacyResponse200) & {
+  headers: Headers;
+};
+export type deliveryAddressesControllerUpdateLegacyResponseError = (deliveryAddressesControllerUpdateLegacyResponse400 | deliveryAddressesControllerUpdateLegacyResponse401 | deliveryAddressesControllerUpdateLegacyResponse403 | deliveryAddressesControllerUpdateLegacyResponse404 | deliveryAddressesControllerUpdateLegacyResponse409 | deliveryAddressesControllerUpdateLegacyResponse412 | deliveryAddressesControllerUpdateLegacyResponse422 | deliveryAddressesControllerUpdateLegacyResponse429 | deliveryAddressesControllerUpdateLegacyResponse500) & {
+  headers: Headers;
+};
+
+export const getDeliveryAddressesControllerUpdateLegacyUrl = (id: string,) => {
+
+
+  
+
+  return `/api/delivery-addresses/${id}`
+}
+
+export const deliveryAddressesControllerUpdateLegacy = async (id: string,
+    updateDeliveryAddressDto: UpdateDeliveryAddressDto, options?: RequestInit): Promise<deliveryAddressesControllerUpdateLegacyResponseSuccess> => {
+  
+  return customFetch<deliveryAddressesControllerUpdateLegacyResponseSuccess>(getDeliveryAddressesControllerUpdateLegacyUrl(id),
   {      
     ...options,
     method: 'PUT',
@@ -94,28 +269,73 @@ export const deliveryAddressesControllerUpdate = async (id: string,
  * @summary Delete a delivery address
  */
 export type deliveryAddressesControllerRemoveResponse200 = {
-  data: DeleteDeliveryAddressSuccessDto
+  data: SuccessResponseDto
   status: 200
+}
+
+export type deliveryAddressesControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type deliveryAddressesControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type deliveryAddressesControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type deliveryAddressesControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type deliveryAddressesControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type deliveryAddressesControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type deliveryAddressesControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type deliveryAddressesControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type deliveryAddressesControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type deliveryAddressesControllerRemoveResponseSuccess = (deliveryAddressesControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type deliveryAddressesControllerRemoveResponse = (deliveryAddressesControllerRemoveResponseSuccess)
+export type deliveryAddressesControllerRemoveResponseError = (deliveryAddressesControllerRemoveResponse400 | deliveryAddressesControllerRemoveResponse401 | deliveryAddressesControllerRemoveResponse403 | deliveryAddressesControllerRemoveResponse404 | deliveryAddressesControllerRemoveResponse409 | deliveryAddressesControllerRemoveResponse412 | deliveryAddressesControllerRemoveResponse422 | deliveryAddressesControllerRemoveResponse429 | deliveryAddressesControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getDeliveryAddressesControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/delivery-addresses/${id}`
+  return `/api/delivery-addresses/${id}`
 }
 
-export const deliveryAddressesControllerRemove = async (id: string, options?: RequestInit): Promise<deliveryAddressesControllerRemoveResponse> => {
+export const deliveryAddressesControllerRemove = async (id: string, options?: RequestInit): Promise<deliveryAddressesControllerRemoveResponseSuccess> => {
   
-  return customFetch<deliveryAddressesControllerRemoveResponse>(getDeliveryAddressesControllerRemoveUrl(id),
+  return customFetch<deliveryAddressesControllerRemoveResponseSuccess>(getDeliveryAddressesControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'

@@ -106,7 +106,7 @@ export default function WorkOrdersContent() {
 
   return (
     <DataGrid<WorkOrderRow>
-      endpoint={isReady ? `/api/manufacturing/work-orders?days=${days}` : undefined}
+      endpoint={isReady ? (days === 'all' ? '/api/manufacturing/work-orders' : `/api/manufacturing/work-orders?days=${days}`) : undefined}
       columns={columns}
       customFieldEntityType="workOrders"
       gridKey="work-orders"

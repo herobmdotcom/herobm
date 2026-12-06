@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface ConsumeResourceDto {
@@ -28,6 +28,8 @@ export interface ConsumeResourceDto {
   unitPrice?: number;
   /** Override discount percentage */
   discountPercentage?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   /** Date of resource usage */
   postingDate?: string;
   /** Work notes / description */

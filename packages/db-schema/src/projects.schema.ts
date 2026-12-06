@@ -54,6 +54,11 @@ export const projects = herobmCore.table(
     notes: text('notes'),
     metadata: jsonb('metadata').$type<Record<string, unknown>>(),
     discountPercentage: numeric('discount_percentage', { precision: 5, scale: 2 }),
+    discountLimitOverrideAt: timestamp('discount_limit_override_at', {
+      withTimezone: true,
+    }),
+    discountLimitOverrideBy: text('discount_limit_override_by'),
+    discountLimitOverrideReason: text('discount_limit_override_reason'),
     tradingTermsId: uuid('trading_terms_id').references(
       () => tradingTerms.tradingTermsId,
     ),

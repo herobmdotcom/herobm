@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary
 
-As part of the UI consistency and style hygiene initiative (**ADV-124**), inline `style={{...}}` blocks across `apps/ops-portal` have been audited, systematically refactored, and ratcheted down from **977** occurrences to **2** remaining occurrences.
+As part of the UI consistency and style hygiene initiative (**ADV-124**), inline `style={{...}}` blocks across `apps/ops-portal` have been audited, systematically refactored, and ratcheted down from **977** occurrences to **4** explicitly annotated dynamic exceptions.
 
 The structural test in [`infra/tests/test_adv_124_no_unannotated_inline_styles.ts`](../infra/tests/test_adv_124_no_unannotated_inline_styles.ts) enforces **zero unannotated inline styles**. Any inline style must have an explicit dynamic justification comment directly above it (`{/* inline-style-allowed: <reason> */}`).
 
@@ -10,10 +10,10 @@ The structural test in [`infra/tests/test_adv_124_no_unannotated_inline_styles.t
 
 ## 2. Legitimate Dynamic Exceptions
 
-The remaining 2 inline styles are strictly runtime-computed dynamic indentation values for recursive tree structures that cannot be statically modeled via Tailwind utility classes without generating an arbitrary finite set of hardcoded level classes:
+The remaining 4 inline styles are strictly runtime-computed dynamic layout/dimension values that cannot be statically modeled via Tailwind utility classes without generating an arbitrary finite set of hardcoded classes:
 
 ### Exception 1: Chart of Accounts Depth Indentation
-- **File:** [`apps/ops-portal/app/admin/settings/financial/components/CoASettingsSection.tsx`](../apps/ops-portal/app/admin/settings/financial/components/CoASettingsSection.tsx#L113)
+- **File:** [`apps/ops-portal/app/admin/settings/financial/components/CoASettingsSection.tsx`](../apps/ops-portal/app/admin/settings/financial/components/CoASettingsSection.tsx#L167)
 - **Code:**
   ```tsx
   <td style={{ paddingLeft: `${(data.depth || 0) * 20 + 8}px` }}>
@@ -21,7 +21,7 @@ The remaining 2 inline styles are strictly runtime-computed dynamic indentation 
 - **Rationale:** Computes the visual indentation of arbitrary recursive Chart of Accounts categories and accounts. Depth can theoretically be nested to N levels based on the user's customized chart structure.
 
 ### Exception 2: General Ledger Account Codes Modal Tree Depth
-- **File:** [`apps/ops-portal/app/general-ledger/CodesModal.tsx`](../apps/ops-portal/app/general-ledger/CodesModal.tsx#L165)
+- **File:** [`apps/ops-portal/app/general-ledger/CodesModal.tsx`](../apps/ops-portal/app/general-ledger/CodesModal.tsx#L191)
 - **Code:**
   ```tsx
   <td
@@ -30,6 +30,16 @@ The remaining 2 inline styles are strictly runtime-computed dynamic indentation 
   >
   ```
 - **Rationale:** Computes the visual indentation of nested GL account nodes in the account picker modal dynamically based on recursive tree traversal depth.
+
+### Exception 3: Mermaid Diagram Dynamic Zoom & SVG Dimensions
+- **File:** [`apps/ops-portal/components/help/MermaidDiagram.tsx`](../apps/ops-portal/components/help/MermaidDiagram.tsx#L397)
+- **Annotation:** `/* inline-style-allowed: Dynamic zoom scaling and SVG dimensions */`
+- **Rationale:** Applies runtime zoom scale factors and computed SVG dimensions in the interactive Help documentation diagram viewer.
+
+### Exception 4: DataTable Dynamic Column Widths
+- **File:** [`apps/ops-portal/components/shared/DataTable.tsx`](../apps/ops-portal/components/shared/DataTable.tsx#L59)
+- **Annotation:** `/* inline-style-allowed: Dynamic column width specified by table column configuration */`
+- **Rationale:** Applies caller-configured column width specs dynamically across reusable data tables.
 
 ---
 

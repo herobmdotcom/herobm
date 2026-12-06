@@ -104,7 +104,7 @@ flowchart TD
         B --> D[Compute SHA-256 Hash Chain: prev_hash + payload -> entry_hash]
         D --> E[(gl_journal_entries & gl_journal_lines)]
         E --> F[Trigger: prevent_financial_deletion]
-        E --> G[Trigger: prevent_financial_modification]
+        E --> G[Triggers: prevent_gl_journal_modification / prevent_gl_journal_line_modification]
         E --> H[Trigger: enforce_gl_journal_fiscal_period_lock]
     end
 
@@ -127,7 +127,7 @@ Every posted general ledger journal entry is cryptographically bound to the enti
    0000000000000000000000000000000000000000000000000000000000000000
    ```
 2. **Deterministic Payload Hashing**: When entry `N` is posted, its cryptographic hash (`entry_hash`) is computed deterministically from:
-   - `prev_entry_hash`: The SHA-256 hash of entry `N-1`.
+   - `prev_hash`: The SHA-256 hash of entry `N-1`.
    - `journal_entry_id` and `entry_number`.
    - `entry_date` and `source_type`.
    - Sorted list of line items (`account_code`, `debit`, `credit`, `currency`).
@@ -136,7 +136,7 @@ Every posted general ledger journal entry is cryptographically bound to the enti
 #### B. Database-Level Trigger Protection (Immutability by Default)
 HeroBM enforces immutability directly inside PostgreSQL via native triggers that execute before any SQL statement commits:
 - **`herobm_core.prevent_financial_deletion`**: Strictly blocks `DELETE` operations across all financial tables (`gl_journal_entries`, `gl_journal_lines`, `sales_invoices`, `sales_invoice_lines`, `purchase_invoices`, `purchase_invoice_lines`, `sales_credit_notes`, `purchase_debit_notes`, `payment_entries`, `payment_allocations`, and `inventory_ledger`). Draft unposted records can be discarded, but once posted, records are permanent.
-- **`herobm_core.prevent_financial_modification`**: Prevents in-place updates to posted monetary amounts, account codes, debit/credit values, and transaction dates.
+- **Per-Table Modification Triggers (`prevent_gl_journal_modification`, `prevent_gl_journal_line_modification`, `prevent_sales_invoice_modification`, `prevent_sales_invoice_line_modification`, `prevent_sales_credit_note_modification`, `prevent_sales_credit_note_line_modification`, `prevent_purchase_invoice_modification`, `prevent_append_only_modification`)**: Prevent in-place updates to posted monetary amounts, account codes, debit/credit values, and transaction dates across all financial subledgers.
 - **The "Reversal Only" Accounting Law**: To correct any historical transaction, operators must post an explicit offsetting reversal journal entry or issue a formal credit/debit note. This guarantees a permanent, transparent paper trail for auditors.
 
 #### C. Continuous Automated Ledger Integrity Audits (BullMQ)
@@ -267,9 +267,12 @@ If any rounding or out-of-balance condition occurs, the UI displays a warning ba
 1. Go to **Finance** → **General Ledger** → **Journal Entries** (`/general-ledger/journal-entries`).
 2. Click **New Journal Entry** (`/general-ledger/journal-entries/new`).
 3. Enter the **Transaction Date** and a clear **Description / Reference**.
-4. Add line items: select leaf GL accounts and enter Debit and Credit amounts.
+4. Add line items: select leaf GL accounts, enter Debit and Credit amounts, and optionally tag analytical dimensions (**Cost Center**, **Activity**, **Party**, **Project**, and **Project Task**).
 5. Verify that total debits equal total credits (`Zero-Sum Variance = 0.00`).
 6. Click **Post Journal Entry**.
+
+> [!TIP]
+> For income, cost of sales, and operating expense performance over a fiscal period or custom date range, see the [Profit & Loss Statement](./profit_and_loss.md) (`/general-ledger/profit-and-loss`).
 
 ### 2. Viewing the Trial Balance
 1. Go to **Finance** → **General Ledger** → **Trial Balance** (`/general-ledger/trial-balance`).

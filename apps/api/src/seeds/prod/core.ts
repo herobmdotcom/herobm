@@ -821,6 +821,13 @@ async function seedCasbinPolicies(db: SeedDB, dryRun: boolean) {
       ptype: 'p',
       v0: 'admin',
       v1: SystemResource.PAYMENTS,
+      v2: 'handle',
+      v3: 'allow',
+    },
+    {
+      ptype: 'p',
+      v0: 'admin',
+      v1: SystemResource.PAYMENTS,
       v2: 'archive',
       v3: 'allow',
     },
@@ -1030,6 +1037,13 @@ async function seedCasbinPolicies(db: SeedDB, dryRun: boolean) {
     {
       ptype: 'p',
       v0: 'finance',
+      v1: SystemResource.PAYMENTS,
+      v2: 'handle',
+      v3: 'allow',
+    },
+    {
+      ptype: 'p',
+      v0: 'finance',
       v1: SystemResource.SALES_ORDERS,
       v2: 'invoice',
       v3: 'allow',
@@ -1096,6 +1110,13 @@ async function seedCasbinPolicies(db: SeedDB, dryRun: boolean) {
       v0: 'sales',
       v1: SystemResource.SALES_RETURNS,
       v2: 'invoice',
+      v3: 'allow',
+    },
+    {
+      ptype: 'p',
+      v0: 'sales',
+      v1: SystemResource.PAYMENTS,
+      v2: 'handle',
       v3: 'allow',
     },
 
@@ -2414,6 +2435,7 @@ export async function seedCoaSettings(
     { json: 'grni_account_code', col: 'defaultGrniAccountId' },
     { json: 'shrinkage_account_code', col: 'defaultShrinkageAccountId' },
     { json: 'ppv_account_code', col: 'defaultPpvAccountId' },
+    { json: 'bank_account_code', col: 'defaultBankAccountId' },
     { json: 'otc_cash_account_code', col: 'defaultOtcCashAccountId' },
     { json: 'otc_card_account_code', col: 'defaultOtcCardAccountId' },
   ];

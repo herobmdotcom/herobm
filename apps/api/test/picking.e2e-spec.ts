@@ -36,7 +36,7 @@ describe('API E2E — Picking & Shipments (Sub-Ledger)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     db = app.get(DRIZZLE);
 
@@ -44,7 +44,7 @@ describe('API E2E — Picking & Shipments (Sub-Ledger)', () => {
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Login as viewer
@@ -54,7 +54,7 @@ describe('API E2E — Picking & Shipments (Sub-Ledger)', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Fetch location and real pickable bin
@@ -224,7 +224,7 @@ describe('API E2E — Picking & Shipments (Sub-Ledger)', () => {
     lineId: string,
     binId: string,
     quantity: string,
-    expectStatus = 201,
+    expectStatus = 200,
   ) {
     return request(app.getHttpServer())
       .post(`/api/sales-orders/${orderId}/picking/lines/${lineId}`)
@@ -633,9 +633,9 @@ describe('API E2E — Picking & Shipments (Sub-Ledger)', () => {
         .post(`/api/sales-orders/${orderId}/shipments/${shipmentId}/cancel`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect((r) => {
-          if (r.status !== 201) console.error(r.body);
+          if (r.status !== 200) console.error(r.body);
         })
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe('cancelled');
 

@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { CreateOrderLineDtoLineType } from './createOrderLineDtoLineType';
 
@@ -14,6 +14,8 @@ export interface CreateOrderLineDto {
    * @minimum 1
    */
   insertAtLineNumber?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   productId?: string;
   productDescription?: string;
   quantity: string;

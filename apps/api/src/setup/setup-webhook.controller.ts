@@ -7,7 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiExcludeController } from '@nestjs/swagger';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
 import { SkipCasbin } from '../auth/casbin.guard';
 import { Public as InternalPublic } from '../auth/public.decorator';
 import { SetupService } from './setup.service';
@@ -18,7 +18,7 @@ import { PipelineSecretGuard } from './pipeline-secret.guard';
 @ApiExcludeController()
 @InternalPublic()
 @SkipCasbin()
-@UseGuards(ThrottlerGuard, PipelineSecretGuard)
+@UseGuards(PipelineSecretGuard)
 @Controller('internal/setup/webhook')
 export class SetupWebhookController {
   constructor(private readonly setupService: SetupService) {}

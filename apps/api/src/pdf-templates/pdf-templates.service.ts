@@ -1,7 +1,11 @@
 import {
+  customerGroupPdfHooks,
+  customerGroups,
   pdfTemplateContexts,
   pdfTemplateHooks,
   pdfTemplates,
+  supplierGroupPdfHooks,
+  supplierGroups,
   tenantSettings,
 } from '@herobm/db-schema';
 import {
@@ -31,6 +35,7 @@ import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
 import { StorageService } from '../common/storage/storage.service';
+import { HookPartyResolverService } from './hook-party-resolver.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -44,6 +49,7 @@ export class PdfTemplatesService {
     @Inject(CASBIN_ENFORCER) private enforcer: Enforcer,
     @Optional() private readonly env?: EnvService,
     @Optional() private readonly storageService?: StorageService,
+    @Optional() private readonly hookPartyResolver?: HookPartyResolverService,
   ) {}
 
   async runHook(
@@ -61,14 +67,6 @@ export class PdfTemplatesService {
 
     if (!assignment) {
       throw new NotFoundException(`Hook ${hookSlug} not configured.`);
-    }
-
-    const report = await this.db.query.pdfTemplates.findFirst({
-      where: eq(pdfTemplates.id, assignment.reportId),
-    });
-
-    if (!report) {
-      throw new NotFoundException(`Report missing for hook ${hookSlug}`);
     }
 
     const resolver = this.registry.getProvider(contextSlug);
@@ -91,6 +89,24 @@ export class PdfTemplatesService {
           );
         }
       }
+    }
+
+    // Resolve optional Customer Group / Supplier Group override after authorization
+    const overrideReportId = this.hookPartyResolver
+      ? await this.hookPartyResolver.resolveGroupOverrideReportId(
+          hookSlug,
+          contextSlug,
+          recordId,
+        )
+      : null;
+    const effectiveReportId = overrideReportId ?? assignment.reportId;
+
+    const report = await this.db.query.pdfTemplates.findFirst({
+      where: eq(pdfTemplates.id, effectiveReportId),
+    });
+
+    if (!report) {
+      throw new NotFoundException(`Report missing for hook ${hookSlug}`);
     }
 
     // AuthZ and Data Fetching via the contextual resolver
@@ -240,7 +256,7 @@ export class PdfTemplatesService {
   }
 
   async deleteReport(id: string) {
-    // Check if report is assigned to any hook
+    // Check if report is assigned to any system hook
     const assignment = await this.db.query.pdfTemplateHooks.findFirst({
       where: eq(pdfTemplateHooks.reportId, id),
     });
@@ -248,6 +264,56 @@ export class PdfTemplatesService {
     if (assignment) {
       throw new BadRequestException(
         `Cannot delete template: It is currently assigned to the system hook "${assignment.hookSlug}". Please reassign the hook first.`,
+      );
+    }
+
+    // Check if report is assigned to any customer group override
+    const customerGroupRefs = await this.db
+      .select({
+        groupCode: customerGroups.groupCode,
+        hookSlug: customerGroupPdfHooks.hookSlug,
+      })
+      .from(customerGroupPdfHooks)
+      .innerJoin(
+        customerGroups,
+        eq(
+          customerGroupPdfHooks.customerGroupId,
+          customerGroups.customerGroupId,
+        ),
+      )
+      .where(eq(customerGroupPdfHooks.reportId, id));
+
+    if (customerGroupRefs.length > 0) {
+      const refList = customerGroupRefs
+        .map((r) => `${r.groupCode} (${r.hookSlug})`)
+        .join(', ');
+      throw new BadRequestException(
+        `Cannot delete template: It is currently assigned as an override for customer group(s): ${refList}. Please unassign the group override first.`,
+      );
+    }
+
+    // Check if report is assigned to any supplier group override
+    const supplierGroupRefs = await this.db
+      .select({
+        groupCode: supplierGroups.groupCode,
+        hookSlug: supplierGroupPdfHooks.hookSlug,
+      })
+      .from(supplierGroupPdfHooks)
+      .innerJoin(
+        supplierGroups,
+        eq(
+          supplierGroupPdfHooks.supplierGroupId,
+          supplierGroups.supplierGroupId,
+        ),
+      )
+      .where(eq(supplierGroupPdfHooks.reportId, id));
+
+    if (supplierGroupRefs.length > 0) {
+      const refList = supplierGroupRefs
+        .map((r) => `${r.groupCode} (${r.hookSlug})`)
+        .join(', ');
+      throw new BadRequestException(
+        `Cannot delete template: It is currently assigned as an override for supplier group(s): ${refList}. Please unassign the group override first.`,
       );
     }
 
@@ -387,9 +453,12 @@ export class PdfTemplatesService {
     }
 
     const jobId = randomUUID();
-    const typstFile = path.join(workDir, `${jobId}.typ`);
-    const dataFile = path.join(workDir, `${jobId}.json`);
-    const pdfFile = path.join(workDir, `${jobId}.pdf`);
+    // ADV-283: Isolate every Typst compilation in a dedicated per-job temp directory
+    // so concurrent renders cannot read each other's JSON payloads or shared files.
+    const jobDir = fs.mkdtempSync(path.join(workDir, `job-${jobId}-`));
+    const typstFile = path.join(jobDir, `${jobId}.typ`);
+    const dataFile = path.join(jobDir, `${jobId}.json`);
+    const pdfFile = path.join(jobDir, `${jobId}.pdf`);
 
     // Fetch and inject organization
     const orgQuery = await this.db.select().from(tenantSettings).limit(1);
@@ -407,7 +476,7 @@ export class PdfTemplatesService {
       if (exists && fullPath) {
         const ext = path.extname(fullPath) || '.png';
         logoFileName = `${jobId}_logo${ext}`;
-        logoFileInWorkDir = path.join(workDir, logoFileName);
+        logoFileInWorkDir = path.join(jobDir, logoFileName);
         fs.copyFileSync(fullPath, logoFileInWorkDir);
       }
     }
@@ -418,13 +487,13 @@ export class PdfTemplatesService {
     };
     const finalData = { ...data, _org: finalOrg };
 
-    // Stage generic report assets into workDir/reports if available
+    // Stage generic report assets into jobDir/reports if available
     if (this.storageService) {
       const reportsStorageDir = path.join(
         this.storageService.getStorageRoot(),
         'reports',
       );
-      const reportsWorkDir = path.join(workDir, 'reports');
+      const reportsWorkDir = path.join(jobDir, 'reports');
       if (fs.existsSync(reportsStorageDir)) {
         if (!fs.existsSync(reportsWorkDir)) {
           fs.mkdirSync(reportsWorkDir, { recursive: true });
@@ -434,12 +503,7 @@ export class PdfTemplatesService {
           const src = path.join(reportsStorageDir, asset);
           const dest = path.join(reportsWorkDir, asset);
           if (fs.statSync(src).isFile()) {
-            if (
-              !fs.existsSync(dest) ||
-              fs.statSync(src).mtimeMs > fs.statSync(dest).mtimeMs
-            ) {
-              fs.copyFileSync(src, dest);
-            }
+            fs.copyFileSync(src, dest);
           }
         }
       }
@@ -453,30 +517,41 @@ export class PdfTemplatesService {
       ),
     });
 
-    const fragmentFiles: string[] = [];
+    const safeSlugPattern = /^[a-z0-9][a-z0-9-]{0,99}$/;
 
     try {
       fs.writeFileSync(dataFile, JSON.stringify(finalData));
       fs.writeFileSync(typstFile, template);
 
-      // Write fragments to workDir
+      // Write fragments strictly inside jobDir after validating slug format
       for (const f of fragments) {
-        if (f.id !== reportId) {
-          const fPath = path.join(workDir, `${f.slug}.typ`);
-          fs.writeFileSync(fPath, f.template);
-          fragmentFiles.push(fPath);
+        if (f.id !== reportId && safeSlugPattern.test(f.slug)) {
+          const fPath = path.resolve(jobDir, `${f.slug}.typ`);
+          const rel = path.relative(jobDir, fPath);
+          if (!rel.startsWith('..') && !path.isAbsolute(rel)) {
+            fs.writeFileSync(fPath, f.template);
+          }
         }
       }
 
       const typstBinary =
         this.env?.typstBinaryPath || process.env.TYPST_BINARY_PATH || 'typst';
-      await execFileAsync(typstBinary, [
-        'compile',
-        typstFile,
-        pdfFile,
-        '--input',
-        `data=${jobId}.json`,
-      ]);
+      await execFileAsync(
+        typstBinary,
+        [
+          'compile',
+          '--root',
+          jobDir,
+          typstFile,
+          pdfFile,
+          '--input',
+          `data=${jobId}.json`,
+        ],
+        {
+          timeout: 30_000,
+          maxBuffer: 10 * 1024 * 1024,
+        },
+      );
 
       return fs.readFileSync(pdfFile);
     } catch (error) {
@@ -498,15 +573,9 @@ export class PdfTemplatesService {
         'Unknown error during Typst compilation',
       );
     } finally {
-      // Clean up resources immediately to prevent disk exhaustion
-      if (fs.existsSync(typstFile)) fs.unlinkSync(typstFile);
-      if (fs.existsSync(dataFile)) fs.unlinkSync(dataFile);
-      if (fs.existsSync(pdfFile)) fs.unlinkSync(pdfFile);
-      if (logoFileInWorkDir && fs.existsSync(logoFileInWorkDir)) {
-        fs.unlinkSync(logoFileInWorkDir);
-      }
-      for (const fPath of fragmentFiles) {
-        if (fs.existsSync(fPath)) fs.unlinkSync(fPath);
+      // Clean up entire per-job temp directory immediately
+      if (fs.existsSync(jobDir)) {
+        fs.rmSync(jobDir, { recursive: true, force: true });
       }
     }
   }

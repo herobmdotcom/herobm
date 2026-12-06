@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateOrganizationContactDto,
@@ -11,12 +11,16 @@ import type {
   CreateOrganizationLinkDto,
   CreateOrganizationNoteDto,
   CrmSettingsResponseDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   OrganizationLinkResponseDto,
   OrganizationNoteResponseDto,
   OrganizationResponseDto,
   OrganizationsControllerFindAll200,
   OrganizationsControllerFindAllParams,
+  OrganizationsControllerFindOneParams,
+  OrganizationsControllerGetLinksParams,
+  OrganizationsControllerGetNotesParams,
+  OrganizationsControllerGetSettingsParams,
   SuccessResponseDto,
   UpdateCrmSettingsDto,
   UpdateOrganizationContactDto,
@@ -33,25 +37,77 @@ export type organizationsControllerGetSettingsResponse200 = {
   data: CrmSettingsResponseDto
   status: 200
 }
+
+export type organizationsControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerGetSettingsResponseSuccess = (organizationsControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type organizationsControllerGetSettingsResponseError = (organizationsControllerGetSettingsResponse400 | organizationsControllerGetSettingsResponse401 | organizationsControllerGetSettingsResponse403 | organizationsControllerGetSettingsResponse404 | organizationsControllerGetSettingsResponse409 | organizationsControllerGetSettingsResponse412 | organizationsControllerGetSettingsResponse422 | organizationsControllerGetSettingsResponse429 | organizationsControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type organizationsControllerGetSettingsResponse = (organizationsControllerGetSettingsResponseSuccess)
+export const getOrganizationsControllerGetSettingsUrl = (params?: OrganizationsControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOrganizationsControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/organizations/settings`
+  return stringifiedParams.length > 0 ? `/api/organizations/settings?${stringifiedParams}` : `/api/organizations/settings`
 }
 
-export const organizationsControllerGetSettings = async ( options?: RequestInit): Promise<organizationsControllerGetSettingsResponse> => {
+export const organizationsControllerGetSettings = async (params?: OrganizationsControllerGetSettingsParams, options?: RequestInit): Promise<organizationsControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<organizationsControllerGetSettingsResponse>(getOrganizationsControllerGetSettingsUrl(),
+  return customFetch<organizationsControllerGetSettingsResponseSuccess>(getOrganizationsControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -69,25 +125,70 @@ export type organizationsControllerUpdateSettingsResponse200 = {
   data: CrmSettingsResponseDto
   status: 200
 }
+
+export type organizationsControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerUpdateSettingsResponseSuccess = (organizationsControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerUpdateSettingsResponse = (organizationsControllerUpdateSettingsResponseSuccess)
+export type organizationsControllerUpdateSettingsResponseError = (organizationsControllerUpdateSettingsResponse400 | organizationsControllerUpdateSettingsResponse401 | organizationsControllerUpdateSettingsResponse403 | organizationsControllerUpdateSettingsResponse404 | organizationsControllerUpdateSettingsResponse409 | organizationsControllerUpdateSettingsResponse412 | organizationsControllerUpdateSettingsResponse422 | organizationsControllerUpdateSettingsResponse429 | organizationsControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/organizations/settings`
+  return `/api/organizations/settings`
 }
 
-export const organizationsControllerUpdateSettings = async (updateCrmSettingsDto: UpdateCrmSettingsDto, options?: RequestInit): Promise<organizationsControllerUpdateSettingsResponse> => {
+export const organizationsControllerUpdateSettings = async (updateCrmSettingsDto: UpdateCrmSettingsDto, options?: RequestInit): Promise<organizationsControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<organizationsControllerUpdateSettingsResponse>(getOrganizationsControllerUpdateSettingsUrl(),
+  return customFetch<organizationsControllerUpdateSettingsResponseSuccess>(getOrganizationsControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -106,25 +207,70 @@ export type organizationsControllerCreateResponse201 = {
   data: OrganizationResponseDto
   status: 201
 }
+
+export type organizationsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerCreateResponseSuccess = (organizationsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerCreateResponse = (organizationsControllerCreateResponseSuccess)
+export type organizationsControllerCreateResponseError = (organizationsControllerCreateResponse400 | organizationsControllerCreateResponse401 | organizationsControllerCreateResponse403 | organizationsControllerCreateResponse404 | organizationsControllerCreateResponse409 | organizationsControllerCreateResponse412 | organizationsControllerCreateResponse422 | organizationsControllerCreateResponse429 | organizationsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerCreateUrl = () => {
 
 
   
 
-  return `/organizations`
+  return `/api/organizations`
 }
 
-export const organizationsControllerCreate = async (createOrganizationDto: CreateOrganizationDto, options?: RequestInit): Promise<organizationsControllerCreateResponse> => {
+export const organizationsControllerCreate = async (createOrganizationDto: CreateOrganizationDto, options?: RequestInit): Promise<organizationsControllerCreateResponseSuccess> => {
   
-  return customFetch<organizationsControllerCreateResponse>(getOrganizationsControllerCreateUrl(),
+  return customFetch<organizationsControllerCreateResponseSuccess>(getOrganizationsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -143,13 +289,58 @@ export type organizationsControllerFindAllResponse200 = {
   data: OrganizationsControllerFindAll200
   status: 200
 }
+
+export type organizationsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerFindAllResponseSuccess = (organizationsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerFindAllResponse = (organizationsControllerFindAllResponseSuccess)
+export type organizationsControllerFindAllResponseError = (organizationsControllerFindAllResponse400 | organizationsControllerFindAllResponse401 | organizationsControllerFindAllResponse403 | organizationsControllerFindAllResponse404 | organizationsControllerFindAllResponse409 | organizationsControllerFindAllResponse412 | organizationsControllerFindAllResponse422 | organizationsControllerFindAllResponse429 | organizationsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerFindAllUrl = (params?: OrganizationsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -163,12 +354,12 @@ export const getOrganizationsControllerFindAllUrl = (params?: OrganizationsContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/organizations?${stringifiedParams}` : `/organizations`
+  return stringifiedParams.length > 0 ? `/api/organizations?${stringifiedParams}` : `/api/organizations`
 }
 
-export const organizationsControllerFindAll = async (params?: OrganizationsControllerFindAllParams, options?: RequestInit): Promise<organizationsControllerFindAllResponse> => {
+export const organizationsControllerFindAll = async (params?: OrganizationsControllerFindAllParams, options?: RequestInit): Promise<organizationsControllerFindAllResponseSuccess> => {
   
-  return customFetch<organizationsControllerFindAllResponse>(getOrganizationsControllerFindAllUrl(params),
+  return customFetch<organizationsControllerFindAllResponseSuccess>(getOrganizationsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -186,25 +377,79 @@ export type organizationsControllerFindOneResponse200 = {
   data: OrganizationResponseDto
   status: 200
 }
+
+export type organizationsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerFindOneResponseSuccess = (organizationsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type organizationsControllerFindOneResponseError = (organizationsControllerFindOneResponse400 | organizationsControllerFindOneResponse401 | organizationsControllerFindOneResponse403 | organizationsControllerFindOneResponse404 | organizationsControllerFindOneResponse409 | organizationsControllerFindOneResponse412 | organizationsControllerFindOneResponse422 | organizationsControllerFindOneResponse429 | organizationsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type organizationsControllerFindOneResponse = (organizationsControllerFindOneResponseSuccess)
+export const getOrganizationsControllerFindOneUrl = (id: string,
+    params?: OrganizationsControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOrganizationsControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/organizations/${id}`
+  return stringifiedParams.length > 0 ? `/api/organizations/${id}?${stringifiedParams}` : `/api/organizations/${id}`
 }
 
-export const organizationsControllerFindOne = async (id: string, options?: RequestInit): Promise<organizationsControllerFindOneResponse> => {
+export const organizationsControllerFindOne = async (id: string,
+    params?: OrganizationsControllerFindOneParams, options?: RequestInit): Promise<organizationsControllerFindOneResponseSuccess> => {
   
-  return customFetch<organizationsControllerFindOneResponse>(getOrganizationsControllerFindOneUrl(id),
+  return customFetch<organizationsControllerFindOneResponseSuccess>(getOrganizationsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -222,26 +467,71 @@ export type organizationsControllerUpdateResponse200 = {
   data: OrganizationResponseDto
   status: 200
 }
+
+export type organizationsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerUpdateResponseSuccess = (organizationsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerUpdateResponse = (organizationsControllerUpdateResponseSuccess)
+export type organizationsControllerUpdateResponseError = (organizationsControllerUpdateResponse400 | organizationsControllerUpdateResponse401 | organizationsControllerUpdateResponse403 | organizationsControllerUpdateResponse404 | organizationsControllerUpdateResponse409 | organizationsControllerUpdateResponse412 | organizationsControllerUpdateResponse422 | organizationsControllerUpdateResponse429 | organizationsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}`
+  return `/api/organizations/${id}`
 }
 
 export const organizationsControllerUpdate = async (id: string,
-    updateOrganizationDto: UpdateOrganizationDto, options?: RequestInit): Promise<organizationsControllerUpdateResponse> => {
+    updateOrganizationDto: UpdateOrganizationDto, options?: RequestInit): Promise<organizationsControllerUpdateResponseSuccess> => {
   
-  return customFetch<organizationsControllerUpdateResponse>(getOrganizationsControllerUpdateUrl(id),
+  return customFetch<organizationsControllerUpdateResponseSuccess>(getOrganizationsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -260,25 +550,70 @@ export type organizationsControllerRemoveResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type organizationsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerRemoveResponseSuccess = (organizationsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerRemoveResponse = (organizationsControllerRemoveResponseSuccess)
+export type organizationsControllerRemoveResponseError = (organizationsControllerRemoveResponse400 | organizationsControllerRemoveResponse401 | organizationsControllerRemoveResponse403 | organizationsControllerRemoveResponse404 | organizationsControllerRemoveResponse409 | organizationsControllerRemoveResponse412 | organizationsControllerRemoveResponse422 | organizationsControllerRemoveResponse429 | organizationsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}`
+  return `/api/organizations/${id}`
 }
 
-export const organizationsControllerRemove = async (id: string, options?: RequestInit): Promise<organizationsControllerRemoveResponse> => {
+export const organizationsControllerRemove = async (id: string, options?: RequestInit): Promise<organizationsControllerRemoveResponseSuccess> => {
   
-  return customFetch<organizationsControllerRemoveResponse>(getOrganizationsControllerRemoveUrl(id),
+  return customFetch<organizationsControllerRemoveResponseSuccess>(getOrganizationsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -296,13 +631,58 @@ export type organizationsControllerUpdateContactResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type organizationsControllerUpdateContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerUpdateContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerUpdateContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerUpdateContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerUpdateContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerUpdateContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerUpdateContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerUpdateContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerUpdateContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerUpdateContactResponseSuccess = (organizationsControllerUpdateContactResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerUpdateContactResponse = (organizationsControllerUpdateContactResponseSuccess)
+export type organizationsControllerUpdateContactResponseError = (organizationsControllerUpdateContactResponse400 | organizationsControllerUpdateContactResponse401 | organizationsControllerUpdateContactResponse403 | organizationsControllerUpdateContactResponse404 | organizationsControllerUpdateContactResponse409 | organizationsControllerUpdateContactResponse412 | organizationsControllerUpdateContactResponse422 | organizationsControllerUpdateContactResponse429 | organizationsControllerUpdateContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerUpdateContactUrl = (id: string,
     contactId: string,) => {
@@ -310,14 +690,14 @@ export const getOrganizationsControllerUpdateContactUrl = (id: string,
 
   
 
-  return `/organizations/${id}/contacts/${contactId}`
+  return `/api/organizations/${id}/contacts/${contactId}`
 }
 
 export const organizationsControllerUpdateContact = async (id: string,
     contactId: string,
-    updateOrganizationContactDto: UpdateOrganizationContactDto, options?: RequestInit): Promise<organizationsControllerUpdateContactResponse> => {
+    updateOrganizationContactDto: UpdateOrganizationContactDto, options?: RequestInit): Promise<organizationsControllerUpdateContactResponseSuccess> => {
   
-  return customFetch<organizationsControllerUpdateContactResponse>(getOrganizationsControllerUpdateContactUrl(id,contactId),
+  return customFetch<organizationsControllerUpdateContactResponseSuccess>(getOrganizationsControllerUpdateContactUrl(id,contactId),
   {      
     ...options,
     method: 'PATCH',
@@ -336,13 +716,58 @@ export type organizationsControllerRemoveContactResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type organizationsControllerRemoveContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerRemoveContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerRemoveContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerRemoveContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerRemoveContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerRemoveContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerRemoveContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerRemoveContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerRemoveContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerRemoveContactResponseSuccess = (organizationsControllerRemoveContactResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerRemoveContactResponse = (organizationsControllerRemoveContactResponseSuccess)
+export type organizationsControllerRemoveContactResponseError = (organizationsControllerRemoveContactResponse400 | organizationsControllerRemoveContactResponse401 | organizationsControllerRemoveContactResponse403 | organizationsControllerRemoveContactResponse404 | organizationsControllerRemoveContactResponse409 | organizationsControllerRemoveContactResponse412 | organizationsControllerRemoveContactResponse422 | organizationsControllerRemoveContactResponse429 | organizationsControllerRemoveContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerRemoveContactUrl = (id: string,
     contactId: string,) => {
@@ -350,13 +775,13 @@ export const getOrganizationsControllerRemoveContactUrl = (id: string,
 
   
 
-  return `/organizations/${id}/contacts/${contactId}`
+  return `/api/organizations/${id}/contacts/${contactId}`
 }
 
 export const organizationsControllerRemoveContact = async (id: string,
-    contactId: string, options?: RequestInit): Promise<organizationsControllerRemoveContactResponse> => {
+    contactId: string, options?: RequestInit): Promise<organizationsControllerRemoveContactResponseSuccess> => {
   
-  return customFetch<organizationsControllerRemoveContactResponse>(getOrganizationsControllerRemoveContactUrl(id,contactId),
+  return customFetch<organizationsControllerRemoveContactResponseSuccess>(getOrganizationsControllerRemoveContactUrl(id,contactId),
   {      
     ...options,
     method: 'DELETE'
@@ -374,26 +799,71 @@ export type organizationsControllerAddContactResponse201 = {
   data: SuccessResponseDto
   status: 201
 }
+
+export type organizationsControllerAddContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerAddContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerAddContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerAddContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerAddContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerAddContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerAddContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerAddContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerAddContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerAddContactResponseSuccess = (organizationsControllerAddContactResponse201) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerAddContactResponse = (organizationsControllerAddContactResponseSuccess)
+export type organizationsControllerAddContactResponseError = (organizationsControllerAddContactResponse400 | organizationsControllerAddContactResponse401 | organizationsControllerAddContactResponse403 | organizationsControllerAddContactResponse404 | organizationsControllerAddContactResponse409 | organizationsControllerAddContactResponse412 | organizationsControllerAddContactResponse422 | organizationsControllerAddContactResponse429 | organizationsControllerAddContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerAddContactUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}/contacts`
+  return `/api/organizations/${id}/contacts`
 }
 
 export const organizationsControllerAddContact = async (id: string,
-    createOrganizationContactDto: CreateOrganizationContactDto, options?: RequestInit): Promise<organizationsControllerAddContactResponse> => {
+    createOrganizationContactDto: CreateOrganizationContactDto, options?: RequestInit): Promise<organizationsControllerAddContactResponseSuccess> => {
   
-  return customFetch<organizationsControllerAddContactResponse>(getOrganizationsControllerAddContactUrl(id),
+  return customFetch<organizationsControllerAddContactResponseSuccess>(getOrganizationsControllerAddContactUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -413,36 +883,74 @@ export type organizationsControllerArchiveResponse200 = {
   status: 200
 }
 
-export type organizationsControllerArchiveResponse201 = {
-  data: OrganizationResponseDto
-  status: 201
+export type organizationsControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type organizationsControllerArchiveResponseSuccess = (organizationsControllerArchiveResponse200 | organizationsControllerArchiveResponse201) & {
+export type organizationsControllerArchiveResponseSuccess = (organizationsControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerArchiveResponse = (organizationsControllerArchiveResponseSuccess)
+export type organizationsControllerArchiveResponseError = (organizationsControllerArchiveResponse400 | organizationsControllerArchiveResponse401 | organizationsControllerArchiveResponse403 | organizationsControllerArchiveResponse404 | organizationsControllerArchiveResponse409 | organizationsControllerArchiveResponse412 | organizationsControllerArchiveResponse422 | organizationsControllerArchiveResponse429 | organizationsControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}/archive`
+  return `/api/organizations/${id}/archive`
 }
 
-export const organizationsControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<organizationsControllerArchiveResponse> => {
+export const organizationsControllerArchive = async (id: string, options?: RequestInit): Promise<organizationsControllerArchiveResponseSuccess> => {
   
-  return customFetch<organizationsControllerArchiveResponse>(getOrganizationsControllerArchiveUrl(id),
+  return customFetch<organizationsControllerArchiveResponseSuccess>(getOrganizationsControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -456,36 +964,164 @@ export type organizationsControllerUnarchiveResponse200 = {
   status: 200
 }
 
-export type organizationsControllerUnarchiveResponse201 = {
-  data: OrganizationResponseDto
-  status: 201
+export type organizationsControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type organizationsControllerUnarchiveResponseSuccess = (organizationsControllerUnarchiveResponse200 | organizationsControllerUnarchiveResponse201) & {
+export type organizationsControllerUnarchiveResponseSuccess = (organizationsControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerUnarchiveResponse = (organizationsControllerUnarchiveResponseSuccess)
+export type organizationsControllerUnarchiveResponseError = (organizationsControllerUnarchiveResponse400 | organizationsControllerUnarchiveResponse401 | organizationsControllerUnarchiveResponse403 | organizationsControllerUnarchiveResponse404 | organizationsControllerUnarchiveResponse409 | organizationsControllerUnarchiveResponse412 | organizationsControllerUnarchiveResponse422 | organizationsControllerUnarchiveResponse429 | organizationsControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}/unarchive`
+  return `/api/organizations/${id}/unarchive`
 }
 
-export const organizationsControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<organizationsControllerUnarchiveResponse> => {
+export const organizationsControllerUnarchive = async (id: string, options?: RequestInit): Promise<organizationsControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<organizationsControllerUnarchiveResponse>(getOrganizationsControllerUnarchiveUrl(id),
+  return customFetch<organizationsControllerUnarchiveResponseSuccess>(getOrganizationsControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
+  }
+);}
+
+
+/**
+ * Get all notes for an organization
+ * @summary Get Notes for Organization
+ */
+export type organizationsControllerGetNotesResponse200 = {
+  data: OrganizationNoteResponseDto[]
+  status: 200
+}
+
+export type organizationsControllerGetNotesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerGetNotesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerGetNotesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerGetNotesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerGetNotesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerGetNotesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerGetNotesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerGetNotesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerGetNotesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type organizationsControllerGetNotesResponseSuccess = (organizationsControllerGetNotesResponse200) & {
+  headers: Headers;
+};
+export type organizationsControllerGetNotesResponseError = (organizationsControllerGetNotesResponse400 | organizationsControllerGetNotesResponse401 | organizationsControllerGetNotesResponse403 | organizationsControllerGetNotesResponse404 | organizationsControllerGetNotesResponse409 | organizationsControllerGetNotesResponse412 | organizationsControllerGetNotesResponse422 | organizationsControllerGetNotesResponse429 | organizationsControllerGetNotesResponse500) & {
+  headers: Headers;
+};
+
+export const getOrganizationsControllerGetNotesUrl = (id: string,
+    params?: OrganizationsControllerGetNotesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/organizations/${id}/notes?${stringifiedParams}` : `/api/organizations/${id}/notes`
+}
+
+export const organizationsControllerGetNotes = async (id: string,
+    params?: OrganizationsControllerGetNotesParams, options?: RequestInit): Promise<organizationsControllerGetNotesResponseSuccess> => {
+  
+  return customFetch<organizationsControllerGetNotesResponseSuccess>(getOrganizationsControllerGetNotesUrl(id,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
   }
 );}
 
@@ -498,26 +1134,71 @@ export type organizationsControllerAddNoteResponse201 = {
   data: OrganizationNoteResponseDto
   status: 201
 }
+
+export type organizationsControllerAddNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerAddNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerAddNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerAddNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerAddNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerAddNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerAddNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerAddNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerAddNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerAddNoteResponseSuccess = (organizationsControllerAddNoteResponse201) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerAddNoteResponse = (organizationsControllerAddNoteResponseSuccess)
+export type organizationsControllerAddNoteResponseError = (organizationsControllerAddNoteResponse400 | organizationsControllerAddNoteResponse401 | organizationsControllerAddNoteResponse403 | organizationsControllerAddNoteResponse404 | organizationsControllerAddNoteResponse409 | organizationsControllerAddNoteResponse412 | organizationsControllerAddNoteResponse422 | organizationsControllerAddNoteResponse429 | organizationsControllerAddNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerAddNoteUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}/notes`
+  return `/api/organizations/${id}/notes`
 }
 
 export const organizationsControllerAddNote = async (id: string,
-    createOrganizationNoteDto: CreateOrganizationNoteDto, options?: RequestInit): Promise<organizationsControllerAddNoteResponse> => {
+    createOrganizationNoteDto: CreateOrganizationNoteDto, options?: RequestInit): Promise<organizationsControllerAddNoteResponseSuccess> => {
   
-  return customFetch<organizationsControllerAddNoteResponse>(getOrganizationsControllerAddNoteUrl(id),
+  return customFetch<organizationsControllerAddNoteResponseSuccess>(getOrganizationsControllerAddNoteUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -536,13 +1217,58 @@ export type organizationsControllerRemoveNoteResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type organizationsControllerRemoveNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerRemoveNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerRemoveNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerRemoveNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerRemoveNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerRemoveNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerRemoveNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerRemoveNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerRemoveNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerRemoveNoteResponseSuccess = (organizationsControllerRemoveNoteResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerRemoveNoteResponse = (organizationsControllerRemoveNoteResponseSuccess)
+export type organizationsControllerRemoveNoteResponseError = (organizationsControllerRemoveNoteResponse400 | organizationsControllerRemoveNoteResponse401 | organizationsControllerRemoveNoteResponse403 | organizationsControllerRemoveNoteResponse404 | organizationsControllerRemoveNoteResponse409 | organizationsControllerRemoveNoteResponse412 | organizationsControllerRemoveNoteResponse422 | organizationsControllerRemoveNoteResponse429 | organizationsControllerRemoveNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerRemoveNoteUrl = (id: string,
     noteId: string,) => {
@@ -550,13 +1276,13 @@ export const getOrganizationsControllerRemoveNoteUrl = (id: string,
 
   
 
-  return `/organizations/${id}/notes/${noteId}`
+  return `/api/organizations/${id}/notes/${noteId}`
 }
 
 export const organizationsControllerRemoveNote = async (id: string,
-    noteId: string, options?: RequestInit): Promise<organizationsControllerRemoveNoteResponse> => {
+    noteId: string, options?: RequestInit): Promise<organizationsControllerRemoveNoteResponseSuccess> => {
   
-  return customFetch<organizationsControllerRemoveNoteResponse>(getOrganizationsControllerRemoveNoteUrl(id,noteId),
+  return customFetch<organizationsControllerRemoveNoteResponseSuccess>(getOrganizationsControllerRemoveNoteUrl(id,noteId),
   {      
     ...options,
     method: 'DELETE'
@@ -574,25 +1300,79 @@ export type organizationsControllerGetLinksResponse200 = {
   data: OrganizationLinkResponseDto[]
   status: 200
 }
+
+export type organizationsControllerGetLinksResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerGetLinksResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerGetLinksResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerGetLinksResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerGetLinksResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerGetLinksResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerGetLinksResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerGetLinksResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerGetLinksResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerGetLinksResponseSuccess = (organizationsControllerGetLinksResponse200) & {
   headers: Headers;
 };
-;
+export type organizationsControllerGetLinksResponseError = (organizationsControllerGetLinksResponse400 | organizationsControllerGetLinksResponse401 | organizationsControllerGetLinksResponse403 | organizationsControllerGetLinksResponse404 | organizationsControllerGetLinksResponse409 | organizationsControllerGetLinksResponse412 | organizationsControllerGetLinksResponse422 | organizationsControllerGetLinksResponse429 | organizationsControllerGetLinksResponse500) & {
+  headers: Headers;
+};
 
-export type organizationsControllerGetLinksResponse = (organizationsControllerGetLinksResponseSuccess)
+export const getOrganizationsControllerGetLinksUrl = (id: string,
+    params?: OrganizationsControllerGetLinksParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOrganizationsControllerGetLinksUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/organizations/${id}/links`
+  return stringifiedParams.length > 0 ? `/api/organizations/${id}/links?${stringifiedParams}` : `/api/organizations/${id}/links`
 }
 
-export const organizationsControllerGetLinks = async (id: string, options?: RequestInit): Promise<organizationsControllerGetLinksResponse> => {
+export const organizationsControllerGetLinks = async (id: string,
+    params?: OrganizationsControllerGetLinksParams, options?: RequestInit): Promise<organizationsControllerGetLinksResponseSuccess> => {
   
-  return customFetch<organizationsControllerGetLinksResponse>(getOrganizationsControllerGetLinksUrl(id),
+  return customFetch<organizationsControllerGetLinksResponseSuccess>(getOrganizationsControllerGetLinksUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -610,26 +1390,71 @@ export type organizationsControllerAddLinkResponse201 = {
   data: OrganizationLinkResponseDto
   status: 201
 }
+
+export type organizationsControllerAddLinkResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerAddLinkResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerAddLinkResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerAddLinkResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerAddLinkResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerAddLinkResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerAddLinkResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerAddLinkResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerAddLinkResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerAddLinkResponseSuccess = (organizationsControllerAddLinkResponse201) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerAddLinkResponse = (organizationsControllerAddLinkResponseSuccess)
+export type organizationsControllerAddLinkResponseError = (organizationsControllerAddLinkResponse400 | organizationsControllerAddLinkResponse401 | organizationsControllerAddLinkResponse403 | organizationsControllerAddLinkResponse404 | organizationsControllerAddLinkResponse409 | organizationsControllerAddLinkResponse412 | organizationsControllerAddLinkResponse422 | organizationsControllerAddLinkResponse429 | organizationsControllerAddLinkResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerAddLinkUrl = (id: string,) => {
 
 
   
 
-  return `/organizations/${id}/links`
+  return `/api/organizations/${id}/links`
 }
 
 export const organizationsControllerAddLink = async (id: string,
-    createOrganizationLinkDto: CreateOrganizationLinkDto, options?: RequestInit): Promise<organizationsControllerAddLinkResponse> => {
+    createOrganizationLinkDto: CreateOrganizationLinkDto, options?: RequestInit): Promise<organizationsControllerAddLinkResponseSuccess> => {
   
-  return customFetch<organizationsControllerAddLinkResponse>(getOrganizationsControllerAddLinkUrl(id),
+  return customFetch<organizationsControllerAddLinkResponseSuccess>(getOrganizationsControllerAddLinkUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -648,13 +1473,58 @@ export type organizationsControllerRemoveLinkResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type organizationsControllerRemoveLinkResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type organizationsControllerRemoveLinkResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type organizationsControllerRemoveLinkResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type organizationsControllerRemoveLinkResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type organizationsControllerRemoveLinkResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type organizationsControllerRemoveLinkResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type organizationsControllerRemoveLinkResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type organizationsControllerRemoveLinkResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type organizationsControllerRemoveLinkResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type organizationsControllerRemoveLinkResponseSuccess = (organizationsControllerRemoveLinkResponse200) & {
   headers: Headers;
 };
-;
-
-export type organizationsControllerRemoveLinkResponse = (organizationsControllerRemoveLinkResponseSuccess)
+export type organizationsControllerRemoveLinkResponseError = (organizationsControllerRemoveLinkResponse400 | organizationsControllerRemoveLinkResponse401 | organizationsControllerRemoveLinkResponse403 | organizationsControllerRemoveLinkResponse404 | organizationsControllerRemoveLinkResponse409 | organizationsControllerRemoveLinkResponse412 | organizationsControllerRemoveLinkResponse422 | organizationsControllerRemoveLinkResponse429 | organizationsControllerRemoveLinkResponse500) & {
+  headers: Headers;
+};
 
 export const getOrganizationsControllerRemoveLinkUrl = (id: string,
     linkId: string,) => {
@@ -662,13 +1532,13 @@ export const getOrganizationsControllerRemoveLinkUrl = (id: string,
 
   
 
-  return `/organizations/${id}/links/${linkId}`
+  return `/api/organizations/${id}/links/${linkId}`
 }
 
 export const organizationsControllerRemoveLink = async (id: string,
-    linkId: string, options?: RequestInit): Promise<organizationsControllerRemoveLinkResponse> => {
+    linkId: string, options?: RequestInit): Promise<organizationsControllerRemoveLinkResponseSuccess> => {
   
-  return customFetch<organizationsControllerRemoveLinkResponse>(getOrganizationsControllerRemoveLinkUrl(id,linkId),
+  return customFetch<organizationsControllerRemoveLinkResponseSuccess>(getOrganizationsControllerRemoveLinkUrl(id,linkId),
   {      
     ...options,
     method: 'DELETE'

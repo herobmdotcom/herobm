@@ -22,6 +22,7 @@ import {
 } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { assertEntityRequiredCustomFields } from '../common/custom-fields.util';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -98,6 +99,12 @@ export class WorkOrdersExecutionService {
     if (!wo.wipBinId || !wo.outputBinId) {
       throw new BadRequestException('WIP Bin and Output Bin must be set.');
     }
+
+    await assertEntityRequiredCustomFields(
+      db,
+      'workOrder',
+      (wo as { metadata?: Record<string, unknown> | null }).metadata,
+    );
 
     const executeRelease = async (innerTx: DrizzleDB) => {
       await this.changeWorkOrderState(

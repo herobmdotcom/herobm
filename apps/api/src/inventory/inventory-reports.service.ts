@@ -76,7 +76,7 @@ export class InventoryReportsService implements OnModuleInit {
     const conditions = [];
     if (filters.fromDate)
       conditions.push(
-        sql`${inventoryEntries.entryDate} >= ${filters.fromDate}::timestamp`,
+        sql`${inventoryEntries.entryDate} >= ${filters.fromDate}::timestamptz`,
       );
     if (filters.toDate)
       conditions.push(
@@ -121,14 +121,14 @@ export class InventoryReportsService implements OnModuleInit {
       .select({
         productNumber: products.productNumber,
         productName: products.name,
-        currentQty: inventoryLevels.quantityOnHand,
+        currentQty: sql<string>`COALESCE(${inventoryLevels.quantityOnHand}, 0)::numeric`,
         minLevel: productDefaultBins.minQuantity,
-        deficit: sql<number>`(${productDefaultBins.minQuantity} - ${inventoryLevels.quantityOnHand})::numeric`,
-        suggestedOrderQty: sql<number>`(COALESCE(${productDefaultBins.maxQuantity}, ${productDefaultBins.minQuantity} * 2) - ${inventoryLevels.quantityOnHand})::numeric`,
+        deficit: sql<number>`(${productDefaultBins.minQuantity} - COALESCE(${inventoryLevels.quantityOnHand}, 0))::numeric`,
+        suggestedOrderQty: sql<number>`(COALESCE(${productDefaultBins.maxQuantity}, ${productDefaultBins.minQuantity} * 2) - COALESCE(${inventoryLevels.quantityOnHand}, 0))::numeric`,
         productGroupName: sql<string>`coalesce(${productGroups.name}, 'Unassigned')`,
       })
       .from(productDefaultBins)
-      .innerJoin(
+      .leftJoin(
         inventoryLevels,
         and(
           eq(productDefaultBins.productId, inventoryLevels.productId),
@@ -141,7 +141,7 @@ export class InventoryReportsService implements OnModuleInit {
         eq(products.productGroupId, productGroups.productGroupId),
       )
       .where(
-        sql`${inventoryLevels.quantityOnHand} < ${productDefaultBins.minQuantity}`,
+        sql`COALESCE(${inventoryLevels.quantityOnHand}, 0) < ${productDefaultBins.minQuantity}`,
       );
 
     return rows.map((r) => ({

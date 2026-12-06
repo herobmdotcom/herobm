@@ -3,9 +3,8 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { UpdateUserDtoRole } from './updateUserDtoRole';
 
 export interface UpdateUserDto {
   /**
@@ -13,7 +12,11 @@ export interface UpdateUserDto {
    * @maxLength 72
    */
   password?: string;
-  role?: UpdateUserDtoRole;
+  /**
+   * @maxLength 50
+   * @pattern ROLE_NAME_PATTERN
+   */
+  role?: string;
   /** @maxLength 100 */
   displayName?: string;
   /** @maxLength 255 */

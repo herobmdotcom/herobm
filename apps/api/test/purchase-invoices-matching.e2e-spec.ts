@@ -22,7 +22,7 @@ describe('API E2E — 3-Way Matching (Standalone AP Flow)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
@@ -32,7 +32,7 @@ describe('API E2E — 3-Way Matching (Standalone AP Flow)', () => {
         password: process.env.ADMIN_PASSWORD || 'password',
       });
 
-    if (adminLogin.status !== 201) {
+    if (adminLogin.status !== 200) {
       console.error(
         'ADMIN LOGIN FAIL:',
         adminLogin.status,
@@ -41,7 +41,7 @@ describe('API E2E — 3-Way Matching (Standalone AP Flow)', () => {
         process.env.ADMIN_PASSWORD || 'password',
       );
     }
-    expect(adminLogin.status).toBe(201);
+    expect(adminLogin.status).toBe(200);
     adminToken = adminLogin.body.access_token;
 
     // Create a vendor
@@ -80,7 +80,7 @@ describe('API E2E — 3-Way Matching (Standalone AP Flow)', () => {
         vendorId: validVendorId,
         isPreferred: true,
         costPrice: '10.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
 

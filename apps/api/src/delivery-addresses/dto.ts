@@ -1,4 +1,3 @@
-import { ApiProperty } from '@nestjs/swagger';
 import {
   IsBoolean,
   IsNotEmpty,
@@ -133,7 +132,4 @@ export class DeliveryAddressResponseDto {
   modifiedOn?: Date | null;
 }
 
-export class DeleteDeliveryAddressSuccessDto {
-  @ApiProperty()
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';

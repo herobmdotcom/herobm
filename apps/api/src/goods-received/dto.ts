@@ -1,6 +1,9 @@
-import { Type } from 'class-transformer';
+import { PUTAWAY_STATUS } from '@herobm/shared';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsIn,
   IsNotEmpty,
   IsNumberString,
   IsOptional,
@@ -8,6 +11,44 @@ import {
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import { BasePaginationQuery } from '../common/pagination.dto';
+
+export class GoodsReceivedListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+}
+
+export class GoodsReceivedLinesQueryDto extends GoodsReceivedListQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by purchase order ID' })
+  @IsOptional()
+  @IsUUID()
+  purchaseOrderId?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.values(PUTAWAY_STATUS),
+    description: 'Filter by putaway status',
+  })
+  @IsOptional()
+  @IsIn(Object.values(PUTAWAY_STATUS))
+  putawayStatus?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by warehouse location ID' })
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
+}
 
 export class CreateGoodsReceivedLineDto {
   @IsString()
@@ -126,11 +167,7 @@ export class GoodsReceivedLineResponseDto {
   stateCode?: string;
 }
 
-export class CancelReceptionResponseDto {
-  success!: boolean;
-}
-
-export class EmptyBodyDto {}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class ResolveAllocationResponseDto {
   success!: boolean;

@@ -188,9 +188,9 @@ describe('AddSupplierModal Component', () => {
       expect(api.productsControllerAddSupplier).toHaveBeenCalledWith(mockProductId, {
         vendorId: 'vend-123',
         supplierPartNumber: 'PART-999',
-        costPrice: 24.5,
+        costPrice: '24.5',
         discountPercent: undefined,
-        minPurchaseQty: 10,
+        minPurchaseQty: '10',
         purchaseUnit: 'BOX',
         isPreferred: true,
       });
@@ -259,9 +259,9 @@ describe('AddSupplierModal Component', () => {
       expect(api.productsControllerAddSupplier).toHaveBeenCalledWith(mockProductId, {
         vendorId: 'vend-456',
         supplierPartNumber: 'OLD-PART-1',
-        costPrice: 18,
-        discountPercent: 5,
-        minPurchaseQty: 50,
+        costPrice: '18',
+        discountPercent: '5',
+        minPurchaseQty: '50',
         purchaseUnit: 'PACK',
         isPreferred: true,
       });
@@ -334,7 +334,7 @@ describe('AddSupplierModal Component', () => {
       expect(api.productsControllerAddSupplier).toHaveBeenCalledWith(mockProductId, {
         vendorId: 'vend-123',
         supplierPartNumber: undefined,
-        costPrice: 0,
+        costPrice: '0.00',
         discountPercent: undefined,
         minPurchaseQty: undefined,
         purchaseUnit: 'BOX',

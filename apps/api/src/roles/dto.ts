@@ -51,7 +51,4 @@ export class RoleDetailsDto {
   inherits?: string[];
 }
 
-export class RolesSuccessResponseDto {
-  @IsOptional()
-  success?: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';

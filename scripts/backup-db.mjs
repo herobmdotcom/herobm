@@ -64,7 +64,7 @@ const sourceRaw = (sourceArg || process.env.BACKUP_SOURCE_NAME || process.env.HE
 const sourceTag = sourceRaw.toLowerCase().replace(/[^a-z0-9_-]/g, '_').replace(/^_+|_+$/g, '') || 'herobm';
 
 const backupDir = path.join(os.homedir(), 'herobm_backups');
-if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true });
+if (!fs.existsSync(backupDir)) fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
 
 const timestamp = new Date().toISOString().replace(/T/, '_').replace(/:/g, '').split('.')[0];
 const backupFile = path.join(backupDir, `herobm_db_backup_${sourceTag}_${timestamp}.sql.gz`);
@@ -82,7 +82,7 @@ console.log(`\x1b[90mExecuting pg_dump via Podman and compressing...\x1b[0m`);
 
 const podman = spawn('podman', ['exec', '-i', 'postgres-custom', 'pg_dump', '-U', dbUser, '-d', dbName, '--clean', '--if-exists'], { shell: process.platform === 'win32' });
 
-const fileStream = fs.createWriteStream(backupFile);
+const fileStream = fs.createWriteStream(backupFile, { mode: 0o600 });
 const gzip = zlib.createGzip();
 
 podman.stdout.pipe(gzip).pipe(fileStream);

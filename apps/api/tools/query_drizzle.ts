@@ -6,11 +6,20 @@ import * as dotenv from 'dotenv';
 import url from 'url';
 import * as schema from '@herobm/db-schema';
 
-dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
+const normCwd = process.cwd().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+const rootDir = path.resolve(process.cwd(), normCwd.endsWith('apps/api') ? '../..' : '.');
+dotenv.config({ path: path.resolve(rootDir, '.env') });
 
-const scriptPath = process.argv[2];
+const rawScriptPath = process.argv[2];
+const scriptPath = rawScriptPath
+  ? [
+      path.resolve(process.cwd(), rawScriptPath),
+      path.resolve(rootDir, rawScriptPath),
+      rawScriptPath,
+    ].find((p) => fs.existsSync(p) && fs.statSync(p).isFile())
+  : undefined;
 
-if (!scriptPath || !fs.existsSync(scriptPath)) {
+if (!scriptPath) {
   console.error("Usage: npx tsx tools/query_drizzle.ts <path_to_script.ts>");
   console.error("The script must export a default async function that accepts (db, schema).");
   process.exit(1);

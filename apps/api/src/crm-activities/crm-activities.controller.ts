@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -26,7 +25,6 @@ import {
   CreateCrmActivityDto,
   CrmActivityQueryDto,
   CrmActivityResponseDto,
-  EmptyBodyDto,
   UpdateCrmActivityDto,
 } from './dto';
 
@@ -93,13 +91,8 @@ export class CrmActivitiesController {
     summary: 'Complete Task',
     description: 'Quickly marks a CRM task as completed.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: CrmActivityResponseDto })
-  complete(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  complete(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.crmActivitiesService.complete(id, user);
   }
 
@@ -110,13 +103,8 @@ export class CrmActivitiesController {
     description:
       'Reopens a completed or cancelled CRM task, resetting its completion timestamp.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: CrmActivityResponseDto })
-  reopen(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  reopen(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.crmActivitiesService.reopen(id, user);
   }
 

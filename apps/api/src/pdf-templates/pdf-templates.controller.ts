@@ -36,7 +36,7 @@ import {
   UpdateReportDto,
 } from './dto';
 
-@ApiTags('System')
+@ApiTags('Reporting')
 @Controller('pdf-templates')
 @CasbinResource(SystemResource.REPORT)
 export class PdfTemplatesController {
@@ -77,9 +77,13 @@ export class PdfTemplatesController {
       options,
     );
 
+    const safeFileName = (fileName || 'Report.pdf').replace(
+      /[^a-zA-Z0-9._ -]/g,
+      '_',
+    );
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `attachment; filename="${fileName}"`,
+      'Content-Disposition': `attachment; filename="${safeFileName}"`,
     });
 
     res.send(pdfBuffer);
@@ -213,7 +217,7 @@ export class PdfTemplatesController {
 
   @Post('preview')
   @ApiBody({ type: PreviewReportDto })
-  @CasbinAction('read')
+  @CasbinAction('write')
   @ApiOperation({
     summary: 'Preview Report',
     description:

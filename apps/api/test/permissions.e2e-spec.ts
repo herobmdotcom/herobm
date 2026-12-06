@@ -17,7 +17,7 @@ describe('Permissions & RBAC (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // In a real e2e environment, we would use provision-e2e-db.
     // For this demonstration, assume standard users are seeded.
@@ -25,7 +25,7 @@ describe('Permissions & RBAC (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/api/auth/login')
         .send({ username, password: pass });
-      if (res.status !== 201)
+      if (res.status !== 200)
         throw new Error(`Login failed for ${username}: ${res.status}`);
       return res.body.access_token;
     };
@@ -100,7 +100,7 @@ describe('Permissions & RBAC (e2e)', () => {
           { resource: 'webhooks', action: 'write', effect: 'allow' },
         ],
       })
-      .expect(201);
+      .expect(200);
 
     // Viewer tries again -> 201 (or 400 if validation fails, but not 403)
     const res = await request(app.getHttpServer())
@@ -134,7 +134,7 @@ describe('Permissions & RBAC (e2e)', () => {
       .send({
         permissions: restoredPermissions,
       })
-      .expect(201);
+      .expect(200);
 
     // Viewer tries to write to webhooks -> 403
     await request(app.getHttpServer())
@@ -182,7 +182,7 @@ describe('Permissions & RBAC (e2e)', () => {
       .send({
         permissions: [{ resource: 'customers', action: 'read' }],
       })
-      .expect(201);
+      .expect(200);
 
     // Verify it exists
     const getRes = await request(app.getHttpServer())

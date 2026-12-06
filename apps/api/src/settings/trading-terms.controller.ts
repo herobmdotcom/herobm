@@ -18,7 +18,7 @@ import {
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   CreateTradingTermDto,
-  SettingsSuccessResponseDto,
+  SuccessResponseDto,
   TradingTermResponseDto,
   UpdateTradingTermDto,
 } from './dto';
@@ -28,7 +28,7 @@ import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 
 @Controller('settings/trading-terms')
 @CasbinResource(SystemResource.SETTINGS)
-@ApiTags('System')
+@ApiTags('Settings')
 export class TradingTermsController {
   constructor(private readonly termsService: TradingTermsService) {}
 
@@ -69,7 +69,7 @@ export class TradingTermsController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: SettingsSuccessResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Delete trading term',

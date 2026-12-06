@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AssignProjectResourceDto,
@@ -15,7 +15,7 @@ import type {
   CreateProjectNoteDto,
   CreateProjectResourceDto,
   CreateProjectTaskDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   IssueInventoryDto,
   ProjectBillingResponseDto,
   ProjectBudgetLineResponseDto,
@@ -36,8 +36,15 @@ import type {
   ProjectsControllerFindAll200,
   ProjectsControllerFindAllParams,
   ProjectsControllerFindAllResourcesParams,
+  ProjectsControllerFindAssignedResourcesParams,
+  ProjectsControllerFindOneParams,
+  ProjectsControllerFindResourceByIdParams,
+  ProjectsControllerGetInvoicesParams,
   ProjectsControllerGetLedgerEntries200,
   ProjectsControllerGetLedgerEntriesParams,
+  ProjectsControllerGetNotesParams,
+  ProjectsControllerGetProfitabilityParams,
+  ProjectsControllerGetSettingsParams,
   ProjectsControllerRemoveResourceAssignment200,
   ReturnInventoryDto,
   SalesInvoiceResponseDto,
@@ -60,25 +67,77 @@ export type projectsControllerGetSettingsResponse200 = {
   data: ProjectSettingsResponseDto
   status: 200
 }
+
+export type projectsControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerGetSettingsResponseSuccess = (projectsControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerGetSettingsResponseError = (projectsControllerGetSettingsResponse400 | projectsControllerGetSettingsResponse401 | projectsControllerGetSettingsResponse403 | projectsControllerGetSettingsResponse404 | projectsControllerGetSettingsResponse409 | projectsControllerGetSettingsResponse412 | projectsControllerGetSettingsResponse422 | projectsControllerGetSettingsResponse429 | projectsControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerGetSettingsResponse = (projectsControllerGetSettingsResponseSuccess)
+export const getProjectsControllerGetSettingsUrl = (params?: ProjectsControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/settings`
+  return stringifiedParams.length > 0 ? `/api/projects/settings?${stringifiedParams}` : `/api/projects/settings`
 }
 
-export const projectsControllerGetSettings = async ( options?: RequestInit): Promise<projectsControllerGetSettingsResponse> => {
+export const projectsControllerGetSettings = async (params?: ProjectsControllerGetSettingsParams, options?: RequestInit): Promise<projectsControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<projectsControllerGetSettingsResponse>(getProjectsControllerGetSettingsUrl(),
+  return customFetch<projectsControllerGetSettingsResponseSuccess>(getProjectsControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -96,25 +155,70 @@ export type projectsControllerUpdateSettingsResponse200 = {
   data: ProjectSettingsResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateSettingsResponseSuccess = (projectsControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateSettingsResponse = (projectsControllerUpdateSettingsResponseSuccess)
+export type projectsControllerUpdateSettingsResponseError = (projectsControllerUpdateSettingsResponse400 | projectsControllerUpdateSettingsResponse401 | projectsControllerUpdateSettingsResponse403 | projectsControllerUpdateSettingsResponse404 | projectsControllerUpdateSettingsResponse409 | projectsControllerUpdateSettingsResponse412 | projectsControllerUpdateSettingsResponse422 | projectsControllerUpdateSettingsResponse429 | projectsControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/projects/settings`
+  return `/api/projects/settings`
 }
 
-export const projectsControllerUpdateSettings = async (updateProjectSettingsDto: UpdateProjectSettingsDto, options?: RequestInit): Promise<projectsControllerUpdateSettingsResponse> => {
+export const projectsControllerUpdateSettings = async (updateProjectSettingsDto: UpdateProjectSettingsDto, options?: RequestInit): Promise<projectsControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateSettingsResponse>(getProjectsControllerUpdateSettingsUrl(),
+  return customFetch<projectsControllerUpdateSettingsResponseSuccess>(getProjectsControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -133,25 +237,70 @@ export type projectsControllerCreateResponse201 = {
   data: ProjectResponseDto
   status: 201
 }
+
+export type projectsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerCreateResponseSuccess = (projectsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerCreateResponse = (projectsControllerCreateResponseSuccess)
+export type projectsControllerCreateResponseError = (projectsControllerCreateResponse400 | projectsControllerCreateResponse401 | projectsControllerCreateResponse403 | projectsControllerCreateResponse404 | projectsControllerCreateResponse409 | projectsControllerCreateResponse412 | projectsControllerCreateResponse422 | projectsControllerCreateResponse429 | projectsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerCreateUrl = () => {
 
 
   
 
-  return `/projects`
+  return `/api/projects`
 }
 
-export const projectsControllerCreate = async (createProjectDto: CreateProjectDto, options?: RequestInit): Promise<projectsControllerCreateResponse> => {
+export const projectsControllerCreate = async (createProjectDto: CreateProjectDto, options?: RequestInit): Promise<projectsControllerCreateResponseSuccess> => {
   
-  return customFetch<projectsControllerCreateResponse>(getProjectsControllerCreateUrl(),
+  return customFetch<projectsControllerCreateResponseSuccess>(getProjectsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -170,13 +319,58 @@ export type projectsControllerFindAllResponse200 = {
   data: ProjectsControllerFindAll200
   status: 200
 }
+
+export type projectsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerFindAllResponseSuccess = (projectsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerFindAllResponse = (projectsControllerFindAllResponseSuccess)
+export type projectsControllerFindAllResponseError = (projectsControllerFindAllResponse400 | projectsControllerFindAllResponse401 | projectsControllerFindAllResponse403 | projectsControllerFindAllResponse404 | projectsControllerFindAllResponse409 | projectsControllerFindAllResponse412 | projectsControllerFindAllResponse422 | projectsControllerFindAllResponse429 | projectsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerFindAllUrl = (params?: ProjectsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -190,12 +384,12 @@ export const getProjectsControllerFindAllUrl = (params?: ProjectsControllerFindA
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/projects?${stringifiedParams}` : `/projects`
+  return stringifiedParams.length > 0 ? `/api/projects?${stringifiedParams}` : `/api/projects`
 }
 
-export const projectsControllerFindAll = async (params?: ProjectsControllerFindAllParams, options?: RequestInit): Promise<projectsControllerFindAllResponse> => {
+export const projectsControllerFindAll = async (params?: ProjectsControllerFindAllParams, options?: RequestInit): Promise<projectsControllerFindAllResponseSuccess> => {
   
-  return customFetch<projectsControllerFindAllResponse>(getProjectsControllerFindAllUrl(params),
+  return customFetch<projectsControllerFindAllResponseSuccess>(getProjectsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -213,13 +407,58 @@ export type projectsControllerFindAllResourcesResponse200 = {
   data: ProjectResourceResponseDto[]
   status: 200
 }
+
+export type projectsControllerFindAllResourcesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerFindAllResourcesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerFindAllResourcesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerFindAllResourcesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerFindAllResourcesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerFindAllResourcesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerFindAllResourcesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerFindAllResourcesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerFindAllResourcesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerFindAllResourcesResponseSuccess = (projectsControllerFindAllResourcesResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerFindAllResourcesResponse = (projectsControllerFindAllResourcesResponseSuccess)
+export type projectsControllerFindAllResourcesResponseError = (projectsControllerFindAllResourcesResponse400 | projectsControllerFindAllResourcesResponse401 | projectsControllerFindAllResourcesResponse403 | projectsControllerFindAllResourcesResponse404 | projectsControllerFindAllResourcesResponse409 | projectsControllerFindAllResourcesResponse412 | projectsControllerFindAllResourcesResponse422 | projectsControllerFindAllResourcesResponse429 | projectsControllerFindAllResourcesResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerFindAllResourcesUrl = (params?: ProjectsControllerFindAllResourcesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -233,12 +472,12 @@ export const getProjectsControllerFindAllResourcesUrl = (params?: ProjectsContro
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/projects/resources?${stringifiedParams}` : `/projects/resources`
+  return stringifiedParams.length > 0 ? `/api/projects/resources?${stringifiedParams}` : `/api/projects/resources`
 }
 
-export const projectsControllerFindAllResources = async (params?: ProjectsControllerFindAllResourcesParams, options?: RequestInit): Promise<projectsControllerFindAllResourcesResponse> => {
+export const projectsControllerFindAllResources = async (params?: ProjectsControllerFindAllResourcesParams, options?: RequestInit): Promise<projectsControllerFindAllResourcesResponseSuccess> => {
   
-  return customFetch<projectsControllerFindAllResourcesResponse>(getProjectsControllerFindAllResourcesUrl(params),
+  return customFetch<projectsControllerFindAllResourcesResponseSuccess>(getProjectsControllerFindAllResourcesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -256,25 +495,70 @@ export type projectsControllerCreateResourceResponse201 = {
   data: ProjectResourceResponseDto
   status: 201
 }
+
+export type projectsControllerCreateResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerCreateResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerCreateResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerCreateResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerCreateResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerCreateResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerCreateResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerCreateResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerCreateResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerCreateResourceResponseSuccess = (projectsControllerCreateResourceResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerCreateResourceResponse = (projectsControllerCreateResourceResponseSuccess)
+export type projectsControllerCreateResourceResponseError = (projectsControllerCreateResourceResponse400 | projectsControllerCreateResourceResponse401 | projectsControllerCreateResourceResponse403 | projectsControllerCreateResourceResponse404 | projectsControllerCreateResourceResponse409 | projectsControllerCreateResourceResponse412 | projectsControllerCreateResourceResponse422 | projectsControllerCreateResourceResponse429 | projectsControllerCreateResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerCreateResourceUrl = () => {
 
 
   
 
-  return `/projects/resources`
+  return `/api/projects/resources`
 }
 
-export const projectsControllerCreateResource = async (createProjectResourceDto: CreateProjectResourceDto, options?: RequestInit): Promise<projectsControllerCreateResourceResponse> => {
+export const projectsControllerCreateResource = async (createProjectResourceDto: CreateProjectResourceDto, options?: RequestInit): Promise<projectsControllerCreateResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerCreateResourceResponse>(getProjectsControllerCreateResourceUrl(),
+  return customFetch<projectsControllerCreateResourceResponseSuccess>(getProjectsControllerCreateResourceUrl(),
   {      
     ...options,
     method: 'POST',
@@ -293,25 +577,79 @@ export type projectsControllerFindResourceByIdResponse200 = {
   data: ProjectResourceResponseDto
   status: 200
 }
+
+export type projectsControllerFindResourceByIdResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerFindResourceByIdResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerFindResourceByIdResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerFindResourceByIdResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerFindResourceByIdResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerFindResourceByIdResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerFindResourceByIdResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerFindResourceByIdResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerFindResourceByIdResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerFindResourceByIdResponseSuccess = (projectsControllerFindResourceByIdResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerFindResourceByIdResponseError = (projectsControllerFindResourceByIdResponse400 | projectsControllerFindResourceByIdResponse401 | projectsControllerFindResourceByIdResponse403 | projectsControllerFindResourceByIdResponse404 | projectsControllerFindResourceByIdResponse409 | projectsControllerFindResourceByIdResponse412 | projectsControllerFindResourceByIdResponse422 | projectsControllerFindResourceByIdResponse429 | projectsControllerFindResourceByIdResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerFindResourceByIdResponse = (projectsControllerFindResourceByIdResponseSuccess)
+export const getProjectsControllerFindResourceByIdUrl = (id: string,
+    params?: ProjectsControllerFindResourceByIdParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerFindResourceByIdUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/resources/${id}`
+  return stringifiedParams.length > 0 ? `/api/projects/resources/${id}?${stringifiedParams}` : `/api/projects/resources/${id}`
 }
 
-export const projectsControllerFindResourceById = async (id: string, options?: RequestInit): Promise<projectsControllerFindResourceByIdResponse> => {
+export const projectsControllerFindResourceById = async (id: string,
+    params?: ProjectsControllerFindResourceByIdParams, options?: RequestInit): Promise<projectsControllerFindResourceByIdResponseSuccess> => {
   
-  return customFetch<projectsControllerFindResourceByIdResponse>(getProjectsControllerFindResourceByIdUrl(id),
+  return customFetch<projectsControllerFindResourceByIdResponseSuccess>(getProjectsControllerFindResourceByIdUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -329,26 +667,71 @@ export type projectsControllerUpdateResourceResponse200 = {
   data: ProjectResourceResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateResourceResponseSuccess = (projectsControllerUpdateResourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateResourceResponse = (projectsControllerUpdateResourceResponseSuccess)
+export type projectsControllerUpdateResourceResponseError = (projectsControllerUpdateResourceResponse400 | projectsControllerUpdateResourceResponse401 | projectsControllerUpdateResourceResponse403 | projectsControllerUpdateResourceResponse404 | projectsControllerUpdateResourceResponse409 | projectsControllerUpdateResourceResponse412 | projectsControllerUpdateResourceResponse422 | projectsControllerUpdateResourceResponse429 | projectsControllerUpdateResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/resources/${id}`
+  return `/api/projects/resources/${id}`
 }
 
 export const projectsControllerUpdateResource = async (id: string,
-    updateProjectResourceDto: UpdateProjectResourceDto, options?: RequestInit): Promise<projectsControllerUpdateResourceResponse> => {
+    updateProjectResourceDto: UpdateProjectResourceDto, options?: RequestInit): Promise<projectsControllerUpdateResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateResourceResponse>(getProjectsControllerUpdateResourceUrl(id),
+  return customFetch<projectsControllerUpdateResourceResponseSuccess>(getProjectsControllerUpdateResourceUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -367,25 +750,70 @@ export type projectsControllerDeleteResourceResponse200 = {
   data: ProjectsControllerDeleteResource200
   status: 200
 }
+
+export type projectsControllerDeleteResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerDeleteResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerDeleteResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerDeleteResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerDeleteResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerDeleteResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerDeleteResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerDeleteResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerDeleteResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerDeleteResourceResponseSuccess = (projectsControllerDeleteResourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerDeleteResourceResponse = (projectsControllerDeleteResourceResponseSuccess)
+export type projectsControllerDeleteResourceResponseError = (projectsControllerDeleteResourceResponse400 | projectsControllerDeleteResourceResponse401 | projectsControllerDeleteResourceResponse403 | projectsControllerDeleteResourceResponse404 | projectsControllerDeleteResourceResponse409 | projectsControllerDeleteResourceResponse412 | projectsControllerDeleteResourceResponse422 | projectsControllerDeleteResourceResponse429 | projectsControllerDeleteResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerDeleteResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/resources/${id}`
+  return `/api/projects/resources/${id}`
 }
 
-export const projectsControllerDeleteResource = async (id: string, options?: RequestInit): Promise<projectsControllerDeleteResourceResponse> => {
+export const projectsControllerDeleteResource = async (id: string, options?: RequestInit): Promise<projectsControllerDeleteResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerDeleteResourceResponse>(getProjectsControllerDeleteResourceUrl(id),
+  return customFetch<projectsControllerDeleteResourceResponseSuccess>(getProjectsControllerDeleteResourceUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -404,36 +832,74 @@ export type projectsControllerArchiveResourceResponse200 = {
   status: 200
 }
 
-export type projectsControllerArchiveResourceResponse201 = {
-  data: ProjectResourceResponseDto
-  status: 201
+export type projectsControllerArchiveResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerArchiveResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerArchiveResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerArchiveResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerArchiveResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerArchiveResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerArchiveResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerArchiveResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerArchiveResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerArchiveResourceResponseSuccess = (projectsControllerArchiveResourceResponse200 | projectsControllerArchiveResourceResponse201) & {
+export type projectsControllerArchiveResourceResponseSuccess = (projectsControllerArchiveResourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerArchiveResourceResponse = (projectsControllerArchiveResourceResponseSuccess)
+export type projectsControllerArchiveResourceResponseError = (projectsControllerArchiveResourceResponse400 | projectsControllerArchiveResourceResponse401 | projectsControllerArchiveResourceResponse403 | projectsControllerArchiveResourceResponse404 | projectsControllerArchiveResourceResponse409 | projectsControllerArchiveResourceResponse412 | projectsControllerArchiveResourceResponse422 | projectsControllerArchiveResourceResponse429 | projectsControllerArchiveResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerArchiveResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/resources/${id}/archive`
+  return `/api/projects/resources/${id}/archive`
 }
 
-export const projectsControllerArchiveResource = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<projectsControllerArchiveResourceResponse> => {
+export const projectsControllerArchiveResource = async (id: string, options?: RequestInit): Promise<projectsControllerArchiveResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerArchiveResourceResponse>(getProjectsControllerArchiveResourceUrl(id),
+  return customFetch<projectsControllerArchiveResourceResponseSuccess>(getProjectsControllerArchiveResourceUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -447,36 +913,74 @@ export type projectsControllerUnarchiveResourceResponse200 = {
   status: 200
 }
 
-export type projectsControllerUnarchiveResourceResponse201 = {
-  data: ProjectResourceResponseDto
-  status: 201
+export type projectsControllerUnarchiveResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUnarchiveResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUnarchiveResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUnarchiveResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUnarchiveResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUnarchiveResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUnarchiveResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUnarchiveResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUnarchiveResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerUnarchiveResourceResponseSuccess = (projectsControllerUnarchiveResourceResponse200 | projectsControllerUnarchiveResourceResponse201) & {
+export type projectsControllerUnarchiveResourceResponseSuccess = (projectsControllerUnarchiveResourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUnarchiveResourceResponse = (projectsControllerUnarchiveResourceResponseSuccess)
+export type projectsControllerUnarchiveResourceResponseError = (projectsControllerUnarchiveResourceResponse400 | projectsControllerUnarchiveResourceResponse401 | projectsControllerUnarchiveResourceResponse403 | projectsControllerUnarchiveResourceResponse404 | projectsControllerUnarchiveResourceResponse409 | projectsControllerUnarchiveResourceResponse412 | projectsControllerUnarchiveResourceResponse422 | projectsControllerUnarchiveResourceResponse429 | projectsControllerUnarchiveResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUnarchiveResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/resources/${id}/unarchive`
+  return `/api/projects/resources/${id}/unarchive`
 }
 
-export const projectsControllerUnarchiveResource = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<projectsControllerUnarchiveResourceResponse> => {
+export const projectsControllerUnarchiveResource = async (id: string, options?: RequestInit): Promise<projectsControllerUnarchiveResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerUnarchiveResourceResponse>(getProjectsControllerUnarchiveResourceUrl(id),
+  return customFetch<projectsControllerUnarchiveResourceResponseSuccess>(getProjectsControllerUnarchiveResourceUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -489,25 +993,79 @@ export type projectsControllerFindOneResponse200 = {
   data: ProjectResponseDto
   status: 200
 }
+
+export type projectsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerFindOneResponseSuccess = (projectsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerFindOneResponseError = (projectsControllerFindOneResponse400 | projectsControllerFindOneResponse401 | projectsControllerFindOneResponse403 | projectsControllerFindOneResponse404 | projectsControllerFindOneResponse409 | projectsControllerFindOneResponse412 | projectsControllerFindOneResponse422 | projectsControllerFindOneResponse429 | projectsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerFindOneResponse = (projectsControllerFindOneResponseSuccess)
+export const getProjectsControllerFindOneUrl = (id: string,
+    params?: ProjectsControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/${id}`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}?${stringifiedParams}` : `/api/projects/${id}`
 }
 
-export const projectsControllerFindOne = async (id: string, options?: RequestInit): Promise<projectsControllerFindOneResponse> => {
+export const projectsControllerFindOne = async (id: string,
+    params?: ProjectsControllerFindOneParams, options?: RequestInit): Promise<projectsControllerFindOneResponseSuccess> => {
   
-  return customFetch<projectsControllerFindOneResponse>(getProjectsControllerFindOneUrl(id),
+  return customFetch<projectsControllerFindOneResponseSuccess>(getProjectsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -525,26 +1083,71 @@ export type projectsControllerUpdateResponse200 = {
   data: ProjectResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateResponseSuccess = (projectsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateResponse = (projectsControllerUpdateResponseSuccess)
+export type projectsControllerUpdateResponseError = (projectsControllerUpdateResponse400 | projectsControllerUpdateResponse401 | projectsControllerUpdateResponse403 | projectsControllerUpdateResponse404 | projectsControllerUpdateResponse409 | projectsControllerUpdateResponse412 | projectsControllerUpdateResponse422 | projectsControllerUpdateResponse429 | projectsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}`
+  return `/api/projects/${id}`
 }
 
 export const projectsControllerUpdate = async (id: string,
-    updateProjectDto: UpdateProjectDto, options?: RequestInit): Promise<projectsControllerUpdateResponse> => {
+    updateProjectDto: UpdateProjectDto, options?: RequestInit): Promise<projectsControllerUpdateResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateResponse>(getProjectsControllerUpdateUrl(id),
+  return customFetch<projectsControllerUpdateResponseSuccess>(getProjectsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -563,26 +1166,71 @@ export type projectsControllerTransitionStateResponse200 = {
   data: ProjectResponseDto
   status: 200
 }
+
+export type projectsControllerTransitionStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerTransitionStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerTransitionStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerTransitionStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerTransitionStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerTransitionStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerTransitionStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerTransitionStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerTransitionStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerTransitionStateResponseSuccess = (projectsControllerTransitionStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerTransitionStateResponse = (projectsControllerTransitionStateResponseSuccess)
+export type projectsControllerTransitionStateResponseError = (projectsControllerTransitionStateResponse400 | projectsControllerTransitionStateResponse401 | projectsControllerTransitionStateResponse403 | projectsControllerTransitionStateResponse404 | projectsControllerTransitionStateResponse409 | projectsControllerTransitionStateResponse412 | projectsControllerTransitionStateResponse422 | projectsControllerTransitionStateResponse429 | projectsControllerTransitionStateResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerTransitionStateUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/state`
+  return `/api/projects/${id}/state`
 }
 
 export const projectsControllerTransitionState = async (id: string,
-    projectStateTransitionDto: ProjectStateTransitionDto, options?: RequestInit): Promise<projectsControllerTransitionStateResponse> => {
+    projectStateTransitionDto: ProjectStateTransitionDto, options?: RequestInit): Promise<projectsControllerTransitionStateResponseSuccess> => {
   
-  return customFetch<projectsControllerTransitionStateResponse>(getProjectsControllerTransitionStateUrl(id),
+  return customFetch<projectsControllerTransitionStateResponseSuccess>(getProjectsControllerTransitionStateUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -601,26 +1249,71 @@ export type projectsControllerCreateTaskResponse201 = {
   data: ProjectTaskResponseDto
   status: 201
 }
+
+export type projectsControllerCreateTaskResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerCreateTaskResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerCreateTaskResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerCreateTaskResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerCreateTaskResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerCreateTaskResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerCreateTaskResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerCreateTaskResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerCreateTaskResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerCreateTaskResponseSuccess = (projectsControllerCreateTaskResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerCreateTaskResponse = (projectsControllerCreateTaskResponseSuccess)
+export type projectsControllerCreateTaskResponseError = (projectsControllerCreateTaskResponse400 | projectsControllerCreateTaskResponse401 | projectsControllerCreateTaskResponse403 | projectsControllerCreateTaskResponse404 | projectsControllerCreateTaskResponse409 | projectsControllerCreateTaskResponse412 | projectsControllerCreateTaskResponse422 | projectsControllerCreateTaskResponse429 | projectsControllerCreateTaskResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerCreateTaskUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/tasks`
+  return `/api/projects/${id}/tasks`
 }
 
 export const projectsControllerCreateTask = async (id: string,
-    createProjectTaskDto: CreateProjectTaskDto, options?: RequestInit): Promise<projectsControllerCreateTaskResponse> => {
+    createProjectTaskDto: CreateProjectTaskDto, options?: RequestInit): Promise<projectsControllerCreateTaskResponseSuccess> => {
   
-  return customFetch<projectsControllerCreateTaskResponse>(getProjectsControllerCreateTaskUrl(id),
+  return customFetch<projectsControllerCreateTaskResponseSuccess>(getProjectsControllerCreateTaskUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -639,13 +1332,58 @@ export type projectsControllerUpdateTaskResponse200 = {
   data: ProjectTaskResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateTaskResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateTaskResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateTaskResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateTaskResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateTaskResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateTaskResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateTaskResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateTaskResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateTaskResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateTaskResponseSuccess = (projectsControllerUpdateTaskResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateTaskResponse = (projectsControllerUpdateTaskResponseSuccess)
+export type projectsControllerUpdateTaskResponseError = (projectsControllerUpdateTaskResponse400 | projectsControllerUpdateTaskResponse401 | projectsControllerUpdateTaskResponse403 | projectsControllerUpdateTaskResponse404 | projectsControllerUpdateTaskResponse409 | projectsControllerUpdateTaskResponse412 | projectsControllerUpdateTaskResponse422 | projectsControllerUpdateTaskResponse429 | projectsControllerUpdateTaskResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateTaskUrl = (id: string,
     taskId: string,) => {
@@ -653,14 +1391,14 @@ export const getProjectsControllerUpdateTaskUrl = (id: string,
 
   
 
-  return `/projects/${id}/tasks/${taskId}`
+  return `/api/projects/${id}/tasks/${taskId}`
 }
 
 export const projectsControllerUpdateTask = async (id: string,
     taskId: string,
-    updateProjectTaskDto: UpdateProjectTaskDto, options?: RequestInit): Promise<projectsControllerUpdateTaskResponse> => {
+    updateProjectTaskDto: UpdateProjectTaskDto, options?: RequestInit): Promise<projectsControllerUpdateTaskResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateTaskResponse>(getProjectsControllerUpdateTaskUrl(id,taskId),
+  return customFetch<projectsControllerUpdateTaskResponseSuccess>(getProjectsControllerUpdateTaskUrl(id,taskId),
   {      
     ...options,
     method: 'PATCH',
@@ -679,13 +1417,58 @@ export type projectsControllerDeleteTaskResponse200 = {
   data: ProjectsControllerDeleteTask200
   status: 200
 }
+
+export type projectsControllerDeleteTaskResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerDeleteTaskResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerDeleteTaskResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerDeleteTaskResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerDeleteTaskResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerDeleteTaskResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerDeleteTaskResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerDeleteTaskResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerDeleteTaskResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerDeleteTaskResponseSuccess = (projectsControllerDeleteTaskResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerDeleteTaskResponse = (projectsControllerDeleteTaskResponseSuccess)
+export type projectsControllerDeleteTaskResponseError = (projectsControllerDeleteTaskResponse400 | projectsControllerDeleteTaskResponse401 | projectsControllerDeleteTaskResponse403 | projectsControllerDeleteTaskResponse404 | projectsControllerDeleteTaskResponse409 | projectsControllerDeleteTaskResponse412 | projectsControllerDeleteTaskResponse422 | projectsControllerDeleteTaskResponse429 | projectsControllerDeleteTaskResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerDeleteTaskUrl = (id: string,
     taskId: string,) => {
@@ -693,13 +1476,13 @@ export const getProjectsControllerDeleteTaskUrl = (id: string,
 
   
 
-  return `/projects/${id}/tasks/${taskId}`
+  return `/api/projects/${id}/tasks/${taskId}`
 }
 
 export const projectsControllerDeleteTask = async (id: string,
-    taskId: string, options?: RequestInit): Promise<projectsControllerDeleteTaskResponse> => {
+    taskId: string, options?: RequestInit): Promise<projectsControllerDeleteTaskResponseSuccess> => {
   
-  return customFetch<projectsControllerDeleteTaskResponse>(getProjectsControllerDeleteTaskUrl(id,taskId),
+  return customFetch<projectsControllerDeleteTaskResponseSuccess>(getProjectsControllerDeleteTaskUrl(id,taskId),
   {      
     ...options,
     method: 'DELETE'
@@ -717,26 +1500,71 @@ export type projectsControllerCreateBudgetLineResponse201 = {
   data: ProjectBudgetLineResponseDto
   status: 201
 }
+
+export type projectsControllerCreateBudgetLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerCreateBudgetLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerCreateBudgetLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerCreateBudgetLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerCreateBudgetLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerCreateBudgetLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerCreateBudgetLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerCreateBudgetLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerCreateBudgetLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerCreateBudgetLineResponseSuccess = (projectsControllerCreateBudgetLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerCreateBudgetLineResponse = (projectsControllerCreateBudgetLineResponseSuccess)
+export type projectsControllerCreateBudgetLineResponseError = (projectsControllerCreateBudgetLineResponse400 | projectsControllerCreateBudgetLineResponse401 | projectsControllerCreateBudgetLineResponse403 | projectsControllerCreateBudgetLineResponse404 | projectsControllerCreateBudgetLineResponse409 | projectsControllerCreateBudgetLineResponse412 | projectsControllerCreateBudgetLineResponse422 | projectsControllerCreateBudgetLineResponse429 | projectsControllerCreateBudgetLineResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerCreateBudgetLineUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/budget-lines`
+  return `/api/projects/${id}/budget-lines`
 }
 
 export const projectsControllerCreateBudgetLine = async (id: string,
-    createProjectBudgetLineDto: CreateProjectBudgetLineDto, options?: RequestInit): Promise<projectsControllerCreateBudgetLineResponse> => {
+    createProjectBudgetLineDto: CreateProjectBudgetLineDto, options?: RequestInit): Promise<projectsControllerCreateBudgetLineResponseSuccess> => {
   
-  return customFetch<projectsControllerCreateBudgetLineResponse>(getProjectsControllerCreateBudgetLineUrl(id),
+  return customFetch<projectsControllerCreateBudgetLineResponseSuccess>(getProjectsControllerCreateBudgetLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -755,13 +1583,58 @@ export type projectsControllerUpdateBudgetLineResponse200 = {
   data: ProjectBudgetLineResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateBudgetLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateBudgetLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateBudgetLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateBudgetLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateBudgetLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateBudgetLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateBudgetLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateBudgetLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateBudgetLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateBudgetLineResponseSuccess = (projectsControllerUpdateBudgetLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateBudgetLineResponse = (projectsControllerUpdateBudgetLineResponseSuccess)
+export type projectsControllerUpdateBudgetLineResponseError = (projectsControllerUpdateBudgetLineResponse400 | projectsControllerUpdateBudgetLineResponse401 | projectsControllerUpdateBudgetLineResponse403 | projectsControllerUpdateBudgetLineResponse404 | projectsControllerUpdateBudgetLineResponse409 | projectsControllerUpdateBudgetLineResponse412 | projectsControllerUpdateBudgetLineResponse422 | projectsControllerUpdateBudgetLineResponse429 | projectsControllerUpdateBudgetLineResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateBudgetLineUrl = (id: string,
     lineId: string,) => {
@@ -769,14 +1642,14 @@ export const getProjectsControllerUpdateBudgetLineUrl = (id: string,
 
   
 
-  return `/projects/${id}/budget-lines/${lineId}`
+  return `/api/projects/${id}/budget-lines/${lineId}`
 }
 
 export const projectsControllerUpdateBudgetLine = async (id: string,
     lineId: string,
-    updateProjectBudgetLineDto: UpdateProjectBudgetLineDto, options?: RequestInit): Promise<projectsControllerUpdateBudgetLineResponse> => {
+    updateProjectBudgetLineDto: UpdateProjectBudgetLineDto, options?: RequestInit): Promise<projectsControllerUpdateBudgetLineResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateBudgetLineResponse>(getProjectsControllerUpdateBudgetLineUrl(id,lineId),
+  return customFetch<projectsControllerUpdateBudgetLineResponseSuccess>(getProjectsControllerUpdateBudgetLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -795,13 +1668,58 @@ export type projectsControllerDeleteBudgetLineResponse200 = {
   data: ProjectsControllerDeleteBudgetLine200
   status: 200
 }
+
+export type projectsControllerDeleteBudgetLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerDeleteBudgetLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerDeleteBudgetLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerDeleteBudgetLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerDeleteBudgetLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerDeleteBudgetLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerDeleteBudgetLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerDeleteBudgetLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerDeleteBudgetLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerDeleteBudgetLineResponseSuccess = (projectsControllerDeleteBudgetLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerDeleteBudgetLineResponse = (projectsControllerDeleteBudgetLineResponseSuccess)
+export type projectsControllerDeleteBudgetLineResponseError = (projectsControllerDeleteBudgetLineResponse400 | projectsControllerDeleteBudgetLineResponse401 | projectsControllerDeleteBudgetLineResponse403 | projectsControllerDeleteBudgetLineResponse404 | projectsControllerDeleteBudgetLineResponse409 | projectsControllerDeleteBudgetLineResponse412 | projectsControllerDeleteBudgetLineResponse422 | projectsControllerDeleteBudgetLineResponse429 | projectsControllerDeleteBudgetLineResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerDeleteBudgetLineUrl = (id: string,
     lineId: string,) => {
@@ -809,13 +1727,13 @@ export const getProjectsControllerDeleteBudgetLineUrl = (id: string,
 
   
 
-  return `/projects/${id}/budget-lines/${lineId}`
+  return `/api/projects/${id}/budget-lines/${lineId}`
 }
 
 export const projectsControllerDeleteBudgetLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<projectsControllerDeleteBudgetLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<projectsControllerDeleteBudgetLineResponseSuccess> => {
   
-  return customFetch<projectsControllerDeleteBudgetLineResponse>(getProjectsControllerDeleteBudgetLineUrl(id,lineId),
+  return customFetch<projectsControllerDeleteBudgetLineResponseSuccess>(getProjectsControllerDeleteBudgetLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -829,30 +1747,75 @@ export const projectsControllerDeleteBudgetLine = async (id: string,
  * Issue physical materials from warehouse bin to a project task
  * @summary Issue Inventory to Project
  */
-export type projectsControllerIssueInventoryResponse201 = {
+export type projectsControllerIssueInventoryResponse200 = {
   data: ProjectLedgerEntryResponseDto
-  status: 201
+  status: 200
+}
+
+export type projectsControllerIssueInventoryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerIssueInventoryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerIssueInventoryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerIssueInventoryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerIssueInventoryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerIssueInventoryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerIssueInventoryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerIssueInventoryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerIssueInventoryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerIssueInventoryResponseSuccess = (projectsControllerIssueInventoryResponse201) & {
+export type projectsControllerIssueInventoryResponseSuccess = (projectsControllerIssueInventoryResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerIssueInventoryResponse = (projectsControllerIssueInventoryResponseSuccess)
+export type projectsControllerIssueInventoryResponseError = (projectsControllerIssueInventoryResponse400 | projectsControllerIssueInventoryResponse401 | projectsControllerIssueInventoryResponse403 | projectsControllerIssueInventoryResponse404 | projectsControllerIssueInventoryResponse409 | projectsControllerIssueInventoryResponse412 | projectsControllerIssueInventoryResponse422 | projectsControllerIssueInventoryResponse429 | projectsControllerIssueInventoryResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerIssueInventoryUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/issue-inventory`
+  return `/api/projects/${id}/issue-inventory`
 }
 
 export const projectsControllerIssueInventory = async (id: string,
-    issueInventoryDto: IssueInventoryDto, options?: RequestInit): Promise<projectsControllerIssueInventoryResponse> => {
+    issueInventoryDto: IssueInventoryDto, options?: RequestInit): Promise<projectsControllerIssueInventoryResponseSuccess> => {
   
-  return customFetch<projectsControllerIssueInventoryResponse>(getProjectsControllerIssueInventoryUrl(id),
+  return customFetch<projectsControllerIssueInventoryResponseSuccess>(getProjectsControllerIssueInventoryUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -867,30 +1830,75 @@ export const projectsControllerIssueInventory = async (id: string,
  * Return unused project materials back to warehouse bin with cost credit
  * @summary Return Inventory from Project
  */
-export type projectsControllerReturnInventoryResponse201 = {
+export type projectsControllerReturnInventoryResponse200 = {
   data: ProjectLedgerEntryResponseDto
-  status: 201
+  status: 200
+}
+
+export type projectsControllerReturnInventoryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerReturnInventoryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerReturnInventoryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerReturnInventoryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerReturnInventoryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerReturnInventoryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerReturnInventoryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerReturnInventoryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerReturnInventoryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerReturnInventoryResponseSuccess = (projectsControllerReturnInventoryResponse201) & {
+export type projectsControllerReturnInventoryResponseSuccess = (projectsControllerReturnInventoryResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerReturnInventoryResponse = (projectsControllerReturnInventoryResponseSuccess)
+export type projectsControllerReturnInventoryResponseError = (projectsControllerReturnInventoryResponse400 | projectsControllerReturnInventoryResponse401 | projectsControllerReturnInventoryResponse403 | projectsControllerReturnInventoryResponse404 | projectsControllerReturnInventoryResponse409 | projectsControllerReturnInventoryResponse412 | projectsControllerReturnInventoryResponse422 | projectsControllerReturnInventoryResponse429 | projectsControllerReturnInventoryResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerReturnInventoryUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/return-inventory`
+  return `/api/projects/${id}/return-inventory`
 }
 
 export const projectsControllerReturnInventory = async (id: string,
-    returnInventoryDto: ReturnInventoryDto, options?: RequestInit): Promise<projectsControllerReturnInventoryResponse> => {
+    returnInventoryDto: ReturnInventoryDto, options?: RequestInit): Promise<projectsControllerReturnInventoryResponseSuccess> => {
   
-  return customFetch<projectsControllerReturnInventoryResponse>(getProjectsControllerReturnInventoryUrl(id),
+  return customFetch<projectsControllerReturnInventoryResponseSuccess>(getProjectsControllerReturnInventoryUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -905,30 +1913,75 @@ export const projectsControllerReturnInventory = async (id: string,
  * Record actual labor, contractor, or equipment usage against a project task
  * @summary Consume Resource on Project
  */
-export type projectsControllerConsumeResourceResponse201 = {
+export type projectsControllerConsumeResourceResponse200 = {
   data: ProjectLedgerEntryResponseDto
-  status: 201
+  status: 200
+}
+
+export type projectsControllerConsumeResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerConsumeResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerConsumeResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerConsumeResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerConsumeResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerConsumeResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerConsumeResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerConsumeResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerConsumeResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerConsumeResourceResponseSuccess = (projectsControllerConsumeResourceResponse201) & {
+export type projectsControllerConsumeResourceResponseSuccess = (projectsControllerConsumeResourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerConsumeResourceResponse = (projectsControllerConsumeResourceResponseSuccess)
+export type projectsControllerConsumeResourceResponseError = (projectsControllerConsumeResourceResponse400 | projectsControllerConsumeResourceResponse401 | projectsControllerConsumeResourceResponse403 | projectsControllerConsumeResourceResponse404 | projectsControllerConsumeResourceResponse409 | projectsControllerConsumeResourceResponse412 | projectsControllerConsumeResourceResponse422 | projectsControllerConsumeResourceResponse429 | projectsControllerConsumeResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerConsumeResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/consume-resource`
+  return `/api/projects/${id}/consume-resource`
 }
 
 export const projectsControllerConsumeResource = async (id: string,
-    consumeResourceDto: ConsumeResourceDto, options?: RequestInit): Promise<projectsControllerConsumeResourceResponse> => {
+    consumeResourceDto: ConsumeResourceDto, options?: RequestInit): Promise<projectsControllerConsumeResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerConsumeResourceResponse>(getProjectsControllerConsumeResourceUrl(id),
+  return customFetch<projectsControllerConsumeResourceResponseSuccess>(getProjectsControllerConsumeResourceUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -947,25 +2000,79 @@ export type projectsControllerFindAssignedResourcesResponse200 = {
   data: ProjectResourceAssignmentResponseDto[]
   status: 200
 }
+
+export type projectsControllerFindAssignedResourcesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerFindAssignedResourcesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerFindAssignedResourcesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerFindAssignedResourcesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerFindAssignedResourcesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerFindAssignedResourcesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerFindAssignedResourcesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerFindAssignedResourcesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerFindAssignedResourcesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerFindAssignedResourcesResponseSuccess = (projectsControllerFindAssignedResourcesResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerFindAssignedResourcesResponseError = (projectsControllerFindAssignedResourcesResponse400 | projectsControllerFindAssignedResourcesResponse401 | projectsControllerFindAssignedResourcesResponse403 | projectsControllerFindAssignedResourcesResponse404 | projectsControllerFindAssignedResourcesResponse409 | projectsControllerFindAssignedResourcesResponse412 | projectsControllerFindAssignedResourcesResponse422 | projectsControllerFindAssignedResourcesResponse429 | projectsControllerFindAssignedResourcesResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerFindAssignedResourcesResponse = (projectsControllerFindAssignedResourcesResponseSuccess)
+export const getProjectsControllerFindAssignedResourcesUrl = (id: string,
+    params?: ProjectsControllerFindAssignedResourcesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerFindAssignedResourcesUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/${id}/resources/assigned`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}/resources/assigned?${stringifiedParams}` : `/api/projects/${id}/resources/assigned`
 }
 
-export const projectsControllerFindAssignedResources = async (id: string, options?: RequestInit): Promise<projectsControllerFindAssignedResourcesResponse> => {
+export const projectsControllerFindAssignedResources = async (id: string,
+    params?: ProjectsControllerFindAssignedResourcesParams, options?: RequestInit): Promise<projectsControllerFindAssignedResourcesResponseSuccess> => {
   
-  return customFetch<projectsControllerFindAssignedResourcesResponse>(getProjectsControllerFindAssignedResourcesUrl(id),
+  return customFetch<projectsControllerFindAssignedResourcesResponseSuccess>(getProjectsControllerFindAssignedResourcesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -983,26 +2090,71 @@ export type projectsControllerAssignResourceResponse201 = {
   data: ProjectResourceAssignmentResponseDto
   status: 201
 }
+
+export type projectsControllerAssignResourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerAssignResourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerAssignResourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerAssignResourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerAssignResourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerAssignResourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerAssignResourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerAssignResourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerAssignResourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerAssignResourceResponseSuccess = (projectsControllerAssignResourceResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerAssignResourceResponse = (projectsControllerAssignResourceResponseSuccess)
+export type projectsControllerAssignResourceResponseError = (projectsControllerAssignResourceResponse400 | projectsControllerAssignResourceResponse401 | projectsControllerAssignResourceResponse403 | projectsControllerAssignResourceResponse404 | projectsControllerAssignResourceResponse409 | projectsControllerAssignResourceResponse412 | projectsControllerAssignResourceResponse422 | projectsControllerAssignResourceResponse429 | projectsControllerAssignResourceResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerAssignResourceUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/resources/assigned`
+  return `/api/projects/${id}/resources/assigned`
 }
 
 export const projectsControllerAssignResource = async (id: string,
-    assignProjectResourceDto: AssignProjectResourceDto, options?: RequestInit): Promise<projectsControllerAssignResourceResponse> => {
+    assignProjectResourceDto: AssignProjectResourceDto, options?: RequestInit): Promise<projectsControllerAssignResourceResponseSuccess> => {
   
-  return customFetch<projectsControllerAssignResourceResponse>(getProjectsControllerAssignResourceUrl(id),
+  return customFetch<projectsControllerAssignResourceResponseSuccess>(getProjectsControllerAssignResourceUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1021,13 +2173,58 @@ export type projectsControllerRemoveResourceAssignmentResponse200 = {
   data: ProjectsControllerRemoveResourceAssignment200
   status: 200
 }
+
+export type projectsControllerRemoveResourceAssignmentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerRemoveResourceAssignmentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerRemoveResourceAssignmentResponseSuccess = (projectsControllerRemoveResourceAssignmentResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerRemoveResourceAssignmentResponse = (projectsControllerRemoveResourceAssignmentResponseSuccess)
+export type projectsControllerRemoveResourceAssignmentResponseError = (projectsControllerRemoveResourceAssignmentResponse400 | projectsControllerRemoveResourceAssignmentResponse401 | projectsControllerRemoveResourceAssignmentResponse403 | projectsControllerRemoveResourceAssignmentResponse404 | projectsControllerRemoveResourceAssignmentResponse409 | projectsControllerRemoveResourceAssignmentResponse412 | projectsControllerRemoveResourceAssignmentResponse422 | projectsControllerRemoveResourceAssignmentResponse429 | projectsControllerRemoveResourceAssignmentResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerRemoveResourceAssignmentUrl = (id: string,
     resourceId: string,) => {
@@ -1035,13 +2232,13 @@ export const getProjectsControllerRemoveResourceAssignmentUrl = (id: string,
 
   
 
-  return `/projects/${id}/resources/assigned/${resourceId}`
+  return `/api/projects/${id}/resources/assigned/${resourceId}`
 }
 
 export const projectsControllerRemoveResourceAssignment = async (id: string,
-    resourceId: string, options?: RequestInit): Promise<projectsControllerRemoveResourceAssignmentResponse> => {
+    resourceId: string, options?: RequestInit): Promise<projectsControllerRemoveResourceAssignmentResponseSuccess> => {
   
-  return customFetch<projectsControllerRemoveResourceAssignmentResponse>(getProjectsControllerRemoveResourceAssignmentUrl(id,resourceId),
+  return customFetch<projectsControllerRemoveResourceAssignmentResponseSuccess>(getProjectsControllerRemoveResourceAssignmentUrl(id,resourceId),
   {      
     ...options,
     method: 'DELETE'
@@ -1059,26 +2256,71 @@ export type projectsControllerConsumeExpenseResponse201 = {
   data: ProjectLedgerEntryResponseDto
   status: 201
 }
+
+export type projectsControllerConsumeExpenseResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerConsumeExpenseResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerConsumeExpenseResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerConsumeExpenseResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerConsumeExpenseResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerConsumeExpenseResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerConsumeExpenseResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerConsumeExpenseResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerConsumeExpenseResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerConsumeExpenseResponseSuccess = (projectsControllerConsumeExpenseResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerConsumeExpenseResponse = (projectsControllerConsumeExpenseResponseSuccess)
+export type projectsControllerConsumeExpenseResponseError = (projectsControllerConsumeExpenseResponse400 | projectsControllerConsumeExpenseResponse401 | projectsControllerConsumeExpenseResponse403 | projectsControllerConsumeExpenseResponse404 | projectsControllerConsumeExpenseResponse409 | projectsControllerConsumeExpenseResponse412 | projectsControllerConsumeExpenseResponse422 | projectsControllerConsumeExpenseResponse429 | projectsControllerConsumeExpenseResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerConsumeExpenseUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/expenses`
+  return `/api/projects/${id}/expenses`
 }
 
 export const projectsControllerConsumeExpense = async (id: string,
-    consumeExpenseDto: ConsumeExpenseDto, options?: RequestInit): Promise<projectsControllerConsumeExpenseResponse> => {
+    consumeExpenseDto: ConsumeExpenseDto, options?: RequestInit): Promise<projectsControllerConsumeExpenseResponseSuccess> => {
   
-  return customFetch<projectsControllerConsumeExpenseResponse>(getProjectsControllerConsumeExpenseUrl(id),
+  return customFetch<projectsControllerConsumeExpenseResponseSuccess>(getProjectsControllerConsumeExpenseUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1093,30 +2335,75 @@ export const projectsControllerConsumeExpense = async (id: string,
  * Record an actual out-of-pocket, permit, lodging, or direct vendor expense against a project task
  * @summary Consume Expense on Project (Alias)
  */
-export type projectsControllerConsumeExpenseAliasResponse201 = {
+export type projectsControllerConsumeExpenseAliasResponse200 = {
   data: ProjectLedgerEntryResponseDto
-  status: 201
+  status: 200
+}
+
+export type projectsControllerConsumeExpenseAliasResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerConsumeExpenseAliasResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerConsumeExpenseAliasResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerConsumeExpenseAliasResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerConsumeExpenseAliasResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerConsumeExpenseAliasResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerConsumeExpenseAliasResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerConsumeExpenseAliasResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerConsumeExpenseAliasResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerConsumeExpenseAliasResponseSuccess = (projectsControllerConsumeExpenseAliasResponse201) & {
+export type projectsControllerConsumeExpenseAliasResponseSuccess = (projectsControllerConsumeExpenseAliasResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerConsumeExpenseAliasResponse = (projectsControllerConsumeExpenseAliasResponseSuccess)
+export type projectsControllerConsumeExpenseAliasResponseError = (projectsControllerConsumeExpenseAliasResponse400 | projectsControllerConsumeExpenseAliasResponse401 | projectsControllerConsumeExpenseAliasResponse403 | projectsControllerConsumeExpenseAliasResponse404 | projectsControllerConsumeExpenseAliasResponse409 | projectsControllerConsumeExpenseAliasResponse412 | projectsControllerConsumeExpenseAliasResponse422 | projectsControllerConsumeExpenseAliasResponse429 | projectsControllerConsumeExpenseAliasResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerConsumeExpenseAliasUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/consume-expense`
+  return `/api/projects/${id}/consume-expense`
 }
 
 export const projectsControllerConsumeExpenseAlias = async (id: string,
-    consumeExpenseDto: ConsumeExpenseDto, options?: RequestInit): Promise<projectsControllerConsumeExpenseAliasResponse> => {
+    consumeExpenseDto: ConsumeExpenseDto, options?: RequestInit): Promise<projectsControllerConsumeExpenseAliasResponseSuccess> => {
   
-  return customFetch<projectsControllerConsumeExpenseAliasResponse>(getProjectsControllerConsumeExpenseAliasUrl(id),
+  return customFetch<projectsControllerConsumeExpenseAliasResponseSuccess>(getProjectsControllerConsumeExpenseAliasUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1135,13 +2422,58 @@ export type projectsControllerGetLedgerEntriesResponse200 = {
   data: ProjectsControllerGetLedgerEntries200
   status: 200
 }
+
+export type projectsControllerGetLedgerEntriesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerGetLedgerEntriesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerGetLedgerEntriesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerGetLedgerEntriesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerGetLedgerEntriesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerGetLedgerEntriesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerGetLedgerEntriesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerGetLedgerEntriesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerGetLedgerEntriesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerGetLedgerEntriesResponseSuccess = (projectsControllerGetLedgerEntriesResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerGetLedgerEntriesResponse = (projectsControllerGetLedgerEntriesResponseSuccess)
+export type projectsControllerGetLedgerEntriesResponseError = (projectsControllerGetLedgerEntriesResponse400 | projectsControllerGetLedgerEntriesResponse401 | projectsControllerGetLedgerEntriesResponse403 | projectsControllerGetLedgerEntriesResponse404 | projectsControllerGetLedgerEntriesResponse409 | projectsControllerGetLedgerEntriesResponse412 | projectsControllerGetLedgerEntriesResponse422 | projectsControllerGetLedgerEntriesResponse429 | projectsControllerGetLedgerEntriesResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerGetLedgerEntriesUrl = (id: string,
     params?: ProjectsControllerGetLedgerEntriesParams,) => {
@@ -1156,13 +2488,13 @@ export const getProjectsControllerGetLedgerEntriesUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/projects/${id}/ledger-entries?${stringifiedParams}` : `/projects/${id}/ledger-entries`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}/ledger-entries?${stringifiedParams}` : `/api/projects/${id}/ledger-entries`
 }
 
 export const projectsControllerGetLedgerEntries = async (id: string,
-    params?: ProjectsControllerGetLedgerEntriesParams, options?: RequestInit): Promise<projectsControllerGetLedgerEntriesResponse> => {
+    params?: ProjectsControllerGetLedgerEntriesParams, options?: RequestInit): Promise<projectsControllerGetLedgerEntriesResponseSuccess> => {
   
-  return customFetch<projectsControllerGetLedgerEntriesResponse>(getProjectsControllerGetLedgerEntriesUrl(id,params),
+  return customFetch<projectsControllerGetLedgerEntriesResponseSuccess>(getProjectsControllerGetLedgerEntriesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1180,13 +2512,58 @@ export type projectsControllerUpdateLedgerEntryResponse200 = {
   data: ProjectLedgerEntryResponseDto
   status: 200
 }
+
+export type projectsControllerUpdateLedgerEntryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerUpdateLedgerEntryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerUpdateLedgerEntryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerUpdateLedgerEntryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerUpdateLedgerEntryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerUpdateLedgerEntryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerUpdateLedgerEntryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerUpdateLedgerEntryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerUpdateLedgerEntryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerUpdateLedgerEntryResponseSuccess = (projectsControllerUpdateLedgerEntryResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerUpdateLedgerEntryResponse = (projectsControllerUpdateLedgerEntryResponseSuccess)
+export type projectsControllerUpdateLedgerEntryResponseError = (projectsControllerUpdateLedgerEntryResponse400 | projectsControllerUpdateLedgerEntryResponse401 | projectsControllerUpdateLedgerEntryResponse403 | projectsControllerUpdateLedgerEntryResponse404 | projectsControllerUpdateLedgerEntryResponse409 | projectsControllerUpdateLedgerEntryResponse412 | projectsControllerUpdateLedgerEntryResponse422 | projectsControllerUpdateLedgerEntryResponse429 | projectsControllerUpdateLedgerEntryResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerUpdateLedgerEntryUrl = (id: string,
     ledgerId: string,) => {
@@ -1194,14 +2571,14 @@ export const getProjectsControllerUpdateLedgerEntryUrl = (id: string,
 
   
 
-  return `/projects/${id}/ledger-entries/${ledgerId}`
+  return `/api/projects/${id}/ledger-entries/${ledgerId}`
 }
 
 export const projectsControllerUpdateLedgerEntry = async (id: string,
     ledgerId: string,
-    updateProjectLedgerEntryDto: UpdateProjectLedgerEntryDto, options?: RequestInit): Promise<projectsControllerUpdateLedgerEntryResponse> => {
+    updateProjectLedgerEntryDto: UpdateProjectLedgerEntryDto, options?: RequestInit): Promise<projectsControllerUpdateLedgerEntryResponseSuccess> => {
   
-  return customFetch<projectsControllerUpdateLedgerEntryResponse>(getProjectsControllerUpdateLedgerEntryUrl(id,ledgerId),
+  return customFetch<projectsControllerUpdateLedgerEntryResponseSuccess>(getProjectsControllerUpdateLedgerEntryUrl(id,ledgerId),
   {      
     ...options,
     method: 'PATCH',
@@ -1220,13 +2597,58 @@ export type projectsControllerDeleteLedgerEntryResponse200 = {
   data: ProjectsControllerDeleteLedgerEntry200
   status: 200
 }
+
+export type projectsControllerDeleteLedgerEntryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerDeleteLedgerEntryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerDeleteLedgerEntryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerDeleteLedgerEntryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerDeleteLedgerEntryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerDeleteLedgerEntryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerDeleteLedgerEntryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerDeleteLedgerEntryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerDeleteLedgerEntryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerDeleteLedgerEntryResponseSuccess = (projectsControllerDeleteLedgerEntryResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerDeleteLedgerEntryResponse = (projectsControllerDeleteLedgerEntryResponseSuccess)
+export type projectsControllerDeleteLedgerEntryResponseError = (projectsControllerDeleteLedgerEntryResponse400 | projectsControllerDeleteLedgerEntryResponse401 | projectsControllerDeleteLedgerEntryResponse403 | projectsControllerDeleteLedgerEntryResponse404 | projectsControllerDeleteLedgerEntryResponse409 | projectsControllerDeleteLedgerEntryResponse412 | projectsControllerDeleteLedgerEntryResponse422 | projectsControllerDeleteLedgerEntryResponse429 | projectsControllerDeleteLedgerEntryResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerDeleteLedgerEntryUrl = (id: string,
     ledgerId: string,) => {
@@ -1234,13 +2656,13 @@ export const getProjectsControllerDeleteLedgerEntryUrl = (id: string,
 
   
 
-  return `/projects/${id}/ledger-entries/${ledgerId}`
+  return `/api/projects/${id}/ledger-entries/${ledgerId}`
 }
 
 export const projectsControllerDeleteLedgerEntry = async (id: string,
-    ledgerId: string, options?: RequestInit): Promise<projectsControllerDeleteLedgerEntryResponse> => {
+    ledgerId: string, options?: RequestInit): Promise<projectsControllerDeleteLedgerEntryResponseSuccess> => {
   
-  return customFetch<projectsControllerDeleteLedgerEntryResponse>(getProjectsControllerDeleteLedgerEntryUrl(id,ledgerId),
+  return customFetch<projectsControllerDeleteLedgerEntryResponseSuccess>(getProjectsControllerDeleteLedgerEntryUrl(id,ledgerId),
   {      
     ...options,
     method: 'DELETE'
@@ -1258,13 +2680,58 @@ export type projectsControllerSetLedgerEntryBillableResponse200 = {
   data: ProjectLedgerEntryResponseDto
   status: 200
 }
+
+export type projectsControllerSetLedgerEntryBillableResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerSetLedgerEntryBillableResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerSetLedgerEntryBillableResponseSuccess = (projectsControllerSetLedgerEntryBillableResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerSetLedgerEntryBillableResponse = (projectsControllerSetLedgerEntryBillableResponseSuccess)
+export type projectsControllerSetLedgerEntryBillableResponseError = (projectsControllerSetLedgerEntryBillableResponse400 | projectsControllerSetLedgerEntryBillableResponse401 | projectsControllerSetLedgerEntryBillableResponse403 | projectsControllerSetLedgerEntryBillableResponse404 | projectsControllerSetLedgerEntryBillableResponse409 | projectsControllerSetLedgerEntryBillableResponse412 | projectsControllerSetLedgerEntryBillableResponse422 | projectsControllerSetLedgerEntryBillableResponse429 | projectsControllerSetLedgerEntryBillableResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerSetLedgerEntryBillableUrl = (id: string,
     ledgerId: string,) => {
@@ -1272,14 +2739,14 @@ export const getProjectsControllerSetLedgerEntryBillableUrl = (id: string,
 
   
 
-  return `/projects/${id}/ledger-entries/${ledgerId}/billable`
+  return `/api/projects/${id}/ledger-entries/${ledgerId}/billable`
 }
 
 export const projectsControllerSetLedgerEntryBillable = async (id: string,
     ledgerId: string,
-    setLedgerEntryBillableDto: SetLedgerEntryBillableDto, options?: RequestInit): Promise<projectsControllerSetLedgerEntryBillableResponse> => {
+    setLedgerEntryBillableDto: SetLedgerEntryBillableDto, options?: RequestInit): Promise<projectsControllerSetLedgerEntryBillableResponseSuccess> => {
   
-  return customFetch<projectsControllerSetLedgerEntryBillableResponse>(getProjectsControllerSetLedgerEntryBillableUrl(id,ledgerId),
+  return customFetch<projectsControllerSetLedgerEntryBillableResponseSuccess>(getProjectsControllerSetLedgerEntryBillableUrl(id,ledgerId),
   {      
     ...options,
     method: 'PATCH',
@@ -1298,25 +2765,79 @@ export type projectsControllerGetProfitabilityResponse200 = {
   data: ProjectProfitabilityResponseDto
   status: 200
 }
+
+export type projectsControllerGetProfitabilityResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerGetProfitabilityResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerGetProfitabilityResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerGetProfitabilityResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerGetProfitabilityResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerGetProfitabilityResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerGetProfitabilityResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerGetProfitabilityResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerGetProfitabilityResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerGetProfitabilityResponseSuccess = (projectsControllerGetProfitabilityResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerGetProfitabilityResponseError = (projectsControllerGetProfitabilityResponse400 | projectsControllerGetProfitabilityResponse401 | projectsControllerGetProfitabilityResponse403 | projectsControllerGetProfitabilityResponse404 | projectsControllerGetProfitabilityResponse409 | projectsControllerGetProfitabilityResponse412 | projectsControllerGetProfitabilityResponse422 | projectsControllerGetProfitabilityResponse429 | projectsControllerGetProfitabilityResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerGetProfitabilityResponse = (projectsControllerGetProfitabilityResponseSuccess)
+export const getProjectsControllerGetProfitabilityUrl = (id: string,
+    params?: ProjectsControllerGetProfitabilityParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerGetProfitabilityUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/${id}/profitability`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}/profitability?${stringifiedParams}` : `/api/projects/${id}/profitability`
 }
 
-export const projectsControllerGetProfitability = async (id: string, options?: RequestInit): Promise<projectsControllerGetProfitabilityResponse> => {
+export const projectsControllerGetProfitability = async (id: string,
+    params?: ProjectsControllerGetProfitabilityParams, options?: RequestInit): Promise<projectsControllerGetProfitabilityResponseSuccess> => {
   
-  return customFetch<projectsControllerGetProfitabilityResponse>(getProjectsControllerGetProfitabilityUrl(id),
+  return customFetch<projectsControllerGetProfitabilityResponseSuccess>(getProjectsControllerGetProfitabilityUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1330,30 +2851,75 @@ export const projectsControllerGetProfitability = async (id: string, options?: R
  * Generate a native Sales Invoice for project time & materials, milestones, or progress drawdowns, update project subledger billing status, and post to General Ledger.
  * @summary Bill Project (Generate Sales Invoice)
  */
-export type projectsControllerBillProjectResponse201 = {
+export type projectsControllerBillProjectResponse200 = {
   data: ProjectBillingResponseDto
-  status: 201
+  status: 200
+}
+
+export type projectsControllerBillProjectResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerBillProjectResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerBillProjectResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerBillProjectResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerBillProjectResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerBillProjectResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerBillProjectResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerBillProjectResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerBillProjectResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type projectsControllerBillProjectResponseSuccess = (projectsControllerBillProjectResponse201) & {
+export type projectsControllerBillProjectResponseSuccess = (projectsControllerBillProjectResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerBillProjectResponse = (projectsControllerBillProjectResponseSuccess)
+export type projectsControllerBillProjectResponseError = (projectsControllerBillProjectResponse400 | projectsControllerBillProjectResponse401 | projectsControllerBillProjectResponse403 | projectsControllerBillProjectResponse404 | projectsControllerBillProjectResponse409 | projectsControllerBillProjectResponse412 | projectsControllerBillProjectResponse422 | projectsControllerBillProjectResponse429 | projectsControllerBillProjectResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerBillProjectUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/bill`
+  return `/api/projects/${id}/bill`
 }
 
 export const projectsControllerBillProject = async (id: string,
-    billProjectDto: BillProjectDto, options?: RequestInit): Promise<projectsControllerBillProjectResponse> => {
+    billProjectDto: BillProjectDto, options?: RequestInit): Promise<projectsControllerBillProjectResponseSuccess> => {
   
-  return customFetch<projectsControllerBillProjectResponse>(getProjectsControllerBillProjectUrl(id),
+  return customFetch<projectsControllerBillProjectResponseSuccess>(getProjectsControllerBillProjectUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1372,25 +2938,79 @@ export type projectsControllerGetInvoicesResponse200 = {
   data: SalesInvoiceResponseDto[]
   status: 200
 }
+
+export type projectsControllerGetInvoicesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerGetInvoicesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerGetInvoicesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerGetInvoicesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerGetInvoicesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerGetInvoicesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerGetInvoicesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerGetInvoicesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerGetInvoicesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerGetInvoicesResponseSuccess = (projectsControllerGetInvoicesResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerGetInvoicesResponseError = (projectsControllerGetInvoicesResponse400 | projectsControllerGetInvoicesResponse401 | projectsControllerGetInvoicesResponse403 | projectsControllerGetInvoicesResponse404 | projectsControllerGetInvoicesResponse409 | projectsControllerGetInvoicesResponse412 | projectsControllerGetInvoicesResponse422 | projectsControllerGetInvoicesResponse429 | projectsControllerGetInvoicesResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerGetInvoicesResponse = (projectsControllerGetInvoicesResponseSuccess)
+export const getProjectsControllerGetInvoicesUrl = (id: string,
+    params?: ProjectsControllerGetInvoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerGetInvoicesUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/${id}/invoices`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}/invoices?${stringifiedParams}` : `/api/projects/${id}/invoices`
 }
 
-export const projectsControllerGetInvoices = async (id: string, options?: RequestInit): Promise<projectsControllerGetInvoicesResponse> => {
+export const projectsControllerGetInvoices = async (id: string,
+    params?: ProjectsControllerGetInvoicesParams, options?: RequestInit): Promise<projectsControllerGetInvoicesResponseSuccess> => {
   
-  return customFetch<projectsControllerGetInvoicesResponse>(getProjectsControllerGetInvoicesUrl(id),
+  return customFetch<projectsControllerGetInvoicesResponseSuccess>(getProjectsControllerGetInvoicesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1408,26 +3028,71 @@ export type projectsControllerAddNoteResponse201 = {
   data: ProjectNoteResponseDto
   status: 201
 }
+
+export type projectsControllerAddNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerAddNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerAddNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerAddNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerAddNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerAddNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerAddNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerAddNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerAddNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerAddNoteResponseSuccess = (projectsControllerAddNoteResponse201) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerAddNoteResponse = (projectsControllerAddNoteResponseSuccess)
+export type projectsControllerAddNoteResponseError = (projectsControllerAddNoteResponse400 | projectsControllerAddNoteResponse401 | projectsControllerAddNoteResponse403 | projectsControllerAddNoteResponse404 | projectsControllerAddNoteResponse409 | projectsControllerAddNoteResponse412 | projectsControllerAddNoteResponse422 | projectsControllerAddNoteResponse429 | projectsControllerAddNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerAddNoteUrl = (id: string,) => {
 
 
   
 
-  return `/projects/${id}/notes`
+  return `/api/projects/${id}/notes`
 }
 
 export const projectsControllerAddNote = async (id: string,
-    createProjectNoteDto: CreateProjectNoteDto, options?: RequestInit): Promise<projectsControllerAddNoteResponse> => {
+    createProjectNoteDto: CreateProjectNoteDto, options?: RequestInit): Promise<projectsControllerAddNoteResponseSuccess> => {
   
-  return customFetch<projectsControllerAddNoteResponse>(getProjectsControllerAddNoteUrl(id),
+  return customFetch<projectsControllerAddNoteResponseSuccess>(getProjectsControllerAddNoteUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1446,25 +3111,79 @@ export type projectsControllerGetNotesResponse200 = {
   data: ProjectNoteResponseDto[]
   status: 200
 }
+
+export type projectsControllerGetNotesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerGetNotesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerGetNotesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerGetNotesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerGetNotesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerGetNotesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerGetNotesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerGetNotesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerGetNotesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerGetNotesResponseSuccess = (projectsControllerGetNotesResponse200) & {
   headers: Headers;
 };
-;
+export type projectsControllerGetNotesResponseError = (projectsControllerGetNotesResponse400 | projectsControllerGetNotesResponse401 | projectsControllerGetNotesResponse403 | projectsControllerGetNotesResponse404 | projectsControllerGetNotesResponse409 | projectsControllerGetNotesResponse412 | projectsControllerGetNotesResponse422 | projectsControllerGetNotesResponse429 | projectsControllerGetNotesResponse500) & {
+  headers: Headers;
+};
 
-export type projectsControllerGetNotesResponse = (projectsControllerGetNotesResponseSuccess)
+export const getProjectsControllerGetNotesUrl = (id: string,
+    params?: ProjectsControllerGetNotesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProjectsControllerGetNotesUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/projects/${id}/notes`
+  return stringifiedParams.length > 0 ? `/api/projects/${id}/notes?${stringifiedParams}` : `/api/projects/${id}/notes`
 }
 
-export const projectsControllerGetNotes = async (id: string, options?: RequestInit): Promise<projectsControllerGetNotesResponse> => {
+export const projectsControllerGetNotes = async (id: string,
+    params?: ProjectsControllerGetNotesParams, options?: RequestInit): Promise<projectsControllerGetNotesResponseSuccess> => {
   
-  return customFetch<projectsControllerGetNotesResponse>(getProjectsControllerGetNotesUrl(id),
+  return customFetch<projectsControllerGetNotesResponseSuccess>(getProjectsControllerGetNotesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1482,13 +3201,58 @@ export type projectsControllerDeleteNoteResponse200 = {
   data: ProjectsControllerDeleteNote200
   status: 200
 }
+
+export type projectsControllerDeleteNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type projectsControllerDeleteNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type projectsControllerDeleteNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type projectsControllerDeleteNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type projectsControllerDeleteNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type projectsControllerDeleteNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type projectsControllerDeleteNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type projectsControllerDeleteNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type projectsControllerDeleteNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type projectsControllerDeleteNoteResponseSuccess = (projectsControllerDeleteNoteResponse200) & {
   headers: Headers;
 };
-;
-
-export type projectsControllerDeleteNoteResponse = (projectsControllerDeleteNoteResponseSuccess)
+export type projectsControllerDeleteNoteResponseError = (projectsControllerDeleteNoteResponse400 | projectsControllerDeleteNoteResponse401 | projectsControllerDeleteNoteResponse403 | projectsControllerDeleteNoteResponse404 | projectsControllerDeleteNoteResponse409 | projectsControllerDeleteNoteResponse412 | projectsControllerDeleteNoteResponse422 | projectsControllerDeleteNoteResponse429 | projectsControllerDeleteNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getProjectsControllerDeleteNoteUrl = (id: string,
     noteId: string,) => {
@@ -1496,13 +3260,13 @@ export const getProjectsControllerDeleteNoteUrl = (id: string,
 
   
 
-  return `/projects/${id}/notes/${noteId}`
+  return `/api/projects/${id}/notes/${noteId}`
 }
 
 export const projectsControllerDeleteNote = async (id: string,
-    noteId: string, options?: RequestInit): Promise<projectsControllerDeleteNoteResponse> => {
+    noteId: string, options?: RequestInit): Promise<projectsControllerDeleteNoteResponseSuccess> => {
   
-  return customFetch<projectsControllerDeleteNoteResponse>(getProjectsControllerDeleteNoteUrl(id,noteId),
+  return customFetch<projectsControllerDeleteNoteResponseSuccess>(getProjectsControllerDeleteNoteUrl(id,noteId),
   {      
     ...options,
     method: 'DELETE'

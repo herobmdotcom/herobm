@@ -191,7 +191,7 @@ export class UpdateOrganizationSettingsDto {
   taxNumber?: string;
 
   @IsOptional()
-  @IsUrl()
+  @IsString()
   logoUrl?: string;
 
   @IsOptional()
@@ -569,12 +569,7 @@ export class UpdateTradingTermDto {
   type?: string;
 }
 
-export class EmptyBodyDto {}
-
-export class SettingsSuccessResponseDto {
-  @ApiProperty()
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class ApplyLicenseDto {
   @ApiProperty()

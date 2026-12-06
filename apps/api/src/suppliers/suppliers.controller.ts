@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -14,20 +16,22 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import {
   BulkUpdateSuppliersDto,
   CreateSupplierDto,
   CreateSupplierExpiryDto,
-  EmptyBodyDto,
   SupplierAgedBalanceResponseDto,
+  SupplierAgedBalancesQueryDto,
+  SupplierListQueryDto,
+  SupplierRelationQueryDto,
   SupplierResponseDto,
   UpdateSupplierDto,
   UpdateSupplierExpiryDto,
@@ -53,7 +57,7 @@ export class SuppliersController {
   })
   @ApiPaginatedResponse(SupplierResponseDto)
   @ApiFieldMask()
-  async findAll(@Query() query: PaginationQuery) {
+  async findAll(@Query() query: SupplierListQueryDto) {
     return this.suppliersService.findAll(query);
   }
 
@@ -64,22 +68,12 @@ export class SuppliersController {
     description:
       'Retrieve aged balances for all suppliers with outstanding invoices.',
   })
-  @ApiQuery({
-    name: 'agingBasis',
-    required: false,
-    enum: ['invoiceDate', 'dueDate'],
-  })
-  @ApiQuery({ name: 'quickFilter', required: false, type: String })
   @ApiPaginatedResponse(SupplierAgedBalanceResponseDto)
-  async getAgedBalances(
-    @Query() query: PaginationQuery,
-    @Query('agingBasis') agingBasis?: 'invoiceDate' | 'dueDate',
-    @Query('quickFilter') quickFilter?: string,
-  ) {
+  async getAgedBalances(@Query() query: SupplierAgedBalancesQueryDto) {
     return this.suppliersService.getAgedBalances(
-      agingBasis,
+      query.agingBasis,
       query,
-      quickFilter,
+      query.quickFilter,
     );
   }
 
@@ -104,7 +98,7 @@ export class SuppliersController {
   @ApiPaginatedResponse(SupplierResponseDto)
   async findByProduct(
     @Param('productId') productId: string,
-    @Query() query: PaginationQuery,
+    @Query() query: SupplierRelationQueryDto,
   ) {
     return this.suppliersService.findProductSuppliers(productId, query);
   }
@@ -115,6 +109,7 @@ export class SuppliersController {
     summary: 'Get Supplier',
     description: 'Retrieve detailed information for a specific supplier.',
   })
+  @UseEtag('supplier')
   @ApiOkResponse({ type: SupplierResponseDto })
   @ApiFieldMask()
   async findOne(@Param('id') id: string) {
@@ -144,6 +139,7 @@ export class SuppliersController {
     summary: 'Update Supplier',
     description: 'Modify the details of an existing supplier.',
   })
+  @UseEtag('supplier')
   @ApiOkResponse({ type: SupplierResponseDto })
   async update(
     @Param('id') id: string,
@@ -162,31 +158,31 @@ export class SuppliersController {
   @ApiPaginatedResponse(SupplierResponseDto)
   async findSupplierProducts(
     @Param('id') id: string,
-    @Query() query: PaginationQuery,
+    @Query() query: SupplierRelationQueryDto,
   ) {
     return this.suppliersService.findSupplierProducts(id, query);
   }
 
   @Post(':id/archive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Supplier',
     description: 'Mark a supplier as archived.',
   })
-  @ApiCreatedResponse({ type: SupplierResponseDto })
+  @ApiOkResponse({ type: SupplierResponseDto })
   async archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.suppliersWriteService.archive(id, user.username);
   }
 
   @Post(':id/unarchive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Supplier',
     description: 'Restore an archived supplier to active status.',
   })
-  @ApiCreatedResponse({ type: SupplierResponseDto })
+  @ApiOkResponse({ type: SupplierResponseDto })
   async unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.suppliersWriteService.unarchive(id, user.username);
   }
@@ -202,7 +198,7 @@ export class SuppliersController {
   @ApiPaginatedResponse(SupplierResponseDto)
   async findSupplierExpiries(
     @Param('id') vendorId: string,
-    @Query() query: PaginationQuery,
+    @Query() query: SupplierRelationQueryDto,
   ) {
     return this.suppliersService.findSupplierExpiries(vendorId, query);
   }

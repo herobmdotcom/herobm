@@ -1,6 +1,5 @@
-import { Body, Controller, Get, Patch, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { SkipCasbin } from '../auth/casbin.guard';
 import {
@@ -9,9 +8,9 @@ import {
 } from './user-settings.dto';
 import { UserSettingsService } from './user-settings.service';
 
-@ApiTags('System')
+@ApiTags('Settings')
 @Controller('user-settings')
-@UseGuards(ThrottlerGuard) // Note: No CasbinGuard needed as users always can access their own settings
+// Note: No CasbinGuard needed as users always can access their own settings
 @SkipCasbin()
 export class UserSettingsController {
   constructor(private readonly service: UserSettingsService) {}

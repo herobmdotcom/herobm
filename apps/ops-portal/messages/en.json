@@ -80,10 +80,14 @@
       "no": "No",
       "noRecordsFound": "No records found",
       "notConfigured": "Not configured",
+      "pdfTemplates": "PDF Templates",
+      "pdfTemplatesDescription": "Override system-default document templates for this group. Leave on Inherit to use the System Default assignment.",
+      "pdfTemplatesTitle": "PDF Template Overrides",
       "prefix": "Prefix",
       "save": "Save",
       "saveToManage": "Save to manage",
       "system": "System",
+      "systemDefault": "System Default",
       "yes": "Yes"
     },
     "customerGroups": {
@@ -198,7 +202,13 @@
     "discountMatrix": {
       "baseDiscount": "Base Default Discount",
       "baseDiscountHint": "Applies to all product groups unless overridden below",
-      "discountPercent": "Discount %",
+      "baseMaxDiscount": "Base Max Discount",
+      "discountPercent": "Default %",
+      "globalDefaultDiscount": "Global Default Discount (%)",
+      "globalDiscountHint": "Fallback discount policy across all customers and products. Overridden by any customer, customer group, or product group rule.",
+      "globalDiscountPolicy": "Global Discount Policy",
+      "globalMaxDiscount": "Global Max Discount (%)",
+      "maxDiscountPercent": "Max %",
       "noProductGroupRules": "No product-group-specific overrides defined.",
       "productGroup": "Product Group",
       "productGroupRules": "Product Group Overrides",
@@ -684,6 +694,8 @@
         "currencies": "Currencies",
         "defaults": "Defaults",
         "defaultsDesc": "Configure core and conditional General Ledger accounts across sales, purchasing, inventory, taxation, and treasury.",
+        "domainFiscalYear": "Fiscal Year & Calendar",
+        "domainFiscalYearDesc": "Configure the starting month of the organization's 12-month financial year for fiscal periods and YTD reporting.",
         "domainFx": "Foreign Exchange (FX)",
         "domainFxDesc": "Realised gain/loss accounts on settlement and unrealised accounts for periodic revaluation.",
         "domainGeneralLedger": "General Ledger & Equity",
@@ -698,6 +710,7 @@
         "domainSalesDesc": "Control and fallback accounts for customer quotes, sales orders, invoicing, and revenue recognition.",
         "domainTax": "Tax Accounting",
         "domainTaxDesc": "GL balance sheet accounts for output sales tax liabilities and input purchase tax credits.",
+        "fiscalYearChangeHint": "Changes apply immediately to YTD financial reports and newly initialized fiscal years. Already-generated fiscal periods keep their existing dates.",
         "hardBlock": "Hard Block (Block order creation)",
         "impactAp": "Required for vendor bills and payables posting.",
         "impactAr": "Required for customer invoices and receivables posting.",
@@ -791,6 +804,7 @@
         "days": "Days",
         "defaultAp": "Default Accounts Payable",
         "defaultAr": "Default Accounts Receivable",
+        "defaultBank": "Default Bank Account",
         "defaultCogs": "Default COGS",
         "defaultCustomerTaxPosition": "Default Customer Tax Position",
         "defaultCustomerTerms": "Default Customer Trading Terms",
@@ -818,6 +832,7 @@
         "effectiveDate": "Effective Date",
         "email": "Email",
         "expenseRouting": "Expense Routing Strategy",
+        "fiscalYearStartMonth": "Financial Year Start Month",
         "fixed": "Fixed",
         "goods": "Goods",
         "group": "Group",
@@ -873,6 +888,20 @@
         "salesOrderQuote": "Sales Quote",
         "salesReturnCredit": "Sales Credit Note",
         "shippingDocket": "Shipping Docket"
+      },
+      "months": {
+        "1": "January (Jan – Dec)",
+        "10": "October (Oct – Sep)",
+        "11": "November (Nov – Oct)",
+        "12": "December (Dec – Nov)",
+        "2": "February (Feb – Jan)",
+        "3": "March (Mar – Feb)",
+        "4": "April (Apr – Mar)",
+        "5": "May (May – Apr)",
+        "6": "June (Jun – May)",
+        "7": "July (Jul – Jun)",
+        "8": "August (Aug – Jul)",
+        "9": "September (Sep – Aug)"
       },
       "none": "None",
       "placeholders": {
@@ -1639,6 +1668,7 @@
       "softLocked": "Soft Locked",
       "toDate": "To"
     },
+    "requiredField": "This field is required",
     "resolving": "Resolving...",
     "resource": "Resource",
     "save": "Save",
@@ -1799,6 +1829,8 @@
       "cash": "Cash",
       "changeDue": "Change Due",
       "chargeToAccount": "Charge to Account",
+      "cheque": "Cheque",
+      "chequeDraftNotice": "Cheque payments are saved as Draft and will not be counted as received until Finance confirms clearance in the bank.",
       "completeSale": "Complete Counter Sale",
       "directDeposit": "Direct Deposit",
       "exactAmount": "Exact",
@@ -1960,8 +1992,10 @@
     "credit": {
       "blocked": "Blocked",
       "creditNotes": "Credit Notes",
+      "creditNotesBreakdown": "Credit Notes: {creditNotes} · Unallocated: {unallocated}",
       "creditsAndReceipts": "Credits & Receipts",
-      "goodStanding": "Good Standing"
+      "goodStanding": "Good Standing",
+      "unallocatedPayments": "Unallocated Payments: {amount}"
     },
     "creditHold": {
       "activeDesc": "This order is blocked because the customer is on credit hold.",
@@ -2000,6 +2034,27 @@
     },
     "financials": "Financials",
     "generalInfo": "General Information",
+    "historyViews": {
+      "byInvoice": "By Invoice",
+      "byOrder": "By Order",
+      "byPart": "By Part",
+      "columns": {
+        "amount": "Amount",
+        "date": "Date",
+        "description": "Description",
+        "invoiceNumber": "Invoice No.",
+        "orderNumber": "Order No.",
+        "partNumber": "Part No.",
+        "quantity": "Qty",
+        "status": "Status",
+        "total": "Total",
+        "unitPrice": "Unit Price"
+      },
+      "invoicesByPartTitle": "Invoices by Part",
+      "ordersByPartTitle": "Orders by Part",
+      "searchInvoiceLines": "Search by part no., description, or invoice no...",
+      "searchOrderLines": "Search by part no., description, or order no..."
+    },
     "invoices": "Invoices",
     "management": "Customer Management",
     "newTitle": "Create Customer",
@@ -3246,6 +3301,18 @@
   "payments": {
     "allAllocations": "All Allocations",
     "allocate": "Allocate",
+    "applyReceipt": {
+      "allocateTitle": "Apply Customer Receipt",
+      "allocatedSuccess": "Customer receipt allocated successfully.",
+      "applyToInvoices": "Apply to Open Invoices",
+      "chequeDraftNotice": "Cheque payments are saved as Draft and will not be counted as received until Finance confirms clearance in the bank.",
+      "chequeRecordedSuccess": "Cheque recorded as Draft pending bank clearance.",
+      "noOpenInvoices": "No open invoices found for this customer.",
+      "paymentRecordedSuccess": "Customer payment recorded successfully.",
+      "recordButton": "Record Payment",
+      "recordTitle": "Accept Customer Payment",
+      "saveAllocationButton": "Apply Allocations"
+    },
     "confirmCount": "Confirm ({count})",
     "createEntry": "Create Entry",
     "customer": "Customer",
@@ -3256,10 +3323,12 @@
     "manager": {
       "buttons": {
         "addLine": "Add Line",
+        "autoAllocate": "Auto-Allocate (Oldest First)",
         "nextPayment": "Next Payment",
         "previousPayment": "Previous Payment",
         "reverse": "Reverse",
-        "saveAllocations": "Save Allocations"
+        "saveAllocations": "Save Allocations",
+        "saveAndSubmit": "Save & Submit"
       },
       "columns": {
         "allocate": "Allocate?",
@@ -4632,6 +4701,7 @@
     "paymentAllocationsDesc": "When payments are allocated to this invoice from the Payment Manager, they will appear here.",
     "printInvoice": "Print Invoice",
     "projectNo": "Project No.",
+    "recordPayment": "Record Payment",
     "unknownCustomer": "Unknown Customer",
     "viewProject": "View Project"
   },
@@ -4767,6 +4837,20 @@
       "overview": "Overview"
     },
     "demandedQty": "{qty} demanded",
+    "discountLimit": {
+      "description": "This discount exceeds the configured maximum allowed discount. Providing an override reason will allow this discount to be saved and audited.",
+      "noReasonError": "Please provide a reason.",
+      "overriddenBy": "Overridden by {user}",
+      "overriddenDesc": "The maximum discount limit for this order has been manually overridden.",
+      "overriddenDescWithReason": "The maximum discount limit has been manually overridden. Reason: {reason}",
+      "overriddenTitle": "Discount Limit Overridden",
+      "overrideBtn": "Override Limit",
+      "overriding": "Overriding...",
+      "reasonLabel": "Reason for override",
+      "reasonPlaceholder": "e.g. Approved by Sales Manager for bulk order",
+      "success": "Discount limit overridden successfully.",
+      "title": "Override Discount Limit"
+    },
     "discountPercent": "{disc}% disc",
     "discrepancies": {
       "acknowledgeCheckbox": "I acknowledge the part availability issues listed above and wish to proceed with order confirmation.",
@@ -5035,6 +5119,8 @@
         "criticalError": "Critical Error: {message}"
       },
       "fileUpload": "File Upload",
+      "fiscalYearStartMonth": "Financial Year Start Month",
+      "fiscalYearStartMonthDesc": "Confirm the starting month of this company's 12-month financial year (e.g. January for calendar year, April for NZ, July for AU).",
       "goToDashboard": "Go to Dashboard",
       "importSuccessful": "Import Successful",
       "importSuccessfulDesc": "The CSV data has been merged and is ready for use.",
@@ -5046,6 +5132,20 @@
       "logs": "Execution Logs",
       "mergeStrategy": "Merge Strategy",
       "migrationLogs": "Migration Logs",
+      "months": {
+        "1": "January (Jan – Dec)",
+        "10": "October (Oct – Sep)",
+        "11": "November (Nov – Oct)",
+        "12": "December (Dec – Nov)",
+        "2": "February (Feb – Jan)",
+        "3": "March (Mar – Feb)",
+        "4": "April (Apr – Mar)",
+        "5": "May (May – Apr)",
+        "6": "June (Jun – May)",
+        "7": "July (Jul – Jun)",
+        "8": "August (Aug – Jul)",
+        "9": "September (Sep – Aug)"
+      },
       "noFileChosen": "No file chosen",
       "noLogs": "No logs recorded yet.",
       "options": {

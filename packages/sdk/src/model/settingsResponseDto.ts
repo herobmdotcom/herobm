@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { SettingsResponseDtoAccountMetadataSchema } from './settingsResponseDtoAccountMetadataSchema';
 
@@ -41,6 +41,8 @@ export interface SettingsResponseDto {
   defaultDiscountsReceivedAccountId?: string | null;
   /** @nullable */
   defaultDiscountsGivenAccountId?: string | null;
+  /** @nullable */
+  defaultBankAccountId?: string | null;
   /** @nullable */
   defaultOtcCashAccountId?: string | null;
   /** @nullable */

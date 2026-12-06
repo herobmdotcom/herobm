@@ -11,8 +11,10 @@ import DiscountMatrixSlideOver from '@/components/shared/DiscountMatrixSlideOver
 import { getErrorMessage, CUSTOMER_STATE } from '@herobm/shared';
 import { InlineSettingsTable, InlineTableColumn } from '@/components/shared/InlineSettingsTable';
 import FinancialDefaultsSlideOver from '@/components/shared/FinancialDefaultsSlideOver';
+import PdfTemplatesSlideOver from '@/components/shared/PdfTemplatesSlideOver';
 import { Button } from '@/components/shared/Button';
 import { ContentPageHeader } from '@/components/shared/ContentPageHeader';
+import { reportError } from '@/lib/api';
 
 export default function AccountGroupsAdmin() {
   useDocumentTitle('Customer Groups');
@@ -30,18 +32,39 @@ export default function AccountGroupsAdmin() {
 
   const [discountGroup, setDiscountGroup] = useState<Partial<api.CustomerGroupResponseDto> | null>(null);
   const [financialGroup, setFinancialGroup] = useState<Partial<api.CustomerGroupResponseDto> | null>(null);
+  const [pdfTemplatesGroup, setPdfTemplatesGroup] = useState<Partial<api.CustomerGroupResponseDto> | null>(null);
+  const [pdfTemplates, setPdfTemplates] = useState<api.ReportDto[]>([]);
+  const [hookAssignments, setHookAssignments] = useState<api.HookAssignmentDto[]>([]);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [data, customers, cc, act, rules, taxPositionsData, tradingTermsData] = await Promise.all([
+      const [
+        data,
+        customers,
+        cc,
+        act,
+        rules,
+        taxPositionsData,
+        tradingTermsData,
+        templatesData,
+        assignmentsData,
+      ] = await Promise.all([
         api.customerGroupsControllerFindAll().then(r => r.data || []),
         api.glControllerGetAccounts({ format: 'flat' }).then(r => r.data || []),
         api.costCentersControllerFindAll().then(r => r.data || []),
         api.activitiesControllerFindAll().then(r => r.data || []),
         api.discountMatrixControllerList({ ownerType: 'account_group' }).then(r => r.data || []),
         api.taxPositionsControllerFindAll().then(r => r.data || []),
-        api.tradingTermsControllerFindAll().then(r => r.data || [])
+        api.tradingTermsControllerFindAll().then(r => r.data || []),
+        api.pdfTemplatesControllerGetAllReports().then(r => r.data || []).catch((err: unknown) => {
+          reportError(err, 'AccountGroupsAdmin_loadPdfTemplates');
+          return [] as api.ReportDto[];
+        }),
+        api.pdfTemplatesControllerGetAssignments().then(r => r.data || []).catch((err: unknown) => {
+          reportError(err, 'AccountGroupsAdmin_loadHookAssignments');
+          return [] as api.HookAssignmentDto[];
+        }),
       ]);
       const sorted = [...data].sort((a: api.CustomerGroupResponseDto, b: api.CustomerGroupResponseDto) => 
         a.name.localeCompare(b.name, undefined, { numeric: true })
@@ -53,6 +76,8 @@ export default function AccountGroupsAdmin() {
       setMatrixRules(rules);
       setTaxPositions(taxPositionsData);
       setTradingTerms(tradingTermsData);
+      setPdfTemplates(templatesData);
+      setHookAssignments(assignmentsData);
     } catch (err: unknown) {
       toast.error('Failed to load groups: ' + getErrorMessage(err));
     } finally {
@@ -145,6 +170,30 @@ export default function AccountGroupsAdmin() {
           </Button>
         );
       }
+    },
+    {
+      key: 'pdfTemplates',
+      title: tCommon('pdfTemplates'),
+      width: 140,
+      render: (row, isEditing) => {
+        if (isEditing) {
+          return <span className="text-xs text-muted italic">{t('saveToManage')}</span>;
+        }
+        const hasOverrides = Object.values(row.pdfTemplateOverrides ?? {}).some(Boolean);
+        return (
+          <Button
+            variant="secondary"
+            size="xs"
+            className="relative"
+            onClick={() => setPdfTemplatesGroup(row)}
+          >
+            {t('manage')}
+            {hasOverrides && (
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500 ml-2"></span>
+            )}
+          </Button>
+        );
+      },
     }
   ], [tCommon, t, matrixRules]);
 
@@ -158,7 +207,11 @@ export default function AccountGroupsAdmin() {
     }
     try {
       const formattedPayload = {
-        ...payload,
+        groupCode: payload.groupCode,
+        name: payload.name,
+        stateCode: payload.stateCode,
+        isOnCreditHold: payload.isOnCreditHold,
+        pdfTemplateOverrides: payload.pdfTemplateOverrides,
         defaultArAccountId: payload.defaultArAccountId || null,
         defaultRevenueAccountId: payload.defaultRevenueAccountId || null,
         defaultCostCenterId: payload.defaultCostCenterId || null,
@@ -253,6 +306,17 @@ export default function AccountGroupsAdmin() {
         activityOptions={activityOptions}
         taxPositionOptions={taxPositionOptions}
         tradingTermsOptions={tradingTermsOptions}
+      />
+
+      <PdfTemplatesSlideOver
+        isOpen={!!pdfTemplatesGroup}
+        onClose={() => setPdfTemplatesGroup(null)}
+        groupType="customer"
+        ownerLabel={pdfTemplatesGroup ? `${pdfTemplatesGroup.groupCode} — ${pdfTemplatesGroup.name}` : ''}
+        data={pdfTemplatesGroup}
+        onSave={(data) => handleSave(data, false)}
+        templates={pdfTemplates}
+        systemAssignments={hookAssignments}
       />
     </div>
   );

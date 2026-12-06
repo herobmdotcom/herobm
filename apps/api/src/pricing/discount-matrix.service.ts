@@ -8,7 +8,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { eq, isNull, or } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
 import { AuditMode, calculateAuditTrail } from '../common/audit';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
@@ -42,18 +42,56 @@ export class DiscountMatrixService {
       .where(eq(discountMatrix.customerId, customerId));
   }
 
+  /**
+   * List global (all-customer) rules for a specific product group.
+   */
+  async findByProductGroup(productGroupId: string) {
+    return this.db
+      .select()
+      .from(discountMatrix)
+      .where(
+        and(
+          isNull(discountMatrix.customerId),
+          isNull(discountMatrix.customerGroupId),
+          eq(discountMatrix.productGroupId, productGroupId),
+        ),
+      );
+  }
+
   async findAllAccountGroupRules() {
     return this.db
       .select()
       .from(discountMatrix)
-      .where(isNull(discountMatrix.customerId));
+      .where(
+        and(
+          isNull(discountMatrix.customerId),
+          isNotNull(discountMatrix.customerGroupId),
+        ),
+      );
   }
 
   async findAllAccountRules() {
     return this.db
       .select()
       .from(discountMatrix)
-      .where(isNull(discountMatrix.customerGroupId));
+      .where(
+        and(
+          isNotNull(discountMatrix.customerId),
+          isNull(discountMatrix.customerGroupId),
+        ),
+      );
+  }
+
+  async findAllGlobalRules() {
+    return this.db
+      .select()
+      .from(discountMatrix)
+      .where(
+        and(
+          isNull(discountMatrix.customerId),
+          isNull(discountMatrix.customerGroupId),
+        ),
+      );
   }
 
   async findAll() {
@@ -61,17 +99,27 @@ export class DiscountMatrixService {
   }
 
   /**
-   * Get all discount rules relevant to a specific customer, including
-   * the customer's own rules AND its customer group's rules.
-   * Returns DiscountRule[] tagged with ownerType for the shared pricing function.
+   * Get all discount rules relevant to a specific customer, including:
+   * - the customer's own rules
+   * - the customer group's rules (if any)
+   * - all global / product-group-wide rules (customerId IS NULL AND customerGroupId IS NULL)
+   * Returns DiscountRule[] tagged with ownerType for the shared pricing functions.
    */
   async resolveRulesForAccount(
-    customerId: string,
+    customerId: string | null,
     customerGroupId: string | null,
     tx?: DrizzleDB,
   ): Promise<DiscountRule[]> {
     const db = tx || this.db;
-    const conditions = [eq(discountMatrix.customerId, customerId)];
+    const conditions = [
+      and(
+        isNull(discountMatrix.customerId),
+        isNull(discountMatrix.customerGroupId),
+      ),
+    ];
+    if (customerId) {
+      conditions.push(eq(discountMatrix.customerId, customerId));
+    }
     if (customerGroupId) {
       conditions.push(eq(discountMatrix.customerGroupId, customerGroupId));
     }
@@ -82,34 +130,120 @@ export class DiscountMatrixService {
       .where(or(...conditions));
 
     return rows.map((r) => ({
-      ownerType: r.customerId ? 'customer' : 'customer_group',
+      ownerType: r.customerId
+        ? 'customer'
+        : r.customerGroupId
+          ? 'customer_group'
+          : 'global',
       productGroupId: r.productGroupId,
       discountPercentage: r.discountPercentage,
+      maxDiscountPercentage: r.maxDiscountPercentage,
     }));
   }
 
-  /**
-   * Create a new discount rule.
-   */
-  async create(dto: CreateDiscountMatrixDto) {
-    // Validate exactly one owner
-    if (dto.customerGroupId && dto.customerId) {
+  private validateDiscountPair(
+    discountPercentage: string | null | undefined,
+    maxDiscountPercentage: string | null | undefined,
+  ) {
+    const hasDefault =
+      discountPercentage !== undefined &&
+      discountPercentage !== null &&
+      discountPercentage !== '';
+    const hasMax =
+      maxDiscountPercentage !== undefined &&
+      maxDiscountPercentage !== null &&
+      maxDiscountPercentage !== '';
+
+    if (!hasDefault && !hasMax) {
       throw new BadRequestException(
-        'Exactly one of customerGroupId or customerId must be provided.',
-      );
-    }
-    if (!dto.customerGroupId && !dto.customerId) {
-      throw new BadRequestException(
-        'Either customerGroupId or customerId must be provided.',
+        'At least one of discountPercentage or maxDiscountPercentage must be provided.',
       );
     }
 
-    const discountDec = toDecimal(dto.discountPercentage);
-    if (discountDec.lessThan(0) || discountDec.greaterThan(100)) {
+    if (hasDefault) {
+      const d = toDecimal(discountPercentage);
+      if (d.lessThan(0) || d.greaterThan(100)) {
+        throw new BadRequestException(
+          'Discount percentage must be between 0 and 100.',
+        );
+      }
+    }
+
+    if (hasMax) {
+      const m = toDecimal(maxDiscountPercentage);
+      if (m.lessThan(0) || m.greaterThan(100)) {
+        throw new BadRequestException(
+          'Maximum discount percentage must be between 0 and 100.',
+        );
+      }
+    }
+
+    if (hasDefault && hasMax) {
+      const d = toDecimal(discountPercentage);
+      const m = toDecimal(maxDiscountPercentage);
+      if (d.greaterThan(m)) {
+        throw new BadRequestException(
+          `Default discount (${d.toString()}%) cannot exceed maximum discount (${m.toString()}%).`,
+        );
+      }
+    }
+  }
+
+  private resolveAuditTarget(row: {
+    discountMatrixId: string;
+    customerId: string | null;
+    customerGroupId: string | null;
+    productGroupId: string | null;
+  }) {
+    if (row.customerId) {
+      return {
+        entityType: EntityType.CUSTOMER,
+        entityId: row.customerId,
+        entityDisplayName: 'Customer',
+      };
+    }
+    if (row.customerGroupId) {
+      return {
+        entityType: EntityType.CUSTOMER_GROUP,
+        entityId: row.customerGroupId,
+        entityDisplayName: 'Customer Group',
+      };
+    }
+    if (row.productGroupId) {
+      return {
+        entityType: EntityType.PRODUCT_GROUP,
+        entityId: row.productGroupId,
+        entityDisplayName: 'Product Group',
+      };
+    }
+    return {
+      entityType: EntityType.SALES_SETTINGS,
+      entityId: row.discountMatrixId,
+      entityDisplayName: 'Global Discount Policy',
+    };
+  }
+
+  /**
+   * Create a new discount rule (default, max, or both).
+   */
+  async create(dto: CreateDiscountMatrixDto, actor = 'system') {
+    if (dto.customerGroupId && dto.customerId) {
       throw new BadRequestException(
-        'Discount percentage must be between 0 and 100.',
+        'Cannot specify both customerGroupId and customerId on the same rule.',
       );
     }
+
+    const discountPercentage =
+      dto.discountPercentage === undefined || dto.discountPercentage === ''
+        ? null
+        : dto.discountPercentage;
+    const maxDiscountPercentage =
+      dto.maxDiscountPercentage === undefined ||
+      dto.maxDiscountPercentage === ''
+        ? null
+        : dto.maxDiscountPercentage;
+
+    this.validateDiscountPair(discountPercentage, maxDiscountPercentage);
 
     const rows = await this.db
       .insert(discountMatrix)
@@ -117,50 +251,63 @@ export class DiscountMatrixService {
         customerGroupId: dto.customerGroupId || null,
         customerId: dto.customerId || null,
         productGroupId: dto.productGroupId || null,
-        discountPercentage: dto.discountPercentage,
+        discountPercentage,
+        maxDiscountPercentage,
       })
       .returning();
 
-    const entityType = dto.customerId
-      ? EntityType.CUSTOMER
-      : EntityType.CUSTOMER_GROUP;
-    const entityId = dto.customerId || dto.customerGroupId!;
+    const target = this.resolveAuditTarget(rows[0]);
 
     // @sync-ignore
     await emitEvent(this.db, {
-      entityType,
-      entityId,
+      ...target,
       eventType: EventType.UPDATED,
-      entityDisplayName: dto.customerId ? 'Customer' : 'Customer Group',
       payload: {
         action: 'discount_rule_created',
         ruleId: rows[0].discountMatrixId,
+        discountPercentage,
+        maxDiscountPercentage,
       },
-      actor: 'system',
+      actor,
     });
 
     this.logger.log(
-      `Discount rule created: ${rows[0].discountMatrixId} → ${dto.discountPercentage}%`,
+      `Discount rule created: ${rows[0].discountMatrixId} → default=${discountPercentage ?? 'none'}%, max=${maxDiscountPercentage ?? 'none'}%`,
     );
     return rows[0];
   }
 
   /**
-   * Update a discount rule's percentage.
+   * Update a discount rule's default and/or maximum percentage.
    */
-  async update(id: string, dto: UpdateDiscountMatrixDto) {
-    if (dto.discountPercentage !== undefined) {
-      const discountDec = toDecimal(dto.discountPercentage);
-      if (discountDec.lessThan(0) || discountDec.greaterThan(100)) {
-        throw new BadRequestException(
-          'Discount percentage must be between 0 and 100.',
-        );
-      }
-    }
-
+  async update(id: string, dto: UpdateDiscountMatrixDto, actor = 'system') {
     const existing = await this.findOne(id);
 
-    const audit = calculateAuditTrail(dto, existing, AuditMode.DIFF);
+    const nextDiscount =
+      dto.discountPercentage !== undefined
+        ? dto.discountPercentage === ''
+          ? null
+          : dto.discountPercentage
+        : existing.discountPercentage;
+    const nextMax =
+      dto.maxDiscountPercentage !== undefined
+        ? dto.maxDiscountPercentage === ''
+          ? null
+          : dto.maxDiscountPercentage
+        : existing.maxDiscountPercentage;
+
+    this.validateDiscountPair(nextDiscount, nextMax);
+
+    const normalizedDto: UpdateDiscountMatrixDto = {
+      ...(dto.discountPercentage !== undefined
+        ? { discountPercentage: nextDiscount }
+        : {}),
+      ...(dto.maxDiscountPercentage !== undefined
+        ? { maxDiscountPercentage: nextMax }
+        : {}),
+    };
+
+    const audit = calculateAuditTrail(normalizedDto, existing, AuditMode.DIFF);
 
     if (audit.hasChanges) {
       const rows = await this.db
@@ -168,28 +315,23 @@ export class DiscountMatrixService {
         .set({
           ...audit.changes,
           modifiedOn: new Date(),
-        } as typeof discountMatrix.$inferInsert)
+        })
         .where(eq(discountMatrix.discountMatrixId, id))
         .returning();
 
-      const entityType = existing.customerId
-        ? EntityType.CUSTOMER
-        : EntityType.CUSTOMER_GROUP;
-      const entityId = existing.customerId || existing.customerGroupId!;
+      const target = this.resolveAuditTarget(existing);
 
       // @sync-ignore
       await emitEvent(this.db, {
-        entityType,
-        entityId,
+        ...target,
         eventType: EventType.UPDATED,
-        entityDisplayName: existing.customerId ? 'Customer' : 'Customer Group',
         payload: {
           action: 'discount_rule_updated',
           ruleId: id,
           changes: audit.changes,
           previous: audit.previousValues,
         },
-        actor: 'system',
+        actor,
       });
 
       return rows[0];
@@ -200,25 +342,20 @@ export class DiscountMatrixService {
   /**
    * Delete a discount rule.
    */
-  async delete(id: string) {
+  async delete(id: string, actor = 'system') {
     const existing = await this.findOne(id);
     await this.db
       .delete(discountMatrix)
       .where(eq(discountMatrix.discountMatrixId, id));
 
-    const entityType = existing.customerId
-      ? EntityType.CUSTOMER
-      : EntityType.CUSTOMER_GROUP;
-    const entityId = existing.customerId || existing.customerGroupId!;
+    const target = this.resolveAuditTarget(existing);
 
     // @sync-ignore
     await emitEvent(this.db, {
-      entityType,
-      entityId,
+      ...target,
       eventType: EventType.UPDATED,
-      entityDisplayName: existing.customerId ? 'Customer' : 'Customer Group',
       payload: { action: 'discount_rule_deleted', ruleId: id },
-      actor: 'system',
+      actor,
     });
 
     return { deleted: true };

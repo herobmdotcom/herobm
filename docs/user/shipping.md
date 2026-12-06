@@ -29,7 +29,7 @@ fields:
 related:
   - "sales-orders"
   - "picking"
-  - "inventory"
+  - "inventory-management"
   - "sales-invoices"
 ---
 
@@ -112,7 +112,7 @@ The system clearly distinguishes between **internal** notes (private operational
 
 | Field Name | Origin / Scope | Classification | Target Audience | Where to Enter / Edit | Printed on Documents / PDFs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload. |
+| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order / Outbound Shipment | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench; individual Shipment override | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload (shipment-level `shippingNotes` overrides order-level instructions when set). |
 | **Shipment Notes** (`notes`) | Outbound Shipment | **Internal** | Warehouse team, logistics history | **Create Shipment** dialog, **Pick & Ship** panel, Shipment details | Kept off customer documents; saved in shipment audit record and inventory dispatch memo (`DSP-DIR-...`). |
 | **Order Notes** (`notes`) | Sales Order | **Internal** | Sales team, customer service, operations | Sales Order &rarr; **Notes** card; Counter Sales checkout | **Not printed** on any customer PDFs (Quotes, Confirmations, Invoices, Dockets) to prevent private sales remarks leaking. |
 | **Tracking Number** (`trackingNumber`) | Outbound Shipment | **External** | Customer, carrier, warehouse | **Create Shipment** dialog, **Pick & Ship** panel, Shipping Workbench | **Printed on Shipping Dockets** and encoded as barcode/QR code on **Shipping Labels**. |

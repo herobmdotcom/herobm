@@ -1,20 +1,34 @@
+import { users } from '@herobm/db-schema';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { Enforcer } from 'casbin';
+import { eq, sql } from 'drizzle-orm';
 import { CASBIN_ENFORCER } from '../auth/casbin.provider';
+import type { DrizzleDB } from '../drizzle/drizzle.module';
+import { DRIZZLE } from '../drizzle/drizzle.module';
 import { SetRolePermissionsDto } from './dto';
 
 @Injectable()
 export class RolesService {
-  constructor(@Inject(CASBIN_ENFORCER) private enforcer: Enforcer) {}
+  constructor(
+    @Inject(CASBIN_ENFORCER) private enforcer: Enforcer,
+    @Inject(DRIZZLE) private db: DrizzleDB,
+  ) {}
 
-  async findAllRoles() {
+  private async getAllRoleNames(): Promise<Set<string>> {
     const subjects = await this.enforcer.getAllSubjects();
     const roles = await this.enforcer.getAllRoles();
-
     const groupingPolicies = await this.enforcer.getGroupingPolicy();
     const groupSubjects = groupingPolicies.map((p) => p[0]);
+    return new Set([...subjects, ...roles, ...groupSubjects]);
+  }
 
-    const allRoles = new Set([...subjects, ...roles, ...groupSubjects]);
+  async roleExists(role: string): Promise<boolean> {
+    const allRoles = await this.getAllRoleNames();
+    return allRoles.has(role);
+  }
+
+  async findAllRoles() {
+    const allRoles = await this.getAllRoleNames();
 
     const result = [];
     for (const r of allRoles) {
@@ -58,6 +72,41 @@ export class RolesService {
   }
 
   async setRolePermissions(role: string, dto: SetRolePermissionsDto) {
+    // ADV-267: Prevent Casbin CSV policy injection (forbid commas/newlines/whitespace)
+    const safeToken = /^[a-zA-Z0-9:_*.-]{1,64}$/;
+    if (!safeToken.test(role)) {
+      throw new BadRequestException('Invalid role identifier format');
+    }
+    if (role === 'admin') {
+      const hasRolesWrite = dto.permissions.some(
+        (p) =>
+          (p.resource === 'roles' || p.resource === '*') &&
+          (p.action === 'write' || p.action === '*') &&
+          p.effect === 'allow',
+      );
+      if (!hasRolesWrite) {
+        throw new BadRequestException(
+          'Cannot strip roles:write permission from the admin role',
+        );
+      }
+    }
+    for (const p of dto.permissions) {
+      if (
+        !safeToken.test(p.resource) ||
+        !safeToken.test(p.action) ||
+        (p.effect !== undefined && p.effect !== 'allow' && p.effect !== 'deny')
+      ) {
+        throw new BadRequestException('Invalid permission token format');
+      }
+    }
+    if (dto.inherits) {
+      for (const parent of dto.inherits) {
+        if (!safeToken.test(parent)) {
+          throw new BadRequestException('Invalid parent role identifier');
+        }
+      }
+    }
+
     // 1. Remove all existing permissions for this role
     await this.enforcer.removeFilteredPolicy(0, role);
 
@@ -91,6 +140,18 @@ export class RolesService {
     ) {
       throw new BadRequestException('Cannot delete system roles');
     }
+
+    const [{ count }] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(eq(users.role, role));
+
+    if (count > 0) {
+      throw new BadRequestException(
+        `Cannot delete role '${role}' because it is currently assigned to ${count} user(s). Reassign those users first.`,
+      );
+    }
+
     await this.enforcer.removeFilteredPolicy(0, role);
     await this.enforcer.removeFilteredGroupingPolicy(0, role);
     return { deleted: true };

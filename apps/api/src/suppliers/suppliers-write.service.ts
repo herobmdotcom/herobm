@@ -21,6 +21,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import { AuditMode, calculateAuditTrail } from '../common/audit';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import { buildUpdatePayload } from '../common/utils/drizzle-utils';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { AppConfigService } from '../settings/app-config.service';
@@ -63,20 +64,19 @@ export class SuppliersWriteService {
         vendorNumber,
         organizationId,
         ...supplierFields
-      } = dto as unknown as Record<string, unknown>;
+      } = dto;
 
-      const effectiveOrgId = organizationId as string | undefined;
       let orgRecord;
-      if (effectiveOrgId) {
+      if (organizationId) {
         const existingOrgs = await tx
           .select()
           .from(organizations)
-          .where(eq(organizations.organizationId, effectiveOrgId))
+          .where(eq(organizations.organizationId, organizationId))
           .limit(1);
 
         if (existingOrgs.length === 0) {
           throw new BadRequestException(
-            `Organization with id '${effectiveOrgId}' does not exist`,
+            `Organization with id '${organizationId}' does not exist`,
           );
         }
         orgRecord = existingOrgs[0];
@@ -85,18 +85,18 @@ export class SuppliersWriteService {
           .insert(organizations)
           .values({
             stateCode: ORGANIZATION_STATE.ACTIVE,
-            name: name as string,
-            businessNumber: (businessNumber as string) || null,
-            isTaxRegistered: (isTaxRegistered as boolean) ?? false,
-            headquartersAddressLine1: address1Line1 as string,
-            headquartersAddressLine2: address1Line2 as string,
-            headquartersCity: address1City as string,
-            headquartersStateOrProvince: address1StateOrProvince as string,
-            headquartersPostalCode: address1PostalCode as string,
-            headquartersCountry: address1Country as string,
-            telephone: telephone1 as string,
-            fax: fax as string,
-            email: emailAddress1 as string,
+            name,
+            businessNumber: businessNumber || null,
+            isTaxRegistered: isTaxRegistered ?? false,
+            headquartersAddressLine1: address1Line1,
+            headquartersAddressLine2: address1Line2,
+            headquartersCity: address1City,
+            headquartersStateOrProvince: address1StateOrProvince,
+            headquartersPostalCode: address1PostalCode,
+            headquartersCountry: address1Country,
+            telephone: telephone1,
+            fax,
+            email: emailAddress1,
           })
           .returning();
       }
@@ -105,7 +105,7 @@ export class SuppliersWriteService {
         .insert(coreSuppliers)
         .values({
           ...supplierFields,
-          vendorNumber: vendorNumber as string,
+          vendorNumber,
           organizationId: orgRecord.organizationId,
           currencyCode: dto.currencyCode || this.appConfig.homeCurrency(),
           createdBy: actor,
@@ -154,7 +154,7 @@ export class SuppliersWriteService {
     const existingRows = await this.db
       .select({
         supplier: coreSuppliers,
-        organizationName: organizations.name,
+        organization: organizations,
       })
       .from(coreSuppliers)
       .leftJoin(
@@ -168,80 +168,67 @@ export class SuppliersWriteService {
       throw new NotFoundException(`Supplier '${id}' not found`);
     }
     const existing = existingRows[0].supplier;
-    const existingOrgName = existingRows[0].organizationName;
+    const orgRow = existingRows[0].organization;
+    const existingOrgName = orgRow?.name;
 
     const result = await this.db.transaction(async (tx: DrizzleDB) => {
-      const coreChanges = { ...dto } as Record<string, unknown>;
-      const orgKeys = [
-        'name',
-        'businessNumber',
-        'isTaxRegistered',
-        'address1Line1',
-        'address1Line2',
-        'address1City',
-        'address1StateOrProvince',
-        'address1PostalCode',
-        'address1Country',
-        'telephone1',
-        'fax',
-        'emailAddress1',
-      ];
-      const orgUpdate: Record<string, unknown> = {};
+      const {
+        name,
+        businessNumber,
+        isTaxRegistered,
+        address1Line1,
+        address1Line2,
+        address1City,
+        address1StateOrProvince,
+        address1PostalCode,
+        address1Country,
+        telephone1,
+        fax,
+        emailAddress1,
+        ...rawSupplierFields
+      } = dto;
 
-      for (const k of orgKeys) {
-        if (k in coreChanges) {
-          if (k === 'name') orgUpdate.name = coreChanges.name;
-          if (k === 'businessNumber')
-            orgUpdate.businessNumber = coreChanges.businessNumber;
-          if (k === 'isTaxRegistered')
-            orgUpdate.isTaxRegistered = coreChanges.isTaxRegistered;
-          if (k === 'telephone1')
-            orgUpdate.telephone =
-              typeof coreChanges.telephone1 === 'string'
-                ? coreChanges.telephone1.trim()
-                : coreChanges.telephone1;
-          if (k === 'fax')
-            orgUpdate.fax =
-              typeof coreChanges.fax === 'string'
-                ? coreChanges.fax.trim()
-                : coreChanges.fax;
-          if (k === 'emailAddress1')
-            orgUpdate.email =
-              typeof coreChanges.emailAddress1 === 'string'
-                ? coreChanges.emailAddress1.trim()
-                : coreChanges.emailAddress1;
-          delete coreChanges[k];
-        }
-      }
+      const trimNullable = (val: string | null | undefined) =>
+        typeof val === 'string' ? val.trim() || null : val;
 
-      const addressParts = [
-        'address1Line1',
-        'address1Line2',
-        'address1City',
-        'address1StateOrProvince',
-        'address1PostalCode',
-        'address1Country',
-      ];
+      const orgUpdate: Partial<typeof organizations.$inferInsert> = {};
+      if (name !== undefined) orgUpdate.name = name;
+      if (businessNumber !== undefined)
+        orgUpdate.businessNumber = businessNumber;
+      if (isTaxRegistered !== undefined)
+        orgUpdate.isTaxRegistered = isTaxRegistered;
+      if (address1Line1 !== undefined)
+        orgUpdate.headquartersAddressLine1 = address1Line1;
+      if (address1Line2 !== undefined)
+        orgUpdate.headquartersAddressLine2 = address1Line2;
+      if (address1City !== undefined) orgUpdate.headquartersCity = address1City;
+      if (address1StateOrProvince !== undefined)
+        orgUpdate.headquartersStateOrProvince = address1StateOrProvince;
+      if (address1PostalCode !== undefined)
+        orgUpdate.headquartersPostalCode = address1PostalCode;
+      if (address1Country !== undefined)
+        orgUpdate.headquartersCountry = address1Country;
+      if (telephone1 !== undefined)
+        orgUpdate.telephone = trimNullable(telephone1);
+      if (fax !== undefined) orgUpdate.fax = trimNullable(fax);
+      if (emailAddress1 !== undefined)
+        orgUpdate.email = trimNullable(emailAddress1);
 
-      const hasAddressChange = addressParts.some((k) => k in coreChanges);
-      if (hasAddressChange) {
-        orgUpdate.headquartersAddressLine1 =
-          coreChanges.address1Line1 as string;
-        orgUpdate.headquartersAddressLine2 =
-          coreChanges.address1Line2 as string;
-        orgUpdate.headquartersCity = coreChanges.address1City as string;
-        orgUpdate.headquartersStateOrProvince =
-          coreChanges.address1StateOrProvince as string;
-        orgUpdate.headquartersPostalCode =
-          coreChanges.address1PostalCode as string;
-        orgUpdate.headquartersCountry = coreChanges.address1Country as string;
+      const { stateCode: rawStateCode, ...restSupplierFields } =
+        rawSupplierFields;
+      const supplierUpdate: Partial<typeof coreSuppliers.$inferInsert> =
+        buildUpdatePayload({
+          ...restSupplierFields,
+          ...(rawStateCode !== undefined && {
+            stateCode: rawStateCode as SupplierState,
+          }),
+        });
 
-        for (const k of addressParts) {
-          delete coreChanges[k];
-        }
-      }
-
-      const audit = calculateAuditTrail(coreChanges, existing, AuditMode.DIFF);
+      const audit = calculateAuditTrail(
+        supplierUpdate,
+        existing,
+        AuditMode.DIFF,
+      );
 
       if (Object.keys(orgUpdate).length > 0 && existing.organizationId) {
         await tx
@@ -270,8 +257,7 @@ export class SuppliersWriteService {
           changedKeys[0] === 'stateCode' &&
           Object.keys(orgUpdate).length === 0;
 
-        const displayName =
-          (orgUpdate.name as string) || existingOrgName || 'Unknown';
+        const displayName = orgUpdate.name || existingOrgName || 'Unknown';
 
         if (isStatusOnly) {
           await emitEvent(tx, {
@@ -300,9 +286,40 @@ export class SuppliersWriteService {
         }
       }
 
+      const pickOrg = <K extends keyof typeof organizations.$inferInsert, T>(
+        key: K,
+        fallback: T,
+      ) => (key in orgUpdate ? orgUpdate[key] : fallback) as T;
+
       return {
         ...updated,
-        name: orgUpdate.name ?? existingOrgName,
+        name: pickOrg('name', orgRow?.name),
+        businessNumber: pickOrg('businessNumber', orgRow?.businessNumber),
+        isTaxRegistered: pickOrg('isTaxRegistered', orgRow?.isTaxRegistered),
+        address1Line1: pickOrg(
+          'headquartersAddressLine1',
+          orgRow?.headquartersAddressLine1,
+        ),
+        address1Line2: pickOrg(
+          'headquartersAddressLine2',
+          orgRow?.headquartersAddressLine2,
+        ),
+        address1City: pickOrg('headquartersCity', orgRow?.headquartersCity),
+        address1StateOrProvince: pickOrg(
+          'headquartersStateOrProvince',
+          orgRow?.headquartersStateOrProvince,
+        ),
+        address1PostalCode: pickOrg(
+          'headquartersPostalCode',
+          orgRow?.headquartersPostalCode,
+        ),
+        address1Country: pickOrg(
+          'headquartersCountry',
+          orgRow?.headquartersCountry,
+        ),
+        telephone1: pickOrg('telephone', orgRow?.telephone),
+        fax: pickOrg('fax', orgRow?.fax),
+        emailAddress1: pickOrg('email', orgRow?.email),
       };
     });
 
@@ -590,7 +607,7 @@ export class SuppliersWriteService {
       return { updatedCount: 0, skippedCount: 0 };
     }
 
-    const targetChanges: Record<string, unknown> = {};
+    const targetChanges: Partial<typeof coreSuppliers.$inferInsert> = {};
     if (dto.supplierGroupId !== undefined)
       targetChanges.supplierGroupId = dto.supplierGroupId;
     if (dto.tradingTermsId !== undefined)

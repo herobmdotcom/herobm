@@ -1,4 +1,5 @@
 import { ContactEntityType } from '@herobm/shared';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsArray,
@@ -12,6 +13,21 @@ import {
   IsUUID,
   Matches,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
+
+export class ContactListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived contacts',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+}
 
 export class CreateContactDto {
   @IsOptional()
@@ -198,7 +214,5 @@ export class ContactResponseDto {
   createdOn!: Date | null;
   modifiedOn!: Date | null;
 }
-
-export class EmptyBodyDto {}
 
 export { SuccessResponseDto } from '../common/dto/success-response.dto';

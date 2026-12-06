@@ -12,11 +12,7 @@ import {
   purchaseOrders,
   suppliers,
 } from '@herobm/db-schema';
-import {
-  DATA_SOURCE_CONTEXT,
-  PurchaseReturnState,
-  SystemResource,
-} from '@herobm/shared';
+import { DATA_SOURCE_CONTEXT, SystemResource } from '@herobm/shared';
 import {
   Body,
   Controller,
@@ -31,54 +27,29 @@ import {
 } from '@nestjs/common';
 import {
   ApiBody,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
-import {
-  and,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNull,
-  ne,
-  or,
-  sql,
-} from 'drizzle-orm';
+import { desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 import { EntityType } from '../common/event-types';
+import { ApiPaginatedResponse } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
-import { EmailDocumentDto, PurchaseReturnResponseDto } from './dto';
+import {
+  EmailDocumentDto,
+  GlobalPurchaseReturnDto,
+  PurchaseReturnListQueryDto,
+} from './dto';
 import { PurchaseReturnsService } from './purchase-returns.service';
 
-export class GlobalPurchaseReturnDto extends PurchaseReturnResponseDto {
-  @ApiProperty({ required: false })
-  orderNumber?: string;
-  @ApiProperty({ required: false })
-  vendorName?: string;
-  @ApiProperty({ required: false })
-  vendorId?: string;
-  @ApiProperty({ required: false })
-  vendorCode?: string;
-  @ApiProperty({ required: false })
-  currencyCode?: string;
-  @ApiProperty({ required: false })
-  debitNoteId?: string;
-  @ApiProperty({ required: false })
-  debitNoteNumber?: string;
-  @ApiProperty({ required: false })
-  debitNoteState?: string;
-  @ApiProperty({ required: false })
-  debitNoteTotalAmount?: string;
-}
+export { GlobalPurchaseReturnDto };
 
 export class ResolvePurchaseReturnDto {
   @ApiProperty({ required: false })
@@ -109,121 +80,10 @@ export class GlobalPurchaseReturnsController {
     description:
       'Retrieve a paginated or filtered list of purchase returns across all purchase orders.',
   })
-  @ApiOkResponse({
-    description: 'Returns list',
-    type: [GlobalPurchaseReturnDto],
-  })
-  @ApiQuery({ name: 'stateCode', required: false, type: String })
-  @ApiQuery({ name: 'search', required: false, type: String })
-  @ApiQuery({ name: 'requireDebitNote', required: false, type: Boolean })
-  async findAll(
-    @Query('stateCode') stateCodeStr?: string,
-    @Query('search') search?: string,
-    @Query('requireDebitNote') requireDebitNote?: boolean | string,
-  ) {
-    let query = this.db
-      .select({
-        returnId: purchaseOrderReturns.returnId,
-        returnNumber: purchaseOrderReturns.returnNumber,
-        stateCode: purchaseOrderReturns.stateCode,
-        createdOn: purchaseOrderReturns.createdOn,
-        notes: purchaseOrderReturns.notes,
-        orderNumber: purchaseOrders.orderNumber,
-        purchaseOrderId: purchaseOrders.purchaseOrderId,
-        vendorId: suppliers.vendorId,
-        vendorCode: suppliers.vendorNumber,
-        vendorName: organizations.name,
-        debitNoteId: sql<string | null>`(
-          SELECT pdn.debit_note_id 
-          FROM herobm_core.purchase_debit_notes pdn 
-          WHERE pdn.return_id = ${purchaseOrderReturns.returnId} 
-          ORDER BY pdn.created_on DESC 
-          LIMIT 1
-        )`,
-        debitNoteNumber: sql<string | null>`(
-          SELECT pdn.debit_note_number 
-          FROM herobm_core.purchase_debit_notes pdn 
-          WHERE pdn.return_id = ${purchaseOrderReturns.returnId} 
-          ORDER BY pdn.created_on DESC 
-          LIMIT 1
-        )`,
-        debitNoteState: sql<string | null>`(
-          SELECT pdn.state_code 
-          FROM herobm_core.purchase_debit_notes pdn 
-          WHERE pdn.return_id = ${purchaseOrderReturns.returnId} 
-          ORDER BY pdn.created_on DESC 
-          LIMIT 1
-        )`,
-        debitNoteTotalAmount: sql<string | null>`(
-          SELECT (COALESCE(pdn.total_amount, 0) + COALESCE(pdn.tax_amount, 0) - COALESCE(pdn.fee_amount, 0))::text 
-          FROM herobm_core.purchase_debit_notes pdn 
-          WHERE pdn.return_id = ${purchaseOrderReturns.returnId} 
-          ORDER BY pdn.created_on DESC 
-          LIMIT 1
-        )`,
-      })
-      .from(purchaseOrderReturns)
-      .leftJoin(
-        purchaseOrders,
-        eq(
-          purchaseOrderReturns.purchaseOrderId,
-          purchaseOrders.purchaseOrderId,
-        ),
-      )
-      .leftJoin(suppliers, eq(purchaseOrders.vendorId, suppliers.vendorId))
-      .leftJoin(
-        organizations,
-        eq(suppliers.organizationId, organizations.organizationId),
-      )
-      .$dynamic();
-
-    const conditions = [];
-
-    if (stateCodeStr) {
-      const states = stateCodeStr.split(',');
-      conditions.push(
-        inArray(
-          purchaseOrderReturns.stateCode,
-          states as PurchaseReturnState[],
-        ),
-      );
-    }
-
-    if (search) {
-      conditions.push(
-        or(
-          ilike(purchaseOrderReturns.returnNumber, `%${search}%`),
-          ilike(purchaseOrders.orderNumber, `%${search}%`),
-          ilike(organizations.name, `%${search}%`),
-          ilike(suppliers.vendorNumber, `%${search}%`),
-        ),
-      );
-    }
-
-    if (requireDebitNote === true || String(requireDebitNote) === 'true') {
-      conditions.push(
-        sql`NOT EXISTS (
-          SELECT 1 FROM herobm_core.purchase_debit_notes pdn 
-          WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
-        )`,
-      );
-      conditions.push(
-        or(
-          isNull(purchaseOrderReturns.createdBy),
-          ne(purchaseOrderReturns.createdBy, 'abm-import'),
-        ),
-      );
-    }
-
-    if (conditions.length > 0) {
-      query = query.where(and(...conditions));
-    }
-
-    query = query.orderBy(desc(purchaseOrderReturns.createdOn));
-
-    const data = await query;
-
-    return data;
+  @ApiPaginatedResponse(GlobalPurchaseReturnDto)
+  @ApiFieldMask()
+  async findAll(@Query() query: PurchaseReturnListQueryDto) {
+    return this.purchaseReturnsService.findGlobal(query);
   }
 
   @Get(':id')
@@ -375,13 +235,14 @@ export class GlobalPurchaseReturnsController {
   }
 
   @Post(':id/email-document')
+  @HttpCode(200)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Email Purchase Return Document',
     description:
       'Generates a PDF using the active purchase return template/hook and queues an email outbox message to the specified recipient.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

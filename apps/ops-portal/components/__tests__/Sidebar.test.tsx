@@ -64,4 +64,35 @@ describe('App Sidebar Navigation', () => {
     fireEvent.click(screen.getByText('Finance'));
     expect(screen.queryByText('Fiscal Periods')).not.toBeInTheDocument();
   });
+
+  it('hides Finance section and Payments link for OTC staff with PAYMENTS read/handle without GL read or PAYMENTS write', () => {
+    mockUseAuth.mockReturnValue({
+      authenticated: true,
+      role: 'sales',
+      permissions: [
+        { resource: SystemResource.PAYMENTS, action: 'read', effect: 'allow' },
+        { resource: SystemResource.PAYMENTS, action: 'handle', effect: 'allow' },
+      ],
+    });
+
+    render(<Sidebar />);
+    expect(screen.queryByText('Finance')).not.toBeInTheDocument();
+    expect(screen.queryByText('Payments')).not.toBeInTheDocument();
+  });
+
+  it('renders Payments link in Finance section when user has PAYMENTS write permission without GL read', () => {
+    mockUseAuth.mockReturnValue({
+      authenticated: true,
+      role: 'finance',
+      permissions: [
+        { resource: SystemResource.PAYMENTS, action: 'write', effect: 'allow' },
+      ],
+    });
+
+    render(<Sidebar />);
+    fireEvent.click(screen.getByText('Finance'));
+    expect(screen.getByText('Payments')).toBeInTheDocument();
+    expect(screen.queryByText('General Ledger')).not.toBeInTheDocument();
+    expect(screen.queryByText('Fiscal Periods')).not.toBeInTheDocument();
+  });
 });

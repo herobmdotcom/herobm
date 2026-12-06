@@ -156,4 +156,32 @@ describe('DynamicForm', () => {
     fireEvent.blur(input, { target: { value: 'MODIFIED' } });
     expect(handleBlur).not.toHaveBeenCalled();
   });
+
+  it('highlights missing required fields on blur and clears error when populated (BL-071)', () => {
+    const { rerender } = render(
+      <DynamicForm schema={sampleSchema} data={{ serialNumber: '' }} />,
+    );
+
+    const input = screen.getAllByRole('textbox')[0];
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.blur(input, { target: { value: '' } });
+    expect(screen.getByRole('alert')).toHaveTextContent('requiredField');
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+
+    rerender(<DynamicForm schema={sampleSchema} data={{ serialNumber: 'SN-999' }} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('highlights missing required fields immediately when showErrors is true, unless readOnly', () => {
+    const { rerender } = render(
+      <DynamicForm schema={sampleSchema} data={{}} showErrors={true} />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('requiredField');
+
+    rerender(
+      <DynamicForm schema={sampleSchema} data={{}} showErrors={true} readOnly={true} />,
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

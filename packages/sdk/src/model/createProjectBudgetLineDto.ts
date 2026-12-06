@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { CreateProjectBudgetLineDtoLineType } from './createProjectBudgetLineDtoLineType';
 
@@ -33,4 +33,6 @@ export interface CreateProjectBudgetLineDto {
   unitPrice: number;
   /** Override line discount percentage */
   discountPercentage?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
 }

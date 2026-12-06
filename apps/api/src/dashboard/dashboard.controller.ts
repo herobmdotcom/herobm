@@ -1,5 +1,5 @@
 import { SystemResource } from '@herobm/shared';
-import { Controller, Get, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Query } from '@nestjs/common';
 import {
   ApiOkResponse,
   ApiOperation,
@@ -70,7 +70,7 @@ export class DashboardController {
   @ApiQuery({
     name: 'limit',
     required: false,
-    description: 'Maximum number of events to return',
+    description: 'Maximum number of events to return (1-200)',
   })
   @ApiOkResponse({ type: [TimelineEventDto] })
   getTimeline(
@@ -81,7 +81,16 @@ export class DashboardController {
       typeof typesQuery === 'string' && typesQuery.length > 0
         ? typesQuery.split(',')
         : [];
-    const limit = limitStr ? parseInt(limitStr, 10) : 50;
+    let limit = 50;
+    if (limitStr !== undefined && limitStr !== '') {
+      const parsed = Number(limitStr);
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
+        throw new BadRequestException(
+          'limit must be an integer between 1 and 200',
+        );
+      }
+      limit = parsed;
+    }
     return this.dashboardService.getTimeline(types, limit);
   }
 }

@@ -298,7 +298,7 @@ export function useSupplierInvoice(id: string) {
   const handleUnresolve = async (lineId: string) => {
     if (!confirm('Are you sure you want to change this allocation?')) return;
     try {
-      await api.invoiceDetailControllerUnresolveInvoiceLine(lineId, { method: 'POST' });
+      await api.invoiceDetailControllerUnresolveInvoiceLine(lineId);
       setRefreshKey(k => k + 1);
     } catch (err: unknown) {
       alert(getErrorMessage(err) || 'Failed to unresolve allocation');

@@ -80,7 +80,7 @@ export function useResource(resourceId: string) {
 
     setSaving(true);
     try {
-      const res = await api.projectsControllerArchiveResource(resourceId, {});
+      const res = await api.projectsControllerArchiveResource(resourceId);
       setResource(res.data);
       setDto((prev) => (prev ? { ...prev, isActive: false } : null));
       toast.success(t('toasts.resourceArchived'));
@@ -98,7 +98,7 @@ export function useResource(resourceId: string) {
 
     setSaving(true);
     try {
-      const res = await api.projectsControllerUnarchiveResource(resourceId, {});
+      const res = await api.projectsControllerUnarchiveResource(resourceId);
       setResource(res.data);
       setDto((prev) => (prev ? { ...prev, isActive: true } : null));
       toast.success(t('toasts.resourceUnarchived'));

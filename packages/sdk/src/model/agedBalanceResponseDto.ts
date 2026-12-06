@@ -3,10 +3,12 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { AgedBalanceResponseDtoStateCode } from './agedBalanceResponseDtoStateCode';
 
 export interface AgedBalanceResponseDto {
+  stateCode: AgedBalanceResponseDtoStateCode;
   customerId: string;
   customerName: string;
   customerNumber: string;
@@ -23,5 +25,4 @@ export interface AgedBalanceResponseDto {
   isOnCreditHold: boolean;
   /** @nullable */
   creditLimit: string | null;
-  stateCode: string;
 }

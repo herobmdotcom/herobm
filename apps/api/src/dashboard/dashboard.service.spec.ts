@@ -412,5 +412,39 @@ describe('DashboardService', () => {
       expect(result.events[0].eventType).toBe('general_ledger.entry_posted');
       expect(result.events[0].entityDisplay).toBe('GL Batch 1');
     });
+
+    it('should translate payment.allocated and payment.cancelled between canonical and legacy event names', async () => {
+      const eventIdAlloc = '00000000-0000-4000-8000-000000000011';
+      const eventIdCancel = '00000000-0000-4000-8000-000000000012';
+      await pg.db.insert(systemEvents).values([
+        {
+          eventId: eventIdAlloc,
+          entityType: 'payment',
+          entityId: eventIdAlloc,
+          entityDisplayName: 'PAY-001',
+          eventType: 'payment_allocated',
+          actor: 'finance_user',
+          createdOn: new Date(),
+        },
+        {
+          eventId: eventIdCancel,
+          entityType: 'payment',
+          entityId: eventIdCancel,
+          entityDisplayName: 'PAY-002',
+          eventType: 'payment_cancelled',
+          actor: 'finance_user',
+          createdOn: new Date(),
+        },
+      ]);
+
+      const result = await service.getTimeline([
+        'payment.allocated',
+        'payment.cancelled',
+      ]);
+      expect(result.events.map((e) => e.eventType).sort()).toEqual([
+        'payment.allocated',
+        'payment.cancelled',
+      ]);
+    });
   });
 });

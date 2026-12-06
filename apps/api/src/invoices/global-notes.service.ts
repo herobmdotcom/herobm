@@ -1,11 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { sql } from 'drizzle-orm';
-import {
-  paginatedResult,
-  PaginationQuery,
-  parsePagination,
-} from '../common/pagination';
+import { paginatedResult, parseOffsetPagination } from '../common/pagination';
+import { GlobalNotesQueryDto } from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
@@ -14,9 +11,10 @@ import { DRIZZLE } from '../drizzle/drizzle.module';
 export class GlobalNotesService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async findAll(query?: PaginationQuery) {
-    const { limit, page, searchTerm } = parsePagination(query || {});
-    const offset = (page - 1) * limit;
+  async findAll(query?: GlobalNotesQueryDto) {
+    const { limit, page, offset, searchTerm } = parseOffsetPagination(
+      query || {},
+    );
 
     // Create dynamic condition for search
     let searchCondition = sql`TRUE`;

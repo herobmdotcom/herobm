@@ -13,10 +13,33 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  Min,
+  Matches,
 } from 'class-validator';
 import { PRODUCT_STATE, type ProductState } from '@herobm/shared';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
 import { IsPercentage } from '../common/validators/is-percentage.decorator';
+
+export class ProductListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived products',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Optional filter by product type (e.g. inventory, non-stock, service, freight)',
+  })
+  @IsOptional()
+  @IsString()
+  productType?: string;
+}
 
 export class AddSupplierDto {
   @IsUUID('4')
@@ -26,21 +49,51 @@ export class AddSupplierDto {
   @IsString()
   supplierPartNumber?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    format: 'decimal',
+    description: 'Supplier unit cost price (non-negative decimal string)',
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  costPrice?: number;
+  @Transform(({ value }) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : value,
+  )
+  @IsNumberString()
+  @Matches(/^(?:\d+\.?\d*|\.\d+)$/, {
+    message: 'costPrice must be a non-negative decimal number',
+  })
+  costPrice?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    format: 'decimal',
+    description: 'Supplier discount percentage (0-100)',
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @Transform(({ value }) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : value,
+  )
+  @IsNumberString()
+  @Matches(/^(?:\d+\.?\d*|\.\d+)$/, {
+    message: 'discountPercent must be a non-negative decimal number',
+  })
   @IsPercentage()
-  discountPercent?: number;
+  discountPercent?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    format: 'decimal',
+    description: 'Minimum purchase quantity (non-negative decimal string)',
+  })
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  minPurchaseQty?: number;
+  @Transform(({ value }) =>
+    typeof value === 'number' && Number.isFinite(value) ? String(value) : value,
+  )
+  @IsNumberString()
+  @Matches(/^(?:\d+\.?\d*|\.\d+)$/, {
+    message: 'minPurchaseQty must be a non-negative decimal number',
+  })
+  minPurchaseQty?: string;
 
   @IsOptional()
   @IsString()
@@ -494,8 +547,6 @@ export class UpdateProductComponentDto {
     | 'round_down'
     | 'force_multiple';
 }
-
-export class EmptyBodyDto {}
 
 export class AddServiceMemberDto {
   @ApiProperty({

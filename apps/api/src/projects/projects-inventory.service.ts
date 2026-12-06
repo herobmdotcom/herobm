@@ -23,14 +23,17 @@ import {
   Logger,
   NotFoundException,
   forwardRef,
+  Optional,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { and, desc, eq } from 'drizzle-orm';
+import type { JwtUser } from '../auth/auth-user.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { InventoryMovementService } from '../inventory/inventory-movement.service';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import {
   IssueInventoryDto,
   ProjectProfitabilityResponseDto,
@@ -51,6 +54,8 @@ export class ProjectsInventoryService {
     @Inject(DRIZZLE) private readonly db: DrizzleDB,
     @Inject(forwardRef(() => InventoryMovementService))
     private readonly inventoryMovementService: InventoryMovementService,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
   ) {}
 
   private async getProjectOrThrow(projectId: string, tx?: DrizzleDB) {
@@ -72,6 +77,7 @@ export class ProjectsInventoryService {
     dto: IssueInventoryDto,
     username: string,
     passedTx?: DrizzleDB,
+    user?: JwtUser,
   ) {
     const run = async (tx: DrizzleDB) => {
       const project = await this.getProjectOrThrow(projectId, tx);
@@ -149,6 +155,36 @@ export class ProjectsInventoryService {
         }
       } else if (project.discountPercentage) {
         lineDiscount = toDecimal(project.discountPercentage).toNumber();
+      }
+
+      if (this.discountControlService) {
+        const discountCheck =
+          await this.discountControlService.assertDiscountsWithinLimits(
+            {
+              customerId: project.customerId ?? null,
+              user,
+              overrideReason: dto.discountOverrideReason,
+              lines: [
+                {
+                  lineLabel: 'Project inventory issue',
+                  productId: dto.productId,
+                  requestedDiscount: lineDiscount,
+                },
+              ],
+            },
+            tx,
+          );
+        if (discountCheck.overridden) {
+          await tx
+            .update(projects)
+            .set({
+              discountLimitOverrideAt: new Date(),
+              discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+              discountLimitOverrideReason: discountCheck.overrideReason,
+              modifiedOn: new Date(),
+            })
+            .where(eq(projects.projectId, projectId));
+        }
       }
 
       const totalCost = new Decimal(dto.quantity).mul(unitCost).toNumber();

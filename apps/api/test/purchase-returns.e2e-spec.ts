@@ -36,7 +36,7 @@ describe('API E2E — Purchase Order Returns', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login
     const adminLogin = await request(app.getHttpServer())
@@ -45,7 +45,7 @@ describe('API E2E — Purchase Order Returns', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     const viewerLogin = await request(app.getHttpServer())
@@ -54,7 +54,7 @@ describe('API E2E — Purchase Order Returns', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Create an app product for use in PO lines
@@ -276,7 +276,7 @@ describe('API E2E — Purchase Order Returns', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
-      const foundPending = pendingRes.body.find(
+      const foundPending = pendingRes.body.data.find(
         (r: any) => r.returnId === returnId,
       );
       expect(foundPending).toBeDefined();
@@ -324,7 +324,7 @@ describe('API E2E — Purchase Order Returns', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
-      const stillPending = afterRes.body.find(
+      const stillPending = afterRes.body.data.find(
         (r: any) => r.returnId === returnId,
       );
       expect(stillPending).toBeUndefined();

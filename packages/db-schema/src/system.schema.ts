@@ -7,12 +7,14 @@ import {
   uuid,
   jsonb,
   primaryKey,
+  unique,
+  index,
 } from 'drizzle-orm/pg-core';
 import { herobmCore } from './core.schema';
 
 import { locations } from './inventory.schema';
 import { taxPositions, taxCategories } from './tax.schema';
-import { tradingTerms } from './crm.schema';
+import { tradingTerms, customerGroups, supplierGroups } from './crm.schema';
 
 export const outbox = herobmCore.table('outbox', {
   outboxId: uuid('outbox_id').primaryKey().defaultRandom(),
@@ -239,6 +241,54 @@ export const pdfTemplateContexts = herobmCore.table(
   }),
 );
 
+export const customerGroupPdfHooks = herobmCore.table(
+  'customer_group_pdf_hooks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    customerGroupId: uuid('customer_group_id')
+      .notNull()
+      .references(() => customerGroups.customerGroupId, { onDelete: 'cascade' }),
+    hookSlug: text('hook_slug').notNull(),
+    reportId: uuid('report_id')
+      .notNull()
+      .references(() => pdfTemplates.id, { onDelete: 'restrict' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique('uq_customer_group_pdf_hooks_group_hook').on(
+      table.customerGroupId,
+      table.hookSlug,
+    ),
+    index('idx_customer_group_pdf_hooks_report_id').on(table.reportId),
+  ],
+);
+
+export const supplierGroupPdfHooks = herobmCore.table(
+  'supplier_group_pdf_hooks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    supplierGroupId: uuid('supplier_group_id')
+      .notNull()
+      .references(() => supplierGroups.supplierGroupId, { onDelete: 'cascade' }),
+    hookSlug: text('hook_slug').notNull(),
+    reportId: uuid('report_id')
+      .notNull()
+      .references(() => pdfTemplates.id, { onDelete: 'restrict' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    unique('uq_supplier_group_pdf_hooks_group_hook').on(
+      table.supplierGroupId,
+      table.hookSlug,
+    ),
+    index('idx_supplier_group_pdf_hooks_report_id').on(table.reportId),
+  ],
+);
+
 export const businessReports = herobmCore.table('business_reports', {
   id: uuid('id').defaultRandom().primaryKey(),
   slug: text('slug').unique().notNull(),
@@ -353,25 +403,76 @@ export const dashboardTimeline = herobmCore
   })
   .existing();
 
-export const apiKeys = herobmCore.table('api_keys', {
-  apiKeyId: uuid('api_key_id').primaryKey().defaultRandom(),
-  name: text('name').notNull(),
-  keyHash: text('key_hash').notNull(),
-  prefix: text('prefix').notNull(),
-  role: text('role').notNull(),
-  isActive: boolean('is_active').notNull(),
-  createdBy: text('created_by').notNull(),
-  createdOn: timestamp('created_on', { withTimezone: true }).defaultNow(),
-});
+export const apiKeys = herobmCore.table(
+  'api_keys',
+  {
+    apiKeyId: uuid('api_key_id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    keyHash: text('key_hash').notNull(),
+    prefix: text('prefix').notNull(),
+    role: text('role').notNull(),
+    isActive: boolean('is_active').notNull(),
+    scopes: jsonb('scopes').$type<{ resource: string; action: string }[] | null>(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    createdBy: text('created_by').notNull(),
+    createdOn: timestamp('created_on', { withTimezone: true }).defaultNow(),
+  },
+  (table) => [index('idx_api_keys_prefix').on(table.prefix)],
+);
 
 export const webhooks = herobmCore.table('webhooks', {
   webhookId: uuid('webhook_id').primaryKey().defaultRandom(),
   targetUrl: text('target_url').notNull(),
   eventTypes: jsonb('event_types').notNull(),
   secretKey: text('secret_key').notNull(),
+  previousSecretKey: text('previous_secret_key'),
+  previousSecretExpiresAt: timestamp('previous_secret_expires_at', {
+    withTimezone: true,
+  }),
+  description: text('description'),
   isActive: boolean('is_active').notNull(),
   createdOn: timestamp('created_on', { withTimezone: true }).defaultNow(),
 });
+
+export const webhookDeliveryStatusEnum = herobmCore.enum(
+  'webhook_delivery_status',
+  ['pending', 'succeeded', 'failed', 'dead_letter'],
+);
+
+export const webhookDeliveries = herobmCore.table(
+  'webhook_deliveries',
+  {
+    deliveryId: uuid('delivery_id').primaryKey().defaultRandom(),
+    outboxId: uuid('outbox_id').references(() => outbox.outboxId, {
+      onDelete: 'cascade',
+    }),
+    webhookId: uuid('webhook_id')
+      .notNull()
+      .references(() => webhooks.webhookId, { onDelete: 'cascade' }),
+    eventType: text('event_type').notNull(),
+    status: webhookDeliveryStatusEnum('status')
+      .$type<'pending' | 'succeeded' | 'failed' | 'dead_letter'>()
+      .notNull(),
+    attemptCount: integer('attempt_count').notNull(),
+    httpStatus: integer('http_status'),
+    latencyMs: integer('latency_ms'),
+    responseSnippet: text('response_snippet'),
+    lastError: text('last_error'),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    createdOn: timestamp('created_on', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('idx_webhook_deliveries_webhook_created').on(
+      table.webhookId,
+      table.createdOn,
+    ),
+    index('idx_webhook_deliveries_outbox_id').on(table.outboxId),
+    index('idx_webhook_deliveries_status').on(table.status),
+  ],
+);
 
 export const casbinRule = herobmCore.table('casbin_rule', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -439,3 +540,25 @@ export const userTwoFactor = herobmCore.table('user_two_factor', {
     .defaultNow()
     .notNull(),
 });
+
+export const idempotencyKeys = herobmCore.table(
+  'idempotency_keys',
+  {
+    actor: text('actor').notNull(),
+    idempotencyKey: text('idempotency_key').notNull(),
+    method: text('method').notNull(),
+    path: text('path').notNull(),
+    requestHash: text('request_hash').notNull(),
+    state: text('state').$type<'in_progress' | 'completed'>().notNull(),
+    statusCode: integer('status_code'),
+    responseBody: jsonb('response_body'),
+    createdOn: timestamp('created_on', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.actor, table.idempotencyKey] }),
+    index('idx_idempotency_keys_expires_at').on(table.expiresAt),
+  ],
+);

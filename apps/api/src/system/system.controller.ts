@@ -33,7 +33,7 @@ export class SystemController {
   @ApiOkResponse({ type: SystemLogResponseDto })
   @ApiQuery({ name: 'service', required: false })
   @ApiQuery({ name: 'lines', required: false })
-  getSystemLogs(
+  async getSystemLogs(
     @Query('service') service?: string,
     @Query('lines') lines?: string,
   ) {
@@ -57,8 +57,8 @@ export class SystemController {
     }
 
     try {
-      // For this debug-only endpoint, synchronously reading the file tail is acceptable.
-      const content = fs.readFileSync(logFile, 'utf8');
+      // ADV-273: Read log file asynchronously to avoid blocking the Node.js event loop
+      const content = await fs.promises.readFile(logFile, 'utf8');
       const allLines = content.split('\n').filter((l) => l.trim().length > 0);
       const start = Math.max(0, allLines.length - numLines);
 

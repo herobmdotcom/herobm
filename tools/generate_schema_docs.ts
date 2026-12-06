@@ -48,11 +48,26 @@ interface TableDef {
   checkConstraints: Record<string, CheckConstraintDef>;
 }
 
+interface ViewDef {
+  name: string;
+  schema?: string;
+  columns?: Record<string, ColumnDef>;
+  isExisting?: boolean;
+}
+
+interface EnumDef {
+  name: string;
+  schema?: string;
+  values: string[];
+}
+
 interface Snapshot {
   id: string;
   version: string;
   dialect: string;
   tables: Record<string, TableDef>;
+  views?: Record<string, ViewDef>;
+  enums?: Record<string, EnumDef>;
 }
 
 interface DomainGroup {
@@ -65,13 +80,14 @@ interface DomainGroup {
 const DOMAIN_GROUPS: DomainGroup[] = [
   {
     name: 'CRM & Stakeholders',
-    description: 'Accounts, contacts, relationship graphs, CRM projects, customer groups, and addresses.',
+    description: 'Organizations, contacts, relationship graphs, opportunities, activities, customer groups, and trading terms.',
     icon: 'contacts',
     tables: [
       'organizations',
       'contacts',
       'customers',
       'customer_groups',
+      'customer_group_pdf_hooks',
       'customer_delivery_addresses',
       'organization_contact_links',
       'organization_organization_links',
@@ -81,16 +97,29 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'opportunity_organizations',
       'opportunity_contacts',
       'crm_activities',
-      'projects',
-      'project_notes',
-      'project_actors',
-      'project_contacts',
+      'crm_activity_contacts',
+      'crm_settings',
       'trading_terms',
     ],
   },
   {
+    name: 'Projects & Services',
+    description: 'Delivery projects, tasks, budgets, resource assignments, project ledger entries, and project settings.',
+    icon: 'assignment',
+    tables: [
+      'projects',
+      'project_tasks',
+      'project_notes',
+      'project_budget_lines',
+      'project_resources',
+      'project_resource_assignments',
+      'project_ledger_entries',
+      'project_settings',
+    ],
+  },
+  {
     name: 'Products & Catalog',
-    description: 'Item masters, product groups, units of measure, supplier pricing matrix, and bills of materials.',
+    description: 'Item masters, product groups, units of measure, supplier pricing matrix, bills of materials, and product settings.',
     icon: 'inventory_2',
     tables: [
       'products',
@@ -100,18 +129,18 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'product_components',
       'product_default_bins',
       'product_images',
+      'product_settings',
       'uom_dictionary',
       'discount_matrix',
     ],
   },
   {
     name: 'Sales & Distribution',
-    description: 'Sales quotations, confirmed orders, pick lists, shipments, sales invoices, and customer credit notes.',
+    description: 'Sales quotations, confirmed orders, pick lists, shipments, sales invoices, customer credit notes, and sales settings.',
     icon: 'shopping_cart',
     tables: [
       'sales_orders',
       'sales_order_lines',
-      'sales_order_line_items',
       'sales_order_picks',
       'sales_order_shipments',
       'sales_order_shipment_lines',
@@ -121,18 +150,18 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'sales_credit_note_lines',
       'sales_invoices',
       'sales_invoice_lines',
+      'sales_settings',
       'backorders',
       'sales_events',
     ],
   },
   {
     name: 'Purchasing & Procurement',
-    description: 'Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, and supplier masters.',
+    description: 'Purchase orders, goods receipts, purchase bills, vendor debit notes, returns, supplier masters, and purchasing settings.',
     icon: 'local_shipping',
     tables: [
       'purchase_orders',
       'purchase_order_lines',
-      'purchase_order_line_items',
       'purchase_invoices',
       'purchase_invoice_lines',
       'purchase_invoice_receipts',
@@ -143,17 +172,19 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'purchase_order_return_lines',
       'purchase_order_return_shipments',
       'purchase_order_return_shipment_lines',
+      'purchasing_settings',
       'goods_received',
       'goods_received_lines',
       'suppliers',
       'supplier_groups',
+      'supplier_group_pdf_hooks',
       'supplier_expiries',
       'procurement_events',
     ],
   },
   {
     name: 'Warehouse & Inventory',
-    description: 'Locations, warehouse zones, bin storage, stock ledger, stock balances, and internal transfer orders.',
+    description: 'Locations, warehouse zones, bin storage, stock ledger, physical stocktakes, and internal transfer orders.',
     icon: 'warehouse',
     tables: [
       'locations',
@@ -162,7 +193,9 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'bin_contents',
       'inventory_entries',
       'inventory_ledger',
-      'inventory_levels',
+      'stocktakes',
+      'stocktake_lines',
+      'stocktake_counts',
       'transfer_orders',
       'transfer_order_lines',
       'transfer_order_picks',
@@ -204,17 +237,18 @@ const DOMAIN_GROUPS: DomainGroup[] = [
   },
   {
     name: 'Manufacturing & Work Orders',
-    description: 'Production work orders, component allocations, and manufacturing picking tickets.',
+    description: 'Production work orders, component allocations, manufacturing picking tickets, and manufacturing settings.',
     icon: 'precision_manufacturing',
     tables: [
       'work_orders',
       'work_order_components',
       'work_order_picks',
+      'manufacturing_settings',
     ],
   },
   {
     name: 'System, Security & Telemetry',
-    description: 'User access control, API keys, webhook outbox, PDF reports, async ELT pipeline jobs, and system event logs.',
+    description: 'User access control, API keys, idempotency keys, webhook outbox & deliveries, PDF reports, ELT pipeline jobs, and system event logs.',
     icon: 'admin_panel_settings',
     tables: [
       'users',
@@ -223,7 +257,9 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'tenant_settings',
       'app_settings',
       'api_keys',
+      'idempotency_keys',
       'webhooks',
+      'webhook_deliveries',
       'pdf_templates',
       'pdf_template_hooks',
       'pdf_template_contexts',
@@ -232,10 +268,8 @@ const DOMAIN_GROUPS: DomainGroup[] = [
       'email_outbox',
       'macros',
       'integrations',
-      'pipeline_jobs',
       '_pipeline_jobs',
       'casbin_rule',
-      'dashboard_timeline',
       'system_events',
       'user_events',
       'master_data_events',
@@ -253,9 +287,14 @@ function getLatestSnapshotFile(): string {
       const journal = JSON.parse(fs.readFileSync(journalFile, 'utf-8'));
       if (Array.isArray(journal.entries) && journal.entries.length > 0) {
         const lastEntry = journal.entries[journal.entries.length - 1];
-        const snapshotFile = path.join(metaDir, `${lastEntry.tag}_snapshot.json`);
-        if (fs.existsSync(snapshotFile)) {
-          return snapshotFile;
+        const idxPrefix = String(lastEntry.idx).padStart(4, '0');
+        const idxSnapshotFile = path.join(metaDir, `${idxPrefix}_snapshot.json`);
+        if (fs.existsSync(idxSnapshotFile)) {
+          return idxSnapshotFile;
+        }
+        const tagSnapshotFile = path.join(metaDir, `${lastEntry.tag}_snapshot.json`);
+        if (fs.existsSync(tagSnapshotFile)) {
+          return tagSnapshotFile;
         }
       }
     } catch {
@@ -370,6 +409,9 @@ function generateMarkdown(snapshot: Snapshot, rowCounts: Record<string, number>)
   }
 
   const uncategorized: typeof tableEntries = [];
+  const actualTableNames = new Set(tableEntries.map((t) => t.name));
+  const ghostTables = Object.keys(tableDomainMap).filter((name) => !actualTableNames.has(name));
+
   for (const t of tableEntries) {
     const domainName = tableDomainMap[t.name];
     if (domainName && domainTablesMap[domainName]) {
@@ -379,8 +421,15 @@ function generateMarkdown(snapshot: Snapshot, rowCounts: Record<string, number>)
     }
   }
 
-  if (uncategorized.length > 0) {
-    domainTablesMap['System, Security & Telemetry'].push(...uncategorized);
+  if (uncategorized.length > 0 || ghostTables.length > 0) {
+    const parts: string[] = [];
+    if (uncategorized.length > 0) {
+      parts.push(`Uncategorized tables missing from DOMAIN_GROUPS: ${uncategorized.map((t) => t.name).join(', ')}`);
+    }
+    if (ghostTables.length > 0) {
+      parts.push(`Ghost tables in DOMAIN_GROUPS not present in Drizzle snapshot: ${ghostTables.join(', ')}`);
+    }
+    throw new Error(`DOMAIN_GROUPS out of sync with Drizzle snapshot:\n  - ${parts.join('\n  - ')}`);
   }
 
   // -------------------------------------------------------------------------
@@ -439,9 +488,9 @@ function generateMarkdown(snapshot: Snapshot, rowCounts: Record<string, number>)
 
   // 3. Core ER Lineage Mermaid Diagram
   const coreTables = [
-    'organizations', 'contacts', 'customers', 'suppliers', 'products', 'opportunities',
-    'sales_orders', 'sales_order_line_items', 'sales_invoices', 'sales_order_shipments',
-    'purchase_orders', 'purchase_order_line_items', 'purchase_invoices', 'goods_received',
+    'organizations', 'contacts', 'customers', 'suppliers', 'products', 'opportunities', 'projects',
+    'sales_orders', 'sales_order_lines', 'sales_invoices', 'sales_order_shipments',
+    'purchase_orders', 'purchase_order_lines', 'purchase_invoices', 'goods_received',
     'locations', 'bins', 'inventory_entries', 'inventory_ledger',
     'gl_accounts', 'gl_journal_entries', 'gl_journal_lines', 'payment_entries',
     'work_orders',
@@ -456,12 +505,13 @@ function generateMarkdown(snapshot: Snapshot, rowCounts: Record<string, number>)
 
   const mermaidChart = `\`\`\`mermaid
 flowchart TD
-    subgraph CRM ["CRM & Stakeholders"]
+    subgraph CRM ["CRM & Projects"]
         organizations["organizations"]
         contacts["contacts"]
         customers["customers"]
         suppliers["suppliers"]
         opportunities["opportunities"]
+        projects["projects"]
     end
 
     subgraph Catalog ["Catalog"]
@@ -470,14 +520,14 @@ flowchart TD
 
     subgraph Sales ["Sales & Fulfilment"]
         sales_orders["sales_orders"]
-        sales_order_line_items["sales_order_lines"]
-        sales_order_shipments["sales_shipments"]
+        sales_order_lines["sales_order_lines"]
+        sales_order_shipments["sales_order_shipments"]
         sales_invoices["sales_invoices"]
     end
 
     subgraph Procurement ["Purchasing & Receiving"]
         purchase_orders["purchase_orders"]
-        purchase_order_line_items["purchase_order_lines"]
+        purchase_order_lines["purchase_order_lines"]
         goods_received["goods_received"]
         purchase_invoices["purchase_invoices"]
     end
@@ -487,6 +537,10 @@ flowchart TD
         bins["bins"]
         inventory_entries["inventory_entries"]
         inventory_ledger["inventory_ledger"]
+    end
+
+    subgraph Manufacturing ["Manufacturing"]
+        work_orders["work_orders"]
     end
 
     subgraph GL ["General Ledger"]
@@ -530,16 +584,37 @@ ${Array.from(mermaidEdges).join('\n')}
     }
   }
 
+  // 5. Views & Enum Types
+  const viewEntries = Object.values(snapshot.views || {}).sort((a, b) => a.name.localeCompare(b.name));
+  let viewsSection = '';
+  if (viewEntries.length > 0) {
+    viewsSection += `\n---\n\n## Database Views (${viewEntries.length})\n\nRead-only PostgreSQL views managed via \`apps/api/src/drizzle/extensions.sql\`:\n\n`;
+    for (const v of viewEntries) {
+      const cols = Object.values(v.columns || {});
+      const colList = cols.map((c) => `\`${c.name}\` (\`${c.type}\`)`).join(', ') || '—';
+      viewsSection += `### View: \`${v.schema || SCHEMA}.${v.name}\`\n\n- **Columns:** ${colList}\n\n`;
+    }
+  }
+
+  const enumEntries = Object.values(snapshot.enums || {}).sort((a, b) => a.name.localeCompare(b.name));
+  let enumsSection = '';
+  if (enumEntries.length > 0) {
+    const enumRows = enumEntries
+      .map((e) => `| \`${e.schema || SCHEMA}.${e.name}\` | ${e.values.map((v) => `\`${v}\``).join(', ')} |`)
+      .join('\n');
+    enumsSection += `\n---\n\n## PostgreSQL Enum Types (${enumEntries.length})\n\n| Enum Type | Allowed Values |\n| :--- | :--- |\n${enumRows}\n`;
+  }
+
   // -------------------------------------------------------------------------
   // Assemble Final Markdown Document
   // -------------------------------------------------------------------------
   const markdown = `---
 id: database-schema
 title: "Database Schema Reference"
-description: "Comprehensive relational database schema reference, entity definitions, table columns, data types, constraints, and entity-relationship lineage for herobm_core."
+description: "Comprehensive relational database schema reference, entity definitions, table columns, data types, constraints, views, enums, and entity-relationship lineage for herobm_core."
 category: "Developer"
 order: 31
-resource: "system"
+resource: "system_logs"
 action: "read"
 routes:
   - "/admin/developers"
@@ -573,13 +648,13 @@ The **HeroBM** application core database (\`${SCHEMA}\`) is a fully typed, relat
 ## Architectural Principles & Standards
 
 > [!NOTE]
-> **1. UUID Primary Keys**: Every operational table uses a \`uuid\` primary key with \`gen_random_uuid()\` to prevent auto-increment enumeration vulnerabilities and facilitate safe distributed ingestion.
+> **1. UUID Primary Keys**: Operational tables use a \`uuid\` primary key with \`gen_random_uuid()\` to prevent auto-increment enumeration vulnerabilities and facilitate safe distributed ingestion (with natural-key exceptions for lookup/meta tables such as \`uom_dictionary\`, \`_pipeline_jobs\`, \`pdf_template_contexts\`, \`user_settings\`, and \`user_two_factor\`).
 
 > [!IMPORTANT]
 > **2. Enforced Foreign Keys & Referential Integrity**: Inter-entity relationships strictly enforce foreign keys. Cascading deletes are restricted to dependent line items (e.g., order lines, bin contents), while master dimension records use \`RESTRICT\` rules.
 
 > [!TIP]
-> **3. Microsoft CDM & Schema.org Conventions**: Column names follow snake_case naming aligned with common enterprise standards (\`account_number\`, \`currency_code\`, \`state_code\`, \`created_on\`, \`modified_on\`).
+> **3. Microsoft CDM & Schema.org Conventions**: Column names follow snake_case naming aligned with common enterprise standards (\`customer_number\`, \`currency_code\`, \`state_code\`, \`created_on\`, \`modified_on\`).
 
 > [!WARNING]
 > **4. Explicit State & No Magic Defaults**: Entity lifecycle states are strictly governed by application state machines and check constraints. No default values are used for critical financial states.
@@ -588,7 +663,7 @@ The **HeroBM** application core database (\`${SCHEMA}\`) is a fully typed, relat
 
 ## Core Lineage & Entity Relationships
 
-The following entity-relationship diagram illustrates the operational dependencies between CRM, Catalog, Sales, Purchasing, Warehouse, and General Ledger domains:
+The following entity-relationship diagram illustrates the operational dependencies between CRM, Projects, Catalog, Sales, Purchasing, Warehouse, Manufacturing, and General Ledger domains:
 
 ${mermaidChart}
 
@@ -596,7 +671,7 @@ ${mermaidChart}
 
 ## Schema Summary & Table Directory
 
-The \`${SCHEMA}\` schema contains **${totalTables} tables**, **${totalColumns} columns**, and **${totalForeignKeys} foreign key relationships** across **${DOMAIN_GROUPS.length} business domains**:
+The \`${SCHEMA}\` schema contains **${totalTables} tables**, **${totalColumns} columns**, **${totalForeignKeys} foreign key relationships**, **${viewEntries.length} views**, and **${enumEntries.length} enum types** across **${DOMAIN_GROUPS.length} business domains**:
 
 | Table | Domain | Primary Key | Columns | Foreign Keys | Live Rows |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -609,8 +684,7 @@ The table below catalogs all referential constraints across the application data
 
 | From Table | Column | To Table | Target Column | On Delete Action |
 | :--- | :--- | :--- | :--- | :--- |
-${fkRows}
-${domainSections}
+${fkRows}${viewsSection}${enumsSection}${domainSections}
 `;
 
   return markdown;

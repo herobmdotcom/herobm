@@ -39,7 +39,7 @@ describe('API E2E — Sales Order Returns', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login
     const adminLogin = await request(app.getHttpServer())
@@ -48,7 +48,7 @@ describe('API E2E — Sales Order Returns', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
     const locRes = await request(app.getHttpServer())
       .get('/api/inventory/locations')
@@ -62,7 +62,7 @@ describe('API E2E — Sales Order Returns', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Create dedicated customer to avoid credit hold conflicts with other test data
@@ -169,7 +169,7 @@ describe('API E2E — Sales Order Returns', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ binId, quantity: line.quantity });
       if (pickRes.status >= 400) console.error('Pick error:', pickRes.body);
-      expect(pickRes.status).toBe(201);
+      expect(pickRes.status).toBe(200);
 
       shipLines.push({
         salesOrderLineId: line.salesOrderLineId,
@@ -269,7 +269,7 @@ describe('API E2E — Sales Order Returns', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ binId, quantity: line.quantity });
       if (pickRes.status >= 400) console.error('Pick error:', pickRes.body);
-      expect(pickRes.status).toBe(201);
+      expect(pickRes.status).toBe(200);
 
       shipLines.push({
         salesOrderLineId: line.salesOrderLineId,

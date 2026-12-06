@@ -240,6 +240,45 @@ describe('emitEvent', () => {
       expect(calls[0].table).toBe(salesEvents);
     });
 
+    it('should enqueue shipment.shipment_created for both EntityType.SHIPMENT + CREATED and SHIPMENT_CREATED', async () => {
+      const created = createMockTx();
+      await emitEvent(created.tx, {
+        entityType: EntityType.SHIPMENT,
+        entityId: 'ship-001',
+        eventType: EventType.CREATED,
+        entityDisplayName: 'SHP-001',
+        payload: { shipmentNumber: 'SHP-001' },
+        actor: 'warehouse',
+      });
+
+      expect(created.calls).toHaveLength(2);
+      expect(created.calls[0].table).toBe(warehouseEvents);
+      expect(created.calls[1].table).toBe(outbox);
+      expect(created.calls[1].values).toMatchObject({
+        entityType: 'shipment',
+        entityId: 'ship-001',
+        eventType: 'shipment.shipment_created',
+      });
+
+      const explicit = createMockTx();
+      await emitEvent(explicit.tx, {
+        entityType: EntityType.SHIPMENT,
+        entityId: 'ship-002',
+        eventType: EventType.SHIPMENT_CREATED,
+        entityDisplayName: 'SHP-002',
+        payload: { shipmentNumber: 'SHP-002' },
+        actor: 'warehouse',
+      });
+
+      expect(explicit.calls).toHaveLength(2);
+      expect(explicit.calls[1].table).toBe(outbox);
+      expect(explicit.calls[1].values).toMatchObject({
+        entityType: 'shipment',
+        entityId: 'ship-002',
+        eventType: 'shipment.shipment_created',
+      });
+    });
+
     it('should have consistent gating for all declared integration event types', () => {
       // Sanity check: all OUTBOX_EVENT_TYPES should be fully qualified entity.action strings
       for (const outboxType of OUTBOX_EVENT_TYPES) {

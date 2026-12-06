@@ -3,12 +3,9 @@ import {
   glJournalEntries,
   glJournalLines,
   organizations,
-  procurementEvents,
-  products,
   purchaseDebitNoteLines,
   purchaseDebitNotes,
   purchaseDebitNoteShipments,
-  purchaseOrderLineItems,
   purchaseOrderReturns,
   purchaseOrders,
   supplierGroups,
@@ -30,9 +27,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { JournalLineDto } from '../gl/dto';
@@ -40,7 +44,8 @@ import { GlService } from '../gl/gl.service';
 import type { InventoryGlAccounts } from '../inventory/inventory-accounting';
 import { getAccountingStrategy } from '../inventory/inventory-accounting';
 import { AppConfigService } from '../settings/app-config.service';
-import { CreateDebitNoteDto } from './dto';
+import { CreateDebitNoteDto, PurchaseDebitNoteListQueryDto } from './dto';
+import { findOnePurchaseDebitNote } from './purchase-debit-notes.utils';
 
 const VALID_DN_STATES = getValidStates(PURCHASE_DEBIT_NOTE_TRANSITIONS);
 
@@ -72,7 +77,49 @@ export class PurchaseDebitNotesService {
     return `${prefix}${String(seq).padStart(4, '0')}`;
   }
 
-  async findAll(vendorId?: string, balanceStatus?: string) {
+  async findAll(
+    queryOrVendorId?: PurchaseDebitNoteListQueryDto | string,
+    balanceStatusArg?: string,
+  ) {
+    const queryObj: PurchaseDebitNoteListQueryDto =
+      typeof queryOrVendorId === 'string'
+        ? { vendorId: queryOrVendorId, balanceStatus: balanceStatusArg }
+        : queryOrVendorId || {};
+    const { limit, cursor, direction, searchTerm, supplierId } =
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      debitNoteId: assertValidUuid,
+    });
+    const effectiveBalanceStatus = balanceStatusArg ?? queryObj.balanceStatus;
+
+    const conditions = [];
+    if (supplierId) {
+      conditions.push(eq(purchaseDebitNotes.vendorId, supplierId));
+    }
+
+    if (effectiveBalanceStatus === 'unpaid') {
+      conditions.push(
+        sql`CAST(${purchaseDebitNotes.outstandingAmount} AS numeric) > 0`,
+      );
+    }
+
+    if (searchTerm) {
+      const rawSearch = searchTerm.replace(/^%+|%+$/g, '');
+      const pattern = `%${rawSearch}%`;
+      conditions.push(
+        or(
+          ilike(purchaseDebitNotes.debitNoteNumber, pattern),
+          ilike(purchaseDebitNotes.supplierReferenceNumber, pattern),
+          ilike(purchaseOrders.orderNumber, pattern),
+          ilike(suppliers.vendorNumber, pattern),
+          ilike(organizations.name, pattern),
+        )!,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
     let q = this.db
       .select({
         debitNoteId: purchaseDebitNotes.debitNoteId,
@@ -94,6 +141,7 @@ export class PurchaseDebitNotesService {
         orderNumber: purchaseOrders.orderNumber,
         vendorCode: suppliers.vendorNumber,
         vendorName: organizations.name,
+        createdOnCursor: sql<string>`to_char(${purchaseDebitNotes.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
       })
       .from(purchaseDebitNotes)
       .leftJoin(
@@ -107,25 +155,80 @@ export class PurchaseDebitNotesService {
       )
       .$dynamic();
 
-    const conditions = [];
-    if (vendorId) {
-      conditions.push(eq(purchaseDebitNotes.vendorId, vendorId));
+    if (whereClause) {
+      q = q.where(whereClause);
     }
 
-    if (balanceStatus === 'unpaid') {
-      conditions.push(
-        sql`CAST(${purchaseDebitNotes.outstandingAmount} AS numeric) > 0`,
-      );
+    let countQb = this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(purchaseDebitNotes)
+      .leftJoin(
+        purchaseOrders,
+        eq(purchaseDebitNotes.purchaseOrderId, purchaseOrders.purchaseOrderId),
+      )
+      .leftJoin(suppliers, eq(purchaseDebitNotes.vendorId, suppliers.vendorId))
+      .leftJoin(
+        organizations,
+        eq(suppliers.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
     }
+    const [{ count }] = await countQb;
 
-    if (conditions.length > 0) {
-      q = q.where(and(...conditions));
-    }
-
-    const notes = await q.orderBy(desc(purchaseDebitNotes.createdOn));
+    const {
+      data: notes,
+      nextCursor,
+      prevCursor,
+    } = await withCursorPagination({
+      qb: q,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (qb, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${purchaseDebitNotes.createdOn} < ${cursorTs}`,
+                and(
+                  sql`${purchaseDebitNotes.createdOn} = ${cursorTs}`,
+                  sql`${purchaseDebitNotes.debitNoteId} < ${c.debitNoteId}`,
+                ),
+              )
+            : or(
+                sql`${purchaseDebitNotes.createdOn} > ${cursorTs}`,
+                and(
+                  sql`${purchaseDebitNotes.createdOn} = ${cursorTs}`,
+                  sql`${purchaseDebitNotes.debitNoteId} > ${c.debitNoteId}`,
+                ),
+              );
+        return qb.where(
+          whereClause ? and(whereClause, cursorCond) : cursorCond,
+        );
+      },
+      applyOrderBy: (qb, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return qb.orderBy(
+          orderFn(purchaseDebitNotes.createdOn),
+          orderFn(purchaseDebitNotes.debitNoteId),
+        );
+      },
+      encodeRow: (row) => ({
+        createdOn: row.createdOnCursor,
+        debitNoteId: row.debitNoteId,
+      }),
+    });
 
     if (notes.length === 0) {
-      return [];
+      return {
+        data: [],
+        limit,
+        total: Number(count || 0),
+        nextCursor,
+        prevCursor,
+      };
     }
 
     const noteIds = notes.map((n) => n.debitNoteId);
@@ -176,123 +279,22 @@ export class PurchaseDebitNotesService {
       linesByNoteId.set(line.debitNoteId, existing);
     }
 
-    const result = notes.map((dn) => ({
+    const result = notes.map(({ createdOnCursor: _c, ...dn }) => ({
       ...dn,
       lines: linesByNoteId.get(dn.debitNoteId) || [],
     }));
 
-    return result;
+    return {
+      data: result,
+      limit,
+      total: Number(count || 0),
+      nextCursor,
+      prevCursor,
+    };
   }
 
   async findOne(id: string) {
-    const [dn] = await this.db
-      .select({
-        debitNoteId: purchaseDebitNotes.debitNoteId,
-        debitNoteNumber: purchaseDebitNotes.debitNoteNumber,
-        supplierReferenceNumber: purchaseDebitNotes.supplierReferenceNumber,
-        returnId: purchaseDebitNotes.returnId,
-        purchaseOrderId: purchaseDebitNotes.purchaseOrderId,
-        vendorId: purchaseDebitNotes.vendorId,
-        totalAmount: purchaseDebitNotes.totalAmount,
-        taxAmount: purchaseDebitNotes.taxAmount,
-        feeAmount: purchaseDebitNotes.feeAmount,
-        outstandingAmount: purchaseDebitNotes.outstandingAmount,
-        currencyCode: purchaseDebitNotes.currencyCode,
-        stateCode: purchaseDebitNotes.stateCode,
-        notes: purchaseDebitNotes.notes,
-        metadata: purchaseDebitNotes.metadata,
-        createdBy: purchaseDebitNotes.createdBy,
-        createdOn: purchaseDebitNotes.createdOn,
-        modifiedOn: purchaseDebitNotes.modifiedOn,
-        orderNumber: purchaseOrders.orderNumber,
-        vendorName: organizations.name,
-      })
-      .from(purchaseDebitNotes)
-      .leftJoin(
-        purchaseOrders,
-        eq(purchaseDebitNotes.purchaseOrderId, purchaseOrders.purchaseOrderId),
-      )
-      .leftJoin(suppliers, eq(purchaseDebitNotes.vendorId, suppliers.vendorId))
-      .leftJoin(
-        organizations,
-        eq(suppliers.organizationId, organizations.organizationId),
-      )
-      .where(eq(purchaseDebitNotes.debitNoteId, id))
-      .limit(1);
-
-    if (!dn) {
-      throw new NotFoundException(`Debit Note '${id}' not found`);
-    }
-
-    const lines = await this.db
-      .select({
-        debitNoteLineId: purchaseDebitNoteLines.debitNoteLineId,
-        debitNoteId: purchaseDebitNoteLines.debitNoteId,
-        purchaseOrderLineId: purchaseDebitNoteLines.purchaseOrderLineId,
-        quantityInvoiced: purchaseDebitNoteLines.quantityInvoiced,
-        pricePerUnit: purchaseDebitNoteLines.pricePerUnit,
-        amount: purchaseDebitNoteLines.amount,
-        taxAmount: purchaseDebitNoteLines.taxAmount,
-        description: purchaseDebitNoteLines.description,
-        productDescription: sql<
-          string | null
-        >`COALESCE(${purchaseOrderLineItems.productDescription}, ${purchaseDebitNoteLines.description})`,
-        productNumber: products.productNumber,
-      })
-      .from(purchaseDebitNoteLines)
-      .leftJoin(
-        purchaseOrderLineItems,
-        eq(
-          purchaseDebitNoteLines.purchaseOrderLineId,
-          purchaseOrderLineItems.purchaseOrderLineId,
-        ),
-      )
-      .leftJoin(
-        products,
-        eq(purchaseOrderLineItems.productId, products.productId),
-      )
-      .where(eq(purchaseDebitNoteLines.debitNoteId, id));
-
-    const lineIds = lines.map((l) => l.debitNoteLineId);
-    const allAllocations =
-      lineIds.length > 0
-        ? await this.db
-            .select()
-            .from(purchaseDebitNoteShipments)
-            .where(inArray(purchaseDebitNoteShipments.debitNoteLineId, lineIds))
-        : [];
-
-    const allocationsByLineId = new Map<string, typeof allAllocations>();
-    for (const alloc of allAllocations) {
-      const list = allocationsByLineId.get(alloc.debitNoteLineId) || [];
-      list.push(alloc);
-      allocationsByLineId.set(alloc.debitNoteLineId, list);
-    }
-
-    const linesWithAllocations = lines.map((line) => ({
-      ...line,
-      shipmentAllocations: allocationsByLineId.get(line.debitNoteLineId) || [],
-    }));
-
-    const events = await this.db
-      .select({
-        eventId: procurementEvents.eventId,
-        eventType: procurementEvents.eventType,
-        payload: procurementEvents.payload,
-        actor: procurementEvents.actor,
-        createdOn: procurementEvents.createdOn,
-      })
-      .from(procurementEvents)
-      .where(
-        or(
-          eq(procurementEvents.entityId, id),
-          sql`${procurementEvents.payload}->>'debitNoteId' = ${id}`,
-          sql`${procurementEvents.payload}->>'debitNoteNumber' = ${dn.debitNoteNumber}`,
-        ),
-      )
-      .orderBy(desc(procurementEvents.createdOn));
-
-    return { ...dn, lines: linesWithAllocations, events };
+    return findOnePurchaseDebitNote(this.db, id);
   }
 
   async createDebitNote(dto: CreateDebitNoteDto, actor: string) {

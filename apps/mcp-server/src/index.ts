@@ -1,701 +1,1148 @@
+#!/usr/bin/env node
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import {
   CallToolRequestSchema,
+  CallToolResult,
   ListToolsRequestSchema,
-  Tool
+  Tool,
 } from '@modelcontextprotocol/sdk/types.js';
-import SwaggerParser from '@apidevtools/swagger-parser';
-import axios from 'axios';
+import * as shared from '@herobm/shared';
+import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 import dotenv from 'dotenv';
-import path from 'path';
-import fs from 'fs';
-import { fileURLToPath } from 'url';
-import postgres from 'postgres';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  OpenApiSpec,
+  ToolRegistry,
+  buildRequestUrl,
+  buildToolRegistry,
+  getEndpointSchema,
+  joinMcpApiUrl,
+  listDomainEndpoints,
+  listDomains,
+  sanitizeIdentifier,
+  searchEndpoints,
+} from './registry.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Resolve repository root and active profile
-const rootDir = path.resolve(__dirname, '../../../');
-let activeProfile = '';
-const profileFileCandidates = [
-  path.resolve(process.cwd(), '.active_profile'),
-  path.resolve(rootDir, '.active_profile'),
-];
-for (const p of profileFileCandidates) {
-  if (fs.existsSync(p)) {
-    activeProfile = fs.readFileSync(p, 'utf8').trim();
-    if (activeProfile) break;
-  }
+export const DEFAULT_HTTP_HOST = '127.0.0.1';
+export const DEFAULT_HTTP_PORT = 3100;
+export const DEFAULT_API_TIMEOUT_MS = 30_000;
+export const DEFAULT_MAX_RESPONSE_CHARS = 32_768;
+
+export interface RequestAuthContext {
+  authorization?: string;
+  apiKey?: string;
 }
 
-// Try multiple locations for .env to ensure it loads when run by Antigravity or locally
-const envPaths = [
-  ...(process.env.ENV_FILE ? [process.env.ENV_FILE] : []),
-  ...(activeProfile
-    ? [
-        path.resolve(process.cwd(), `.env.${activeProfile}`),
-        path.resolve(rootDir, `.env.${activeProfile}`),
-      ]
-    : []),
-  path.resolve(process.cwd(), '.env'),
-  path.resolve(__dirname, '.env'),
-  path.resolve(rootDir, '.env'),
-];
+export const authContextStorage = new AsyncLocalStorage<RequestAuthContext>();
 
-for (const p of envPaths) {
-  if (p && fs.existsSync(p)) {
-    dotenv.config({ path: p });
-    console.error(`Loaded env from ${p}`);
-  }
+export interface RuntimeConfig {
+  readOnly: boolean;
+  transport: 'stdio' | 'http';
+  host: string;
+  port: number;
+  apiUrl: string;
+  agentKey?: string;
+  openApiUrl?: string;
+  openApiPath?: string;
+  timeoutMs: number;
+  maxResponseChars: number;
 }
 
-function getDbClient() {
-  return postgres({
-    host: process.env.POSTGRES_HOST || 'localhost',
-    port: parseInt(process.env.POSTGRES_PORT || '5432'),
-    user: process.env.POSTGRES_USER || 'postgres',
-    password: process.env.POSTGRES_PASSWORD || '',
-    database: process.env.POSTGRES_DB || 'postgres',
-  });
-}
-
-const apiPort = process.env.PORT || process.env.API_PORT || '3001';
-const API_URL = process.env.API_URL || `http://127.0.0.1:${apiPort}/api`;
-const AGENT_KEY = process.env.HEROBM_AGENT_KEY;
-
-interface ToolMeta {
-  path: string;
-  method: string;
-  parameters: any[];
-  requestBody?: any;
-}
-
-const toolRegistry = new Map<string, ToolMeta>();
-const domainMap = new Map<string, Tool[]>();
-
-export const DOMAIN_MAP: Record<string, string> = {
-  'Sales Orders': 'sales_order',
-  'Purchase Orders': 'purchase_order',
-  'Sales Invoices': 'sales_invoice',
-  'Purchase Invoices': 'purchase_invoice',
-  'Sales Returns': 'sales_return',
-  'Purchase Returns': 'purchase_return',
-  'Transfer Orders': 'transfer_order',
-  'Customers': 'customer',
-  'Suppliers': 'supplier',
-  'Products': 'product',
-  'Warehouse': 'warehouse',
-  'General Ledger': 'general_ledger',
-  'System': 'system',
-  'Payments': 'payment',
-  'Contacts': 'contact',
-  'Delivery Addresses': 'delivery_address',
-  'Tax': 'tax',
-  'Organizations': 'organization',
-  'Actors': 'organization',
-  'Projects': 'project',
-  'CRM Map': 'crm_map'
-};
-
-async function main() {
-  // Resolve spec path carefully
-  let specPath = path.resolve(__dirname, '../../ops-portal/public/openapi.json');
-  if (!fs.existsSync(specPath)) {
-    specPath = path.resolve(process.cwd(), 'apps/ops-portal/public/openapi.json');
-  }
-  
-  console.error(`Loading OpenAPI spec from ${specPath}`);
-  
-  // Parse and resolve all $refs
-  const api = await SwaggerParser.validate(specPath);
-  
-  for (const [pathKey, pathItem] of Object.entries(api.paths || {})) {
-    for (const [method, op] of Object.entries(pathItem as any)) {
-      const operation = op as any;
-      if (!operation || typeof operation !== 'object' || !operation.operationId) continue;
-      
-      const operationId = operation.operationId;
-      const description = operation.summary || operation.description || `Call ${operationId}`;
-      
-      const properties: Record<string, any> = {};
-      const required: string[] = [];
-      
-      const parameters = operation.parameters || [];
-      for (const param of parameters) {
-        // MCP SDK requires valid JSON schema. We ensure no undefined schemas
-        properties[param.name] = param.schema || { type: 'string' };
-        if (param.description) {
-          properties[param.name].description = param.description;
-        }
-        if (param.required) required.push(param.name);
-      }
-      
-      let requestBody = operation.requestBody;
-      if (requestBody?.content?.['application/json']?.schema) {
-        const bodySchema = requestBody.content['application/json'].schema;
-        properties['body'] = bodySchema;
-        if (requestBody.required) required.push('body');
-      }
-
-      const toolDef: Tool = {
-        name: operationId,
-        description,
-        inputSchema: {
-          type: 'object',
-          properties,
-          ...(required.length > 0 ? { required } : {})
-        }
-      };
-      
-      const tag = operation.tags?.[0] || 'Misc';
-      const domain = DOMAIN_MAP[tag] || tag.toLowerCase().replace(/\s+/g, '_');
-      
-      const parts = operationId.split('_');
-      const methodPart = parts.length > 1 ? parts.slice(1).join('_') : operationId;
-      const snakeMethod = methodPart.replace(/[A-Z]/g, (letter: string) => `_${letter.toLowerCase()}`);
-      
-      const controllerClass = operationId.includes('_') ? operationId.split('_')[0] : '';
-      const controllerPrefix = controllerClass.replace(/Controller$/, '');
-      let snakeController = controllerPrefix.replace(/[A-Z]/g, (letter: string) => `_${letter.toLowerCase()}`).replace(/^_/, '');
-
-      if (!snakeController.endsWith('ss') && !snakeController.endsWith('us') && !snakeController.endsWith('is')) {
-        if (snakeController.endsWith('ies')) {
-          snakeController = snakeController.slice(0, -3) + 'y';
-        } else if (snakeController.endsWith('s')) {
-          snakeController = snakeController.slice(0, -1);
-        }
-      }
-
-      if (domain.endsWith('order') && snakeController.startsWith('order_')) {
-        snakeController = snakeController.substring('order_'.length);
-      }
-
-
-
-      // Also trim redundant prefixes (e.g., gl_create_account -> create_account)
-      // Or sales_return_sales_credit_note -> sales_return_credit_note
-      if (domain === 'general_ledger' && snakeController === 'gl') {
-        snakeController = '';
-      } else if (snakeController.startsWith(domain + '_')) {
-        snakeController = snakeController.substring((domain + '_').length);
-      } else {
-        const firstWordOfDomain = domain.split('_')[0];
-        if (firstWordOfDomain && snakeController.startsWith(firstWordOfDomain + '_')) {
-          snakeController = snakeController.substring((firstWordOfDomain + '_').length);
-        }
-      }
-
-      let toolName = snakeController ? `${domain}_${snakeController}_${snakeMethod.replace(/^_/, '')}` : `${domain}_${snakeMethod.replace(/^_/, '')}`;
-      
-      const isPrimaryController = 
-        (domain === 'sales_order' && snakeController === 'order') ||
-        (domain === 'purchase_order' && snakeController === 'purchase_order') ||
-        (domain === 'sales_invoice' && snakeController === 'sales_invoice') ||
-        (domain === 'purchase_invoice' && snakeController === 'purchase_invoice') ||
-        (domain === 'customer' && snakeController === 'customer') ||
-        (domain === 'supplier' && snakeController === 'supplier') ||
-        (domain === 'product' && snakeController === 'product') ||
-        (domain === 'warehouse' && snakeController === 'inventory') ||
-        (domain === 'system' && snakeController === 'system') ||
-        (domain === 'email' && snakeController === 'email') ||
-        (snakeController === domain || snakeController === domain + 's');
-
-      if (isPrimaryController) {
-        toolName = `${domain}_${snakeMethod.replace(/^_/, '')}`;
-      }
-
-      toolDef.name = toolName;
-      
-      if (!domainMap.has(domain)) {
-        domainMap.set(domain, []);
-      }
-      domainMap.get(domain)!.push(toolDef);
-      
-      toolRegistry.set(toolName, {
-        path: pathKey,
-        method: method.toLowerCase(),
-        parameters,
-        requestBody
-      });
+function loadEnvFiles(): void {
+  const rootDir = path.resolve(__dirname, '../../../');
+  let activeProfile = '';
+  const profileFileCandidates = [
+    path.resolve(process.cwd(), '.active_profile'),
+    path.resolve(rootDir, '.active_profile'),
+  ];
+  for (const p of profileFileCandidates) {
+    if (fs.existsSync(p)) {
+      activeProfile = fs.readFileSync(p, 'utf8').trim();
+      if (activeProfile) break;
     }
   }
 
-  const domains = Array.from(domainMap.keys()).sort();
-  const domainList = domains.join(', ');
+  const envPaths = [
+    ...(process.env.ENV_FILE ? [process.env.ENV_FILE] : []),
+    ...(activeProfile
+      ? [
+          path.resolve(process.cwd(), `.env.${activeProfile}`),
+          path.resolve(rootDir, `.env.${activeProfile}`),
+        ]
+      : []),
+    path.resolve(process.cwd(), '.env'),
+    path.resolve(__dirname, '.env'),
+    path.resolve(rootDir, '.env'),
+  ];
 
-  const mcpTools: Tool[] = [
-    {
-      name: 'list_database_tables',
-      description: 'Lists all available database tables in the public schema',
-      inputSchema: { type: 'object', properties: {} }
-    },
-    {
-      name: 'get_table_schema',
-      description: 'Returns the exact columns, types, and foreign key relationships for a given PostgreSQL table.',
-      inputSchema: {
-        type: 'object',
-        properties: { table_name: { type: 'string', description: 'Name of the table to inspect' } },
-        required: ['table_name']
+  for (const p of envPaths) {
+    if (p && fs.existsSync(p)) {
+      dotenv.config({ path: p });
+    }
+  }
+}
+
+export function parseRuntimeConfig(
+  argv: string[] = process.argv.slice(2),
+  env: NodeJS.ProcessEnv = process.env,
+): RuntimeConfig {
+  let readOnly = env.HEROBM_MCP_READ_ONLY === 'true';
+  let transport: 'stdio' | 'http' =
+    env.MCP_TRANSPORT?.toLowerCase() === 'http' ? 'http' : 'stdio';
+  let host = env.MCP_HOST || env.MCP_HTTP_HOST || DEFAULT_HTTP_HOST;
+  let port = Number(env.MCP_PORT || DEFAULT_HTTP_PORT);
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--read-only') {
+      readOnly = true;
+    } else if (arg === '--transport' && argv[i + 1]) {
+      const value = argv[i + 1].toLowerCase();
+      if (value !== 'stdio' && value !== 'http') {
+        throw new Error(`Invalid --transport value "${argv[i + 1]}". Expected "stdio" or "http".`);
       }
-    },
-    {
-      name: 'list_documentation_topics',
-      description: 'Lists all available documentation topics from the docs/ directory',
-      inputSchema: { type: 'object', properties: {} }
-    },
-    {
-      name: 'read_documentation',
-      description: 'Reads the content of a specific documentation file from the docs/ directory',
-      inputSchema: {
-        type: 'object',
-        properties: { file_path: { type: 'string', description: 'The path to the documentation file (e.g., developers/webhooks.md)' } },
-        required: ['file_path']
+      transport = value;
+      i += 1;
+    } else if (arg.startsWith('--transport=')) {
+      const value = arg.slice('--transport='.length).toLowerCase();
+      if (value !== 'stdio' && value !== 'http') {
+        throw new Error(`Invalid --transport value "${value}". Expected "stdio" or "http".`);
       }
-    },
-    {
-      name: 'list_webhook_events',
-      description: 'Lists all available webhook event topics (e.g., sales_order.created)',
-      inputSchema: { type: 'object', properties: {} }
-    },
-    {
-      name: 'get_webhook_payload_schema',
-      description: 'Gets the payload schema and envelope structure for a given webhook event topic',
-      inputSchema: {
-        type: 'object',
-        properties: { event_topic: { type: 'string', description: 'The event topic (e.g., sales_order.created)' } },
-        required: ['event_topic']
+      transport = value;
+    } else if (arg === '--port' && argv[i + 1]) {
+      port = Number(argv[i + 1]);
+      i += 1;
+    } else if (arg.startsWith('--port=')) {
+      port = Number(arg.slice('--port='.length));
+    } else if (arg === '--host' && argv[i + 1]) {
+      host = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--host=')) {
+      host = arg.slice('--host='.length);
+    }
+  }
+
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`Invalid HTTP port "${port}". Must be an integer between 0 and 65535.`);
+  }
+
+  const apiPort = env.PORT || env.API_PORT || '3001';
+  const apiUrl = env.API_URL || `http://127.0.0.1:${apiPort}/api`;
+  const timeoutMsRaw = Number(env.HEROBM_API_TIMEOUT_MS || DEFAULT_API_TIMEOUT_MS);
+  const timeoutMs =
+    Number.isFinite(timeoutMsRaw) && timeoutMsRaw > 0 ? timeoutMsRaw : DEFAULT_API_TIMEOUT_MS;
+  const maxCharsRaw = Number(env.HEROBM_MCP_MAX_RESPONSE_CHARS || DEFAULT_MAX_RESPONSE_CHARS);
+  const maxResponseChars =
+    Number.isFinite(maxCharsRaw) && maxCharsRaw > 0 ? maxCharsRaw : DEFAULT_MAX_RESPONSE_CHARS;
+
+  return {
+    readOnly,
+    transport,
+    host,
+    port,
+    apiUrl,
+    agentKey: env.HEROBM_AGENT_KEY,
+    openApiUrl: env.HEROBM_OPENAPI_URL,
+    openApiPath: env.HEROBM_OPENAPI_PATH || env.OPENAPI_SPEC_PATH,
+    timeoutMs,
+    maxResponseChars,
+  };
+}
+
+export type HttpFetcher = (config: AxiosRequestConfig) => Promise<AxiosResponse<ArrayBuffer>>;
+
+const defaultHttpFetcher: HttpFetcher = (config) =>
+  axios.request<ArrayBuffer>({
+    ...config,
+    responseType: 'arraybuffer',
+    validateStatus: () => true,
+  });
+
+export function resolveOutgoingAuthHeaders(
+  config: Pick<RuntimeConfig, 'agentKey'>,
+  explicitHeaders?: Record<string, string>,
+): Record<string, string> {
+  const ctx = authContextStorage.getStore();
+  const headers: Record<string, string> = {};
+
+  if (ctx?.authorization) {
+    headers['Authorization'] = ctx.authorization;
+  }
+  if (ctx?.apiKey) {
+    headers['x-api-key'] = ctx.apiKey;
+  } else if (!ctx?.authorization && config.agentKey) {
+    headers['x-api-key'] = config.agentKey;
+  }
+
+  if (explicitHeaders) {
+    for (const [k, v] of Object.entries(explicitHeaders)) {
+      if (v !== undefined && v !== null) {
+        const lowerKey = k.toLowerCase();
+        for (const existingKey of Object.keys(headers)) {
+          if (existingKey.toLowerCase() === lowerKey) {
+            delete headers[existingKey];
+          }
+        }
+        headers[k] = String(v);
       }
-    },
+    }
+  }
+
+  return headers;
+}
+
+export async function loadOpenApiSpec(
+  config: Pick<RuntimeConfig, 'apiUrl' | 'agentKey' | 'openApiUrl' | 'openApiPath'>,
+  fetcher: HttpFetcher = defaultHttpFetcher,
+): Promise<{ spec: OpenApiSpec; source: string }> {
+  const targetUrl = config.openApiUrl || joinMcpApiUrl(config.apiUrl, '/api/openapi.json');
+  const errors: string[] = [];
+
+  // 1. Live HTTP OpenAPI URL (5s timeout, x-api-key if set)
+  try {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (config.agentKey) {
+      headers['x-api-key'] = config.agentKey;
+    }
+    const response = await fetcher({
+      method: 'GET',
+      url: targetUrl,
+      headers,
+      timeout: 5000,
+    });
+    if (response.status >= 200 && response.status < 300) {
+      const text = Buffer.from(response.data).toString('utf8');
+      const parsed = JSON.parse(text) as OpenApiSpec;
+      if (parsed && typeof parsed === 'object' && parsed.paths) {
+        return { spec: parsed, source: targetUrl };
+      }
+      errors.push(`HTTP ${targetUrl} returned invalid OpenAPI JSON (missing paths)`);
+    } else {
+      errors.push(`HTTP ${targetUrl} returned status ${response.status}`);
+    }
+  } catch (err) {
+    errors.push(
+      `HTTP ${targetUrl} failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+
+  // 2. Fallback to explicit file path or bundled/monorepo OpenAPI paths
+  const candidatePaths = [
+    ...(config.openApiPath ? [path.resolve(config.openApiPath)] : []),
+    path.resolve(__dirname, '../../../docs/developers/openapi.json'),
+    path.resolve(__dirname, '../../ops-portal/public/openapi.json'),
+    path.resolve(process.cwd(), 'docs/developers/openapi.json'),
+    path.resolve(process.cwd(), 'apps/ops-portal/public/openapi.json'),
+  ];
+
+  for (const candidate of candidatePaths) {
+    if (fs.existsSync(candidate)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(candidate, 'utf8')) as OpenApiSpec;
+        if (parsed && typeof parsed === 'object' && parsed.paths) {
+          return { spec: parsed, source: candidate };
+        }
+        errors.push(`File ${candidate} missing paths object`);
+      } catch (err) {
+        errors.push(
+          `File ${candidate} failed to parse: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
+
+  throw new Error(
+    `Unable to load HeroBM OpenAPI specification from HTTP or fallback paths:\n- ${errors.join('\n- ')}`,
+  );
+}
+
+export function truncateResponseText(
+  text: string,
+  maxChars: number = DEFAULT_MAX_RESPONSE_CHARS,
+): { text: string; truncated: boolean; originalLength: number } {
+  if (maxChars <= 0) {
+    return {
+      text: '',
+      truncated: text.length > 0,
+      originalLength: text.length,
+    };
+  }
+  if (text.length <= maxChars) {
+    return { text, truncated: false, originalLength: text.length };
+  }
+
+  const notice =
+    `\n\n--- [RESPONSE TRUNCATED] ---\n` +
+    `Returned ${maxChars} of ${text.length} characters (limit: HEROBM_MCP_MAX_RESPONSE_CHARS=${maxChars}).\n` +
+    `Guidance: Narrow your query using \`?fields=id,name,status\` (nested field selection) or reduce \`limit\` / use cursor pagination.`;
+
+  if (maxChars <= notice.length) {
+    return {
+      text: notice.slice(0, maxChars),
+      truncated: true,
+      originalLength: text.length,
+    };
+  }
+
+  const sliceBudget = maxChars - notice.length;
+  return {
+    text: text.slice(0, sliceBudget) + notice,
+    truncated: true,
+    originalLength: text.length,
+  };
+}
+
+function isBinaryContentType(contentType: string): boolean {
+  const lower = contentType.toLowerCase().split(';')[0].trim();
+  if (!lower) return false;
+  if (
+    lower.startsWith('text/') ||
+    lower === 'application/json' ||
+    lower.endsWith('+json') ||
+    lower === 'application/xml' ||
+    lower.endsWith('+xml') ||
+    lower === 'application/javascript'
+  ) {
+    return false;
+  }
+  return (
+    lower === 'application/pdf' ||
+    lower === 'application/octet-stream' ||
+    lower === 'application/zip' ||
+    lower.startsWith('image/') ||
+    lower.startsWith('audio/') ||
+    lower.startsWith('video/') ||
+    lower.startsWith('application/vnd.')
+  );
+}
+
+function extractFilenameFromDisposition(disposition?: string): string | undefined {
+  if (!disposition) return undefined;
+  const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+  return match?.[1];
+}
+
+export type ExecuteApiCallResult = CallToolResult;
+
+export async function executeApiCall(
+  registry: ToolRegistry,
+  rawArgs: Record<string, unknown>,
+  config: Pick<RuntimeConfig, 'readOnly' | 'apiUrl' | 'agentKey' | 'timeoutMs' | 'maxResponseChars'>,
+  fetcher: HttpFetcher = defaultHttpFetcher,
+): Promise<CallToolResult> {
+  const endpointName = typeof rawArgs.endpoint_name === 'string' ? rawArgs.endpoint_name : '';
+  if (!endpointName) {
+    return {
+      isError: true,
+      content: [{ type: 'text', text: 'endpoint_name is required' }],
+    };
+  }
+
+  const meta = registry.tools.get(endpointName);
+  if (!meta) {
+    return {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: `Unknown endpoint_name "${endpointName}". Use search_api_endpoints or get_api_endpoints to discover valid endpoint names.`,
+        },
+      ],
+    };
+  }
+
+  // Enforce --read-only BEFORE any HTTP dispatch
+  if (config.readOnly && meta.method !== 'get' && meta.method !== 'head') {
+    return {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: `Blocked by --read-only mode: "${endpointName}" uses ${meta.method.toUpperCase()} ${meta.path}. Only GET/HEAD operations are permitted when HEROBM_MCP_READ_ONLY=true or --read-only is active.`,
+        },
+      ],
+    };
+  }
+
+  const endpointArgs =
+    rawArgs.arguments && typeof rawArgs.arguments === 'object' && !Array.isArray(rawArgs.arguments)
+      ? (rawArgs.arguments as Record<string, unknown>)
+      : {};
+
+  const pathParams: Record<string, unknown> =
+    endpointArgs.path && typeof endpointArgs.path === 'object' && !Array.isArray(endpointArgs.path)
+      ? { ...(endpointArgs.path as Record<string, unknown>) }
+      : {};
+  const queryParams: Record<string, unknown> =
+    endpointArgs.query && typeof endpointArgs.query === 'object' && !Array.isArray(endpointArgs.query)
+      ? { ...(endpointArgs.query as Record<string, unknown>) }
+      : {};
+  const explicitHeaders: Record<string, string> = {};
+  if (endpointArgs.header && typeof endpointArgs.header === 'object' && !Array.isArray(endpointArgs.header)) {
+    for (const [k, v] of Object.entries(endpointArgs.header as Record<string, unknown>)) {
+      if (v !== undefined && v !== null) explicitHeaders[k] = String(v);
+    }
+  }
+
+  // Also support flat arguments matching declared OpenAPI parameters
+  for (const param of meta.parameters) {
+    const val = endpointArgs[param.name];
+    if (val === undefined) continue;
+    if (param.in === 'path' && pathParams[param.name] === undefined) {
+      pathParams[param.name] = val;
+    } else if (param.in === 'query' && queryParams[param.name] === undefined) {
+      queryParams[param.name] = val;
+    } else if (param.in === 'header' && explicitHeaders[param.name] === undefined) {
+      explicitHeaders[param.name] = String(val);
+    }
+  }
+
+  // Allow common non-declared query params like `fields` if passed under structured query or top-level
+  if (endpointArgs.fields !== undefined && queryParams.fields === undefined) {
+    queryParams.fields = endpointArgs.fields;
+  }
+
+  let url: string;
+  try {
+    url = buildRequestUrl(config.apiUrl, meta.path, pathParams, queryParams);
+  } catch (err) {
+    return {
+      isError: true,
+      content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
+    };
+  }
+
+  const body = endpointArgs.body;
+  const authHeaders = resolveOutgoingAuthHeaders(config, explicitHeaders);
+  const headers: Record<string, string> = {
+    Accept: 'application/json, text/plain;q=0.9, */*;q=0.8',
+    ...authHeaders,
+  };
+  if (body !== undefined && !headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  try {
+    const response = await fetcher({
+      method: meta.method,
+      url,
+      headers,
+      ...(body !== undefined ? { data: body } : {}),
+      timeout: config.timeoutMs,
+    });
+
+    const rawHeaders = response.headers || {};
+    const contentType = String(rawHeaders['content-type'] || rawHeaders['Content-Type'] || '');
+    const contentDisposition = String(
+      rawHeaders['content-disposition'] || rawHeaders['Content-Disposition'] || '',
+    );
+    const buffer = Buffer.isBuffer(response.data)
+      ? response.data
+      : Buffer.from(response.data ?? new ArrayBuffer(0));
+
+    if (response.status >= 400) {
+      const errorText = buffer.toString('utf8');
+      let formattedError = errorText;
+      try {
+        formattedError = JSON.stringify(JSON.parse(errorText), null, 2);
+      } catch {
+        // Keep raw error text
+      }
+      const truncated = truncateResponseText(
+        `API Error (${response.status}): ${formattedError}`,
+        config.maxResponseChars,
+      );
+      return {
+        isError: true,
+        content: [{ type: 'text', text: truncated.text }],
+      };
+    }
+
+    if (isBinaryContentType(contentType)) {
+      const filename = extractFilenameFromDisposition(contentDisposition);
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                binary: true,
+                status: response.status,
+                contentType: contentType.split(';')[0].trim(),
+                byteLength: buffer.byteLength,
+                ...(filename ? { filename } : {}),
+                note: 'Binary response body omitted to prevent text corruption.',
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
+    }
+
+    const decoded = buffer.toString('utf8');
+    let formattedText = decoded;
+    if (decoded.trim().length > 0 && (contentType.includes('json') || decoded.trim().startsWith('{') || decoded.trim().startsWith('['))) {
+      try {
+        formattedText = JSON.stringify(JSON.parse(decoded), null, 2);
+      } catch {
+        // Not valid JSON; keep raw UTF-8 text
+      }
+    } else if (decoded.length === 0) {
+      formattedText = JSON.stringify({ status: response.status, ok: true }, null, 2);
+    }
+
+    const truncated = truncateResponseText(formattedText, config.maxResponseChars);
+    return {
+      content: [{ type: 'text', text: truncated.text }],
+    };
+  } catch (err) {
+    return {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: `API Request Failed (${meta.method.toUpperCase()} ${url}): ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        },
+      ],
+    };
+  }
+}
+
+export function buildWebhookSchemaPayload(eventTopic: string): {
+  eventTopic: string;
+  recognizedEvent: boolean;
+  envelopeSchema: Record<string, unknown>;
+  payloadSchema: Record<string, unknown>;
+  envelopeFields: string[];
+  source: string;
+} {
+  const recognizedEvent =
+    shared.OUTBOX_EVENT_TYPES.has(eventTopic) ||
+    Object.prototype.hasOwnProperty.call(shared.WEBHOOK_EVENT_ALIASES, eventTopic) ||
+    eventTopic === 'webhook.test' ||
+    shared.EXTERNAL_EVENT_PATTERN.test(eventTopic);
+
+  return {
+    eventTopic,
+    recognizedEvent,
+    envelopeSchema: shared.getWebhookEnvelopeJsonSchema(),
+    payloadSchema: shared.getEventPayloadJsonSchema(eventTopic),
+    envelopeFields: [
+      'eventId',
+      'eventType',
+      'entityId',
+      'entityType',
+      'entityDisplayName',
+      'timestamp',
+      'payload',
+    ],
+    source: '@herobm/shared/event-schemas',
+  };
+}
+
+export function buildSharedStateMachinesPayload(entityFilter?: string): {
+  source: string;
+  entities: Record<
+    string,
+    {
+      states?: Record<string, string>;
+      transitions: Record<string, string[]>;
+      lifecycle?: Record<string, number>;
+    }
+  >;
+} {
+  const sharedRecord = shared as Record<string, unknown>;
+  const entities: Record<
+    string,
+    {
+      states?: Record<string, string>;
+      transitions: Record<string, string[]>;
+      lifecycle?: Record<string, number>;
+    }
+  > = {};
+
+  for (const [exportName, exportVal] of Object.entries(sharedRecord)) {
+    if (!exportName.endsWith('_TRANSITIONS') || !exportVal || typeof exportVal !== 'object') {
+      continue;
+    }
+    const entityKey = sanitizeIdentifier(exportName.slice(0, -'_TRANSITIONS'.length));
+    const upperPrefix = exportName.slice(0, -'_TRANSITIONS'.length);
+    const statesObj = sharedRecord[`${upperPrefix}_STATE`];
+    const lifecycleObj = sharedRecord[`${upperPrefix}_LIFECYCLE`];
+
+    entities[entityKey] = {
+      ...(statesObj && typeof statesObj === 'object'
+        ? { states: statesObj as Record<string, string> }
+        : {}),
+      transitions: exportVal as Record<string, string[]>,
+      ...(lifecycleObj && typeof lifecycleObj === 'object'
+        ? { lifecycle: lifecycleObj as Record<string, number> }
+        : {}),
+    };
+  }
+
+  if (entityFilter && entityFilter.trim()) {
+    const normalized = sanitizeIdentifier(entityFilter);
+    if (entities[normalized]) {
+      return {
+        source: '@herobm/shared/state-machines',
+        entities: { [normalized]: entities[normalized] },
+      };
+    }
+    const filtered: typeof entities = {};
+    for (const [key, value] of Object.entries(entities)) {
+      if (key.includes(normalized) || normalized.includes(key)) {
+        filtered[key] = value;
+      }
+    }
+    return {
+      source: '@herobm/shared/state-machines',
+      entities: filtered,
+    };
+  }
+
+  return {
+    source: '@herobm/shared/state-machines',
+    entities,
+  };
+}
+
+export function buildMcpToolDefinitions(
+  registry: ToolRegistry,
+  config: Pick<RuntimeConfig, 'readOnly'>,
+): Tool[] {
+  const domainNames = listDomains(registry)
+    .map((d) => d.domain)
+    .join(', ');
+
+  return [
     {
       name: 'list_api_domains',
-      description: 'Lists all available API domains that can be passed to get_api_endpoints.',
-      inputSchema: { type: 'object', properties: {} }
+      description:
+        'Lists all available HeroBM API domains with endpoint counts, read-only counts, and brief descriptions.',
+      inputSchema: { type: 'object', properties: {} },
+      annotations: {
+        title: 'List API Domains',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     {
-      name: 'get_api_endpoints',
-      description: `Get available API endpoints for a given domain. Valid domains are: ${domainList}.`,
-      inputSchema: {
-        type: 'object',
-        properties: { domain: { type: 'string', description: 'The domain to list endpoints for' } },
-        required: ['domain']
-      }
-    },
-    {
-      name: 'call_herobm_api',
-      description: 'Call a HeroBM API endpoint by its exact name returned by get_api_endpoints.',
+      name: 'search_api_endpoints',
+      description:
+        'Stage 1 progressive discovery: search HeroBM API endpoints by keyword, domain, HTTP method, or read-only status. Returns compact summaries (~40 tokens/endpoint). Follow up with get_endpoint_schema before calling call_herobm_api.',
       inputSchema: {
         type: 'object',
         properties: {
-          endpoint_name: { type: 'string', description: 'The exact endpoint name to call (e.g., purchase_order_create)' },
-          arguments: { type: 'object', description: 'The arguments (path parameters, query parameters, body) for the endpoint as defined in its schema' }
+          query: {
+            type: 'string',
+            description: 'Space-separated search keywords matched against tool name, path, summary, and tag',
+          },
+          domain: {
+            type: 'string',
+            description: `Optional domain filter (${domainNames})`,
+          },
+          method: {
+            type: 'string',
+            description: 'Optional HTTP method filter (GET, POST, PATCH, PUT, DELETE)',
+          },
+          read_only_only: {
+            type: 'boolean',
+            description: 'If true, return only GET/HEAD endpoints',
+          },
+          limit: {
+            type: 'number',
+            description: 'Maximum results to return (default: 25, max: 100)',
+          },
         },
-        required: ['endpoint_name']
-      }
+      },
+      annotations: {
+        title: 'Search API Endpoints',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
     {
-      name: 'list_build_targets',
-      description: 'Lists all available Makefile build targets and their descriptions',
-      inputSchema: { type: 'object', properties: {} }
-    }
+      name: 'get_api_endpoints',
+      description:
+        'Lists compact endpoint summaries for a specific domain with pagination (default limit: 40). Use get_endpoint_schema to inspect full parameters/body for a single endpoint.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          domain: {
+            type: 'string',
+            description: `API domain (${domainNames})`,
+          },
+          limit: {
+            type: 'number',
+            description: 'Page size (default: 40, max: 100)',
+          },
+          offset: {
+            type: 'number',
+            description: 'Pagination offset (default: 0)',
+          },
+        },
+        required: ['domain'],
+      },
+      annotations: {
+        title: 'Get Domain Endpoints (Compact)',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    {
+      name: 'get_endpoint_schema',
+      description:
+        'Stage 2 progressive discovery: returns the resolved parameters (path, query, header, cookie), request body schema, response schemas, security requirements, and safety hints for a single endpoint_name.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          endpoint_name: {
+            type: 'string',
+            description: 'Canonical endpoint name from search_api_endpoints or get_api_endpoints',
+          },
+        },
+        required: ['endpoint_name'],
+      },
+      annotations: {
+        title: 'Get Endpoint Schema',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    {
+      name: 'call_herobm_api',
+      description: config.readOnly
+        ? 'Invoke a HeroBM API endpoint by canonical endpoint_name (READ-ONLY MODE ACTIVE: only GET/HEAD requests permitted).'
+        : 'Invoke a HeroBM API endpoint by canonical endpoint_name. Supports structured { path, query, header, body } or flat parameter keys.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          endpoint_name: {
+            type: 'string',
+            description: 'Exact endpoint name returned by search_api_endpoints or get_api_endpoints',
+          },
+          arguments: {
+            type: 'object',
+            description:
+              'Arguments object containing optional path, query, header (e.g. Idempotency-Key, If-Match), and body keys, or flat parameter names matching the endpoint schema.',
+            properties: {
+              path: { type: 'object', description: 'Path parameter values keyed by name' },
+              query: { type: 'object', description: 'Query parameter values keyed by name' },
+              header: { type: 'object', description: 'HTTP header parameter values (e.g. Idempotency-Key, If-Match)' },
+              body: { description: 'JSON request body payload' },
+            },
+          },
+        },
+        required: ['endpoint_name'],
+      },
+      annotations: {
+        title: 'Call HeroBM API',
+        readOnlyHint: config.readOnly,
+        destructiveHint: !config.readOnly,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    {
+      name: 'list_webhook_events',
+      description:
+        'Lists all supported HeroBM webhook event topics (fetches GET /api/webhooks/events with @herobm/shared fallback).',
+      inputSchema: { type: 'object', properties: {} },
+      annotations: {
+        title: 'List Webhook Events',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    {
+      name: 'get_webhook_payload_schema',
+      description:
+        'Returns the canonical WebhookEnvelope JSON Schema and typed event payload JSON Schema from @herobm/shared for a given webhook event topic.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          event_topic: {
+            type: 'string',
+            description: 'The webhook event topic (e.g., sales_order.created, webhook.test)',
+          },
+        },
+        required: ['event_topic'],
+      },
+      annotations: {
+        title: 'Get Webhook Payload Schema',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    {
+      name: 'get_state_machines',
+      description:
+        'Returns entity state machines (states, allowed transitions, lifecycle ordinals) from GET /api/meta/state-machines with @herobm/shared fallback.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          entity: {
+            type: 'string',
+            description: 'Optional entity filter (e.g., sales_order, purchase_order, work_order)',
+          },
+        },
+      },
+      annotations: {
+        title: 'Get State Machines',
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
   ];
+}
 
-  console.error(`Registered ${toolRegistry.size} operations across ${domains.length} domains`);
+export interface RuntimeServerContext {
+  registry: ToolRegistry;
+  config: RuntimeConfig;
+  fetcher?: HttpFetcher;
+}
+
+export function createRuntimeServer(context: RuntimeServerContext): {
+  server: Server;
+  tools: Tool[];
+} {
+  const { registry, config, fetcher = defaultHttpFetcher } = context;
+  const tools = buildMcpToolDefinitions(registry, config);
 
   const server = new Server(
-    { name: 'herobm-mcp-server', version: '1.2.5' },
-    { capabilities: { tools: {} } }
+    { name: 'herobm-mcp-server', version: '1.2.6' },
+    { capabilities: { tools: {} } },
   );
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    return { tools: mcpTools };
-  });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({
+    tools,
+  }));
 
-  server.setRequestHandler(CallToolRequestSchema, async (request: any) => {
-    const { name, arguments: args } = request.params;
-    
-    if (name === 'get_table_schema') {
-      try {
-        const rawTableName = args?.table_name;
-        if (!rawTableName) {
-          return { isError: true, content: [{ type: 'text', text: 'table_name is required' }] };
-        }
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const toolName = request.params.name;
+    const args = (request.params.arguments || {}) as Record<string, unknown>;
 
-        let schemaName = '';
-        let tableName = rawTableName;
-        if (rawTableName.includes('.')) {
-          const parts = rawTableName.split('.');
-          schemaName = parts[0];
-          tableName = parts[1];
-        }
-
-        const sql = getDbClient();
-
-        let columns: any[] = [];
-        let resolvedSchema = schemaName;
-
-        if (resolvedSchema) {
-          columns = await sql`
-            SELECT column_name, data_type, is_nullable, column_default
-            FROM information_schema.columns
-            WHERE table_schema = ${resolvedSchema} AND table_name = ${tableName}
-            ORDER BY ordinal_position;
-          `;
-        } else {
-          // Check herobm_core first, then public fallback
-          columns = await sql`
-            SELECT column_name, data_type, is_nullable, column_default
-            FROM information_schema.columns
-            WHERE table_schema = 'herobm_core' AND table_name = ${tableName}
-            ORDER BY ordinal_position;
-          `;
-          if (columns.length > 0) {
-            resolvedSchema = 'herobm_core';
-          } else {
-            columns = await sql`
-              SELECT column_name, data_type, is_nullable, column_default
-              FROM information_schema.columns
-              WHERE table_schema = 'public' AND table_name = ${tableName}
-              ORDER BY ordinal_position;
-            `;
-            if (columns.length > 0) {
-              resolvedSchema = 'public';
-            }
-          }
-        }
-
-        const foreignKeys = await sql`
-          SELECT
-              kcu.column_name,
-              ccu.table_schema AS foreign_table_schema,
-              ccu.table_name AS foreign_table_name,
-              ccu.column_name AS foreign_column_name
-          FROM 
-              information_schema.table_constraints AS tc 
-              JOIN information_schema.key_column_usage AS kcu
-                ON tc.constraint_name = kcu.constraint_name
-                AND tc.table_schema = kcu.table_schema
-              JOIN information_schema.constraint_column_usage AS ccu
-                ON ccu.constraint_name = tc.constraint_name
-                AND ccu.table_schema = tc.table_schema
-          WHERE tc.constraint_type = 'FOREIGN KEY' 
-            AND tc.table_schema = ${resolvedSchema || 'herobm_core'} 
-            AND tc.table_name = ${tableName};
-        `;
-
-        await sql.end();
-
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify({
-                schema: resolvedSchema || 'unknown',
-                table: tableName,
-                columns,
-                foreign_keys: foreignKeys
-              }, null, 2)
-            }
-          ]
-        };
-      } catch (err: any) {
-        return {
-          isError: true,
-          content: [{ type: 'text', text: `Database error: ${err.message}` }]
-        };
-      }
-    }
-
-    if (name === 'list_build_targets') {
-      try {
-        const { execSync } = await import('child_process');
-        const repoRoot = path.resolve(__dirname, '../../../');
-        const output = execSync('make help', { cwd: repoRoot, encoding: 'utf-8' });
-        return {
-          content: [{ type: 'text', text: output }]
-        };
-      } catch (err: any) {
-        return {
-          isError: true,
-          content: [{ type: 'text', text: `Failed to run make help: ${err.message}` }]
-        };
-      }
-    }
-
-    if (name === 'list_api_domains') {
+    if (toolName === 'list_api_domains') {
       return {
-        content: [{ type: 'text', text: JSON.stringify(domains, null, 2) }]
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(listDomains(registry), null, 2),
+          },
+        ],
       };
     }
 
-    if (name === 'get_api_endpoints') {
-      const domain = args?.domain;
+    if (toolName === 'search_api_endpoints') {
+      const result = searchEndpoints(registry, {
+        query: typeof args.query === 'string' ? args.query : undefined,
+        domain: typeof args.domain === 'string' ? args.domain : undefined,
+        method: typeof args.method === 'string' ? args.method : undefined,
+        read_only_only: args.read_only_only === true,
+        limit: typeof args.limit === 'number' ? args.limit : undefined,
+      });
+      return {
+        content: [{ type: 'text', text: JSON.stringify(result) }],
+      };
+    }
+
+    if (toolName === 'get_api_endpoints') {
+      const domain = typeof args.domain === 'string' ? args.domain : '';
       if (!domain) {
-         return { isError: true, content: [{ type: 'text', text: 'domain is required' }] };
+        return { isError: true, content: [{ type: 'text', text: 'domain is required' }] };
       }
-      const tools = domainMap.get(domain);
-      if (!tools) {
-         return { isError: true, content: [{ type: 'text', text: `Unknown domain: ${domain}` }] };
+      const result = listDomainEndpoints(registry, domain, {
+        limit: typeof args.limit === 'number' ? args.limit : undefined,
+        offset: typeof args.offset === 'number' ? args.offset : undefined,
+      });
+      if (!result) {
+        return { isError: true, content: [{ type: 'text', text: `Unknown domain: ${domain}` }] };
       }
       return {
-         content: [{ type: 'text', text: JSON.stringify(tools, null, 2) }]
+        content: [{ type: 'text', text: JSON.stringify(result) }],
       };
     }
-    
-    if (name === 'call_herobm_api') {
-      const endpointName = args?.endpoint_name;
-      const endpointArgs = args?.arguments || {};
-      
-      const meta = toolRegistry.get(endpointName);
-      if (!meta) {
-        return { isError: true, content: [{ type: 'text', text: `Unknown endpoint_name: ${endpointName}` }] };
+
+    if (toolName === 'get_endpoint_schema') {
+      const endpointName = typeof args.endpoint_name === 'string' ? args.endpoint_name : '';
+      if (!endpointName) {
+        return { isError: true, content: [{ type: 'text', text: 'endpoint_name is required' }] };
       }
-
-      try {
-        let urlPath = meta.path;
-        const queryParams = new URLSearchParams();
-        
-        for (const param of meta.parameters) {
-          const val = endpointArgs?.[param.name];
-          if (val !== undefined) {
-            if (param.in === 'path') {
-              urlPath = urlPath.replace(`{${param.name}}`, encodeURIComponent(String(val)));
-            } else if (param.in === 'query') {
-              queryParams.append(param.name, String(val));
-            }
-          }
-        }
-        
-        const queryString = queryParams.toString();
-        const url = `${API_URL}${urlPath}${queryString ? '?' + queryString : ''}`;
-        
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json'
-        };
-        
-        if (AGENT_KEY) {
-          headers['x-api-key'] = AGENT_KEY;
-        }
-
-        const axiosConfig = {
-          method: meta.method,
-          url,
-          headers,
-          data: endpointArgs?.['body']
-        };
-
-        console.error(`Executing MCP Tool: ${endpointName} -> ${meta.method.toUpperCase()} ${url}`);
-
-        const response = await axios(axiosConfig);
-        
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(response.data, null, 2)
-            }
-          ]
-        };
-      } catch (error: any) {
-        const errorData = error.response?.data || error.message;
+      const schema = getEndpointSchema(registry, endpointName);
+      if (!schema) {
         return {
           isError: true,
-          content: [
-            {
-              type: 'text',
-              text: `API Error: ${JSON.stringify(errorData, null, 2)}`
-            }
-          ]
+          content: [{ type: 'text', text: `Unknown endpoint_name: ${endpointName}` }],
         };
       }
+      const truncated = truncateResponseText(
+        JSON.stringify(schema, null, 2),
+        config.maxResponseChars,
+      );
+      return {
+        content: [{ type: 'text', text: truncated.text }],
+      };
     }
 
-    if (name === 'list_database_tables') {
-      try {
-        const sql = getDbClient();
+    if (toolName === 'call_herobm_api') {
+      return executeApiCall(registry, args, config, fetcher);
+    }
 
-        let tables = await sql`
-          SELECT table_name 
-          FROM information_schema.tables 
-          WHERE table_schema = 'herobm_core' 
-            AND table_type = 'BASE TABLE'
-          ORDER BY table_name;
-        `;
-        
-        let result = tables.map((t: any) => t.table_name);
-        if (result.length === 0) {
-          const publicTables = await sql`
-            SELECT table_name 
-            FROM information_schema.tables 
-            WHERE table_schema = 'public' 
-              AND table_type = 'BASE TABLE'
-            ORDER BY table_name;
-          `;
-          result = publicTables.map((t: any) => t.table_name);
+    if (toolName === 'list_webhook_events') {
+      const url = joinMcpApiUrl(config.apiUrl, '/api/webhooks/events');
+      const headers = resolveOutgoingAuthHeaders(config);
+      try {
+        const response = await fetcher({
+          method: 'GET',
+          url,
+          headers: { Accept: 'application/json', ...headers },
+          timeout: config.timeoutMs,
+        });
+        if (response.status >= 200 && response.status < 300) {
+          const text = Buffer.from(response.data).toString('utf8');
+          return {
+            content: [{ type: 'text', text: JSON.stringify(JSON.parse(text), null, 2) }],
+          };
         }
-
-        await sql.end();
-        
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(result, null, 2)
-            }
-          ]
-        };
-      } catch (err: any) {
-        return { isError: true, content: [{ type: 'text', text: `Database error: ${err.message}` }] };
+      } catch {
+        // Fall back to @herobm/shared event registry when API is offline
       }
+
+      const fallbackEvents = Array.from(shared.OUTBOX_EVENT_TYPES).sort();
+      return {
+        content: [
+          {
+            type: 'text',
+            text: JSON.stringify(
+              {
+                source: '@herobm/shared/event-types',
+                events: fallbackEvents,
+              },
+              null,
+              2,
+            ),
+          },
+        ],
+      };
     }
 
-    if (name === 'list_webhook_events') {
-      try {
-        const url = `${API_URL}/webhooks/events`;
-        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-        if (AGENT_KEY) headers['x-api-key'] = AGENT_KEY;
-
-        const response = await axios({ method: 'GET', url, headers });
-        return {
-          content: [{ type: 'text', text: JSON.stringify(response.data, null, 2) }]
-        };
-      } catch (error: any) {
-        return { isError: true, content: [{ type: 'text', text: `API Error: ${error.message}` }] };
+    if (toolName === 'get_webhook_payload_schema') {
+      const eventTopic = typeof args.event_topic === 'string' ? args.event_topic.trim() : '';
+      if (!eventTopic) {
+        return { isError: true, content: [{ type: 'text', text: 'event_topic is required' }] };
       }
+      const payload = buildWebhookSchemaPayload(eventTopic);
+      return {
+        content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+      };
     }
 
-    if (name === 'get_webhook_payload_schema') {
+    if (toolName === 'get_state_machines') {
+      const entity = typeof args.entity === 'string' ? args.entity.trim() : undefined;
+      const url = buildRequestUrl(
+        config.apiUrl,
+        '/api/meta/state-machines',
+        undefined,
+        entity ? { entity } : undefined,
+      );
+      const headers = resolveOutgoingAuthHeaders(config);
+
       try {
-        const eventTopic = args?.event_topic;
-        if (!eventTopic) return { isError: true, content: [{ type: 'text', text: 'event_topic is required' }] };
-
-        // e.g., sales_order.created -> sales_orders
-        const prefix = eventTopic.split('.')[0];
-        // naive pluralization for table mapping:
-        let tableName = prefix;
-        if (prefix.endsWith('y')) tableName = prefix.slice(0, -1) + 'ies';
-        else if (prefix === 'inventory') tableName = 'inventory'; // unpluralized
-        else tableName = prefix + 's';
-
-        const sql = getDbClient();
-
-        let columns = await sql`
-          SELECT column_name, data_type, is_nullable
-          FROM information_schema.columns
-          WHERE table_schema = 'herobm_core' AND table_name = ${tableName}
-          ORDER BY ordinal_position
-        `;
-        let resolvedSchema = 'herobm_core';
-        if (columns.length === 0) {
-          columns = await sql`
-            SELECT column_name, data_type, is_nullable
-            FROM information_schema.columns
-            WHERE table_schema = 'public' AND table_name = ${tableName}
-            ORDER BY ordinal_position
-          `;
-          if (columns.length > 0) resolvedSchema = 'public';
+        const response = await fetcher({
+          method: 'GET',
+          url,
+          headers: { Accept: 'application/json', ...headers },
+          timeout: config.timeoutMs,
+        });
+        if (response.status >= 200 && response.status < 300) {
+          const parsed = JSON.parse(Buffer.from(response.data).toString('utf8'));
+          const truncated = truncateResponseText(
+            JSON.stringify(parsed, null, 2),
+            config.maxResponseChars,
+          );
+          return {
+            content: [{ type: 'text', text: truncated.text }],
+          };
         }
-        await sql.end();
-
-        const envelope = {
-          eventType: eventTopic,
-          payload: `[Object representing ${tableName} row]`
-        };
-
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify({
-                envelope,
-                assumedSchema: resolvedSchema,
-                assumedTable: tableName,
-                tableSchema: columns
-              }, null, 2)
-            }
-          ]
-        };
-      } catch (err: any) {
-        return { isError: true, content: [{ type: 'text', text: `Error: ${err.message}` }] };
+      } catch {
+        // Fall back to @herobm/shared state machines when API or route is unavailable
       }
-    }
 
-    if (name === 'list_documentation_topics') {
-      try {
-        // Find docs/ directory by going up from apps/mcp-server
-        const docsDir = path.resolve(__dirname, '../../../docs');
-        const getFiles = (dir: string): string[] => {
-          let results: string[] = [];
-          if (!fs.existsSync(dir)) return results;
-          const list = fs.readdirSync(dir);
-          list.forEach(file => {
-            file = path.join(dir, file);
-            if (file.includes('continuous_improvement')) return;
-            const stat = fs.statSync(file);
-            if (stat && stat.isDirectory()) results = results.concat(getFiles(file));
-            else if (file.endsWith('.md') || file.endsWith('.mdx')) results.push(file);
-          });
-          return results;
-        };
-
-        const allDocs = getFiles(docsDir).map(p => path.relative(docsDir, p).replace(/\\/g, '/'));
-        return {
-          content: [{ type: 'text', text: JSON.stringify(allDocs, null, 2) }]
-        };
-      } catch (err: any) {
-        return { isError: true, content: [{ type: 'text', text: `Error: ${err.message}` }] };
-      }
-    }
-
-    if (name === 'read_documentation') {
-      try {
-        let filePath = args?.file_path;
-        if (!filePath) return { isError: true, content: [{ type: 'text', text: 'file_path is required' }] };
-        
-        // Strip leading/trailing quotes if they were mistakenly passed
-        filePath = filePath.replace(/^["']|["']$/g, '');
-        
-        // Prevent directory traversal
-        const safePath = path.normalize(filePath).replace(/^(\.\.(\/|\\|$))+/, '');
-        const docsDir = path.resolve(__dirname, '../../../docs');
-        const absolutePath = path.resolve(docsDir, safePath);
-        const relativePath = path.relative(docsDir, absolutePath);
-
-        if (
-          relativePath.startsWith('..') ||
-          path.isAbsolute(relativePath) ||
-          !fs.existsSync(absolutePath)
-        ) {
-          return { isError: true, content: [{ type: 'text', text: `File not found or access denied: ${filePath}` }] };
-        }
-
-        const stat = fs.statSync(absolutePath);
-        if (!stat.isFile()) {
-          return { isError: true, content: [{ type: 'text', text: `Path is not a file: ${filePath}` }] };
-        }
-        
-        const content = fs.readFileSync(absolutePath, 'utf8');
-        return {
-          content: [{ type: 'text', text: content }]
-        };
-      } catch (err: any) {
-        return { isError: true, content: [{ type: 'text', text: `Error: ${err.message}` }] };
-      }
+      const fallback = buildSharedStateMachinesPayload(entity);
+      const truncated = truncateResponseText(
+        JSON.stringify(fallback, null, 2),
+        config.maxResponseChars,
+      );
+      return {
+        content: [{ type: 'text', text: truncated.text }],
+      };
     }
 
     return {
       isError: true,
-      content: [{ type: 'text', text: `Unknown tool name: ${name}` }]
+      content: [{ type: 'text', text: `Unknown tool name: ${toolName}` }],
     };
   });
 
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error('HeroBM MCP Server running on stdio');
+  return { server, tools };
 }
 
-import { pathToFileURL } from 'url';
+export function createMcpHttpHandler(
+  context: RuntimeServerContext,
+): (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void> {
+  const { config, registry } = context;
+  const toolCount = buildMcpToolDefinitions(registry, config).length;
+
+  return async (req: http.IncomingMessage, res: http.ServerResponse) => {
+    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+
+    if (reqUrl.pathname === '/health' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          status: 'ok',
+          transport: 'streamable-http',
+          readOnly: config.readOnly,
+          tools: toolCount,
+          endpoints: registry.tools.size,
+        }),
+      );
+      return;
+    }
+
+    if (reqUrl.pathname === '/mcp') {
+      const authorizationHeader =
+        typeof req.headers['authorization'] === 'string'
+          ? req.headers['authorization']
+          : undefined;
+      const apiKeyHeader =
+        typeof req.headers['x-api-key'] === 'string' ? req.headers['x-api-key'] : undefined;
+
+      await authContextStorage.run(
+        { authorization: authorizationHeader, apiKey: apiKeyHeader },
+        async () => {
+          const transport = new StreamableHTTPServerTransport({
+            sessionIdGenerator: undefined,
+            enableJsonResponse: true,
+          });
+          const { server } = createRuntimeServer(context);
+          res.on('close', () => {
+            transport.close().catch(() => {});
+            server.close().catch(() => {});
+          });
+
+          try {
+            await server.connect(transport);
+            await transport.handleRequest(req, res);
+          } catch (err) {
+            console.error(
+              `Streamable HTTP error: ${err instanceof Error ? err.message : String(err)}`,
+            );
+            if (!res.headersSent) {
+              res.writeHead(500, { 'Content-Type': 'application/json' });
+              res.end(JSON.stringify({ error: 'Internal MCP transport error' }));
+            }
+          }
+        },
+      );
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Not Found' }));
+  };
+}
+
+export async function startHttpServer(
+  context: RuntimeServerContext,
+): Promise<{
+  httpServer: http.Server;
+  port: number;
+  host: string;
+  close: () => Promise<void>;
+}> {
+  const { config } = context;
+  const handler = createMcpHttpHandler(context);
+  const httpServer = http.createServer(handler);
+
+  await new Promise<void>((resolve, reject) => {
+    httpServer.once('error', reject);
+    httpServer.listen(config.port, config.host, () => {
+      httpServer.removeListener('error', reject);
+      resolve();
+    });
+  });
+
+  const address = httpServer.address();
+  const boundPort =
+    address && typeof address === 'object' ? address.port : config.port;
+
+  return {
+    httpServer,
+    port: boundPort,
+    host: config.host,
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        httpServer.close((err) => (err ? reject(err) : resolve()));
+      }),
+  };
+}
+
+export async function main(): Promise<void> {
+  loadEnvFiles();
+  const config = parseRuntimeConfig();
+  const { spec, source } = await loadOpenApiSpec(config);
+  const registry = buildToolRegistry(spec);
+
+  console.error(
+    `HeroBM MCP Registry loaded ${registry.tools.size} endpoints across ${registry.domains.size} domains from ${source}`,
+  );
+
+  if (config.transport === 'http') {
+    const running = await startHttpServer({ registry, config });
+    console.error(
+      `HeroBM MCP Server running on Streamable HTTP at http://${running.host}:${running.port}/mcp (readOnly=${config.readOnly})`,
+    );
+    return;
+  }
+
+  const { server } = createRuntimeServer({ registry, config });
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+  console.error(`HeroBM MCP Server running on stdio (readOnly=${config.readOnly})`);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch(console.error);
+  main().catch((err) => {
+    console.error(err instanceof Error ? err.stack || err.message : String(err));
+    process.exit(1);
+  });
 }

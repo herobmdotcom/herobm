@@ -1,16 +1,23 @@
 import { DATA_SOURCE_CONTEXT, SystemResource } from '@herobm/shared';
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
-  ApiBody,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
-import { EmailDocumentDto, ShipmentResponseDto } from './dto';
+import {
+  EmailDocumentDto,
+  ShipmentListQueryDto,
+  ShipmentResponseDto,
+} from './dto';
 import { ShipmentsCoreService } from './shipments/shipments-core.service';
 import { ShipmentsWriteService } from './shipments/shipments-write.service';
 
@@ -19,7 +26,7 @@ import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 
-@ApiTags('Warehouse')
+@ApiTags('Fulfillment & Shipments')
 @Controller('shipments')
 @CasbinResource(SystemResource.SALES_ORDERS)
 export class GlobalShipmentsController {
@@ -30,27 +37,15 @@ export class GlobalShipmentsController {
   ) {}
 
   @Get()
-  @ApiOkResponse({ type: [ShipmentResponseDto] })
+  @ApiPaginatedResponse(ShipmentResponseDto)
   @CasbinAction('read')
   @ApiOperation({
     summary: 'Find All Shipments',
-    description: 'Retrieve a list of shipments globally.',
+    description: 'Retrieve a paginated list of shipments globally.',
   })
   @ApiFieldMask()
-  @ApiQuery({ name: 'days', required: false })
-  @ApiQuery({ name: 'salesOrderId', required: false })
-  @ApiQuery({ name: 'limit', required: false })
-  async findAll(
-    @Query('days') days?: string,
-    @Query('salesOrderId') salesOrderId?: string,
-    @Query('limit') limit?: string,
-  ) {
-    const data = await this.shipmentsCoreService.findAll({
-      days: days ? parseInt(days, 10) : undefined,
-      salesOrderId,
-      limit: limit ? parseInt(limit, 10) : undefined,
-    });
-    return data;
+  async findAll(@Query() query: ShipmentListQueryDto) {
+    return this.shipmentsCoreService.findAll(query);
   }
 
   @Get(':id')
@@ -66,13 +61,14 @@ export class GlobalShipmentsController {
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Email Shipment Document',
     description:
       'Generates and sends a shipment document (e.g. shipping docket) as an email attachment.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

@@ -47,7 +47,7 @@ export class ProductGroupsService {
     return await this.db.transaction(async (tx) => {
       const rows = await tx
         .insert(productGroups)
-        .values({ ...dto } as typeof productGroups.$inferInsert)
+        .values({ ...dto })
         .returning();
 
       await emitEvent(tx, {
@@ -72,7 +72,7 @@ export class ProductGroupsService {
       if (audit.hasChanges) {
         const rows = await tx
           .update(productGroups)
-          .set({ ...audit.changes } as typeof productGroups.$inferInsert)
+          .set({ ...audit.changes })
           .where(eq(productGroups.productGroupId, id))
           .returning();
 

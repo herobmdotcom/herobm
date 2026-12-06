@@ -45,13 +45,9 @@ interface OrganizationFormDto {
   headquartersPostalCode: string;
   headquartersCountry: string;
   tags: string[];
-  createdOn: string;
-  modifiedOn: string;
   referralMode?: string | null;
   referredByOrganizationId?: string | null;
   referredByContactId?: string | null;
-  referredByOrganizationName?: string | null;
-  referredByContactName?: string | null;
   referralNote?: string | null;
   ownerId?: string | null;
   metadata?: Record<string, unknown>;
@@ -59,12 +55,14 @@ interface OrganizationFormDto {
 
 function GeneralInfoTab({
   dto,
+  org,
   updateField,
   saveField,
   loading,
   users,
 }: {
   dto: OrganizationFormDto;
+  org?: api.OrganizationResponseDto | null;
   updateField: (field: keyof OrganizationFormDto, value: unknown) => void;
   saveField: (field: keyof api.UpdateOrganizationDto, value: unknown) => void;
   loading: boolean;
@@ -73,6 +71,8 @@ function GeneralInfoTab({
   const t = useTranslations('common');
   const { app } = useSettings();
   const orgTags = app?.organizationTags || [];
+  const [refOrgName, setRefOrgName] = useState<string | null>(null);
+  const [refContactName, setRefContactName] = useState<string | null>(null);
 
   return (
     <div className="max-w-5xl flex flex-col gap-3">
@@ -349,11 +349,11 @@ function GeneralInfoTab({
             <label className="block text-xs font-medium mb-1.5 text-[var(--text-muted)]">Referral Organization</label>
             <OrganizationSelect
               value={dto.referredByOrganizationId || null}
-              initialSearchTerm={dto.referredByOrganizationName || ''}
-              onChange={(org: Organization | null) => {
-                updateField('referredByOrganizationId', org?.organizationId || null);
-                updateField('referredByOrganizationName', org?.name || null);
-                saveField('referredByOrganizationId', org?.organizationId || null);
+              initialSearchTerm={refOrgName ?? org?.referredByOrganizationName ?? ''}
+              onChange={(selectedOrg: Organization | null) => {
+                updateField('referredByOrganizationId', selectedOrg?.organizationId || null);
+                setRefOrgName(selectedOrg?.name || '');
+                saveField('referredByOrganizationId', selectedOrg?.organizationId || null);
               }}
               disabled={loading}
               placeholder="Select Organization..."
@@ -363,10 +363,10 @@ function GeneralInfoTab({
             <label className="block text-xs font-medium mb-1.5 text-[var(--text-muted)]">Referral Contact</label>
             <ContactSelect
               value={dto.referredByContactId || null}
-              initialSearchTerm={dto.referredByContactName || ''}
+              initialSearchTerm={refContactName ?? org?.referredByContactName ?? ''}
               onChange={(contact: Contact | null) => {
                 updateField('referredByContactId', contact?.contactId || null);
-                updateField('referredByContactName', contact?.fullName || null);
+                setRefContactName(contact?.fullName || '');
                 saveField('referredByContactId', contact?.contactId || null);
               }}
               disabled={loading}
@@ -454,14 +454,10 @@ export default function EditOrganizationClient({ organizationId }: { organizatio
       headquartersPostalCode: data.headquartersPostalCode || '',
       headquartersCountry: data.headquartersCountry || '',
       tags: data.tags || [],
-      createdOn: (data.createdOn as unknown as string) || '',
-      modifiedOn: (data.modifiedOn as unknown as string) || '',
       referralMode: data.referralMode || null,
       referralNote: data.referralNote || null,
       referredByOrganizationId: data.referredByOrganizationId || null,
       referredByContactId: data.referredByContactId || null,
-      referredByOrganizationName: data.referredByOrganizationName || null,
-      referredByContactName: data.referredByContactName || null,
       ownerId: data.ownerId || '',
       metadata: (data.metadata as Record<string, unknown>) || {},
     }),
@@ -470,7 +466,7 @@ export default function EditOrganizationClient({ organizationId }: { organizatio
   const archiveOrganization = async () => {
     if (!confirm('Are you sure you want to archive this organization?')) return;
     try {
-      await api.organizationsControllerArchive(organizationId, {});
+      await api.organizationsControllerArchive(organizationId);
       toast.success('Organization archived');
       loadOrg();
     } catch (e) {
@@ -481,7 +477,7 @@ export default function EditOrganizationClient({ organizationId }: { organizatio
 
   const unarchiveOrganization = async () => {
     try {
-      await api.organizationsControllerUnarchive(organizationId, {});
+      await api.organizationsControllerUnarchive(organizationId);
       toast.success('Organization unarchived');
       loadOrg();
     } catch (e) {
@@ -598,7 +594,7 @@ export default function EditOrganizationClient({ organizationId }: { organizatio
         {activeTab === 'overview' && dto && (
           <div className="flex flex-col gap-6 max-w-5xl">
             <div id="info-section">
-              <GeneralInfoTab dto={dto} updateField={(f, v) => updateField(f as keyof OrganizationFormDto, v)} saveField={(f, v) => saveFieldWrapper(f as keyof api.UpdateOrganizationDto, v)} loading={loading} users={users} />
+              <GeneralInfoTab dto={dto} org={org} updateField={(f, v) => updateField(f as keyof OrganizationFormDto, v)} saveField={(f, v) => saveFieldWrapper(f as keyof api.UpdateOrganizationDto, v)} loading={loading} users={users} />
             </div>
             {hasCustomFields && (
               <div id="custom-fields-section" className="card">

@@ -75,7 +75,7 @@ describe('Inventory & GL Lifecycle (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // 1. Login
     const loginRes = await request(app.getHttpServer())
@@ -84,7 +84,7 @@ describe('Inventory & GL Lifecycle (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = loginRes.body.access_token;
 
     // 2. Fetch GL Settings to get default base currency
@@ -410,7 +410,7 @@ describe('Inventory & GL Lifecycle (e2e)', () => {
           },
         ],
       })
-      .expect(201);
+      .expect(200);
 
     // Verify Available QOH is 10
     const invRes = await request(app.getHttpServer())
@@ -597,7 +597,7 @@ describe('Inventory & GL Lifecycle (e2e)', () => {
       .post(`/api/sales-orders/${soId}/picking/lines/${soLineId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ binId, quantity: '5' })
-      .expect(201);
+      .expect(200);
 
     const shipRes = await request(app.getHttpServer())
       .post(`/api/sales-orders/${soId}/shipments`)

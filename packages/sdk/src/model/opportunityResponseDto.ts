@@ -3,8 +3,9 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { OpportunityResponseDtoStateCode } from './opportunityResponseDtoStateCode';
 import type { OpportunityResponseDtoMetadata } from './opportunityResponseDtoMetadata';
 import type { OpportunityResponseDtoOwner } from './opportunityResponseDtoOwner';
 import type { OpportunityNoteResponseDto } from './opportunityNoteResponseDto';
@@ -15,8 +16,9 @@ import type { OpportunityResponseDtoEventsItem } from './opportunityResponseDtoE
 
 export interface OpportunityResponseDto {
   opportunityId: string;
-  stateCode: string;
+  stateCode: OpportunityResponseDtoStateCode;
   name: string;
+  /** Configurable CRM opportunity stage (see appSettings.opportunityStages) */
   status: string;
   type: string;
   /** @nullable */

@@ -9,22 +9,33 @@ import {
   workOrders,
   zones,
 } from '@herobm/db-schema';
-import { WORK_ORDER_PICK_STATE } from '@herobm/shared';
+import { WORK_ORDER_PICK_STATE, type WorkOrderState } from '@herobm/shared';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   aliasedTable,
   and,
+  asc,
   desc,
   eq,
   gt,
   gte,
+  ilike,
   inArray,
+  or,
   sql,
 } from 'drizzle-orm';
 import { EntityType } from '../common/event-types';
+import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { isPickableBinCondition } from '../inventory/inventory-math.utils';
+import { WorkOrderListQueryDto } from './dto/work-order-response.dto';
 
 const outputBins = aliasedTable(bins, 'output_bins');
 
@@ -58,8 +69,61 @@ export interface WorkOrderRow {
 export class WorkOrdersQueryService {
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async findAll(days?: number, tx?: DrizzleDB): Promise<WorkOrderRow[]> {
+  async findAll(daysOrQuery?: number | WorkOrderListQueryDto, tx?: DrizzleDB) {
     const db = tx || this.db;
+    const queryObj: WorkOrderListQueryDto =
+      typeof daysOrQuery === 'number'
+        ? { days: daysOrQuery }
+        : daysOrQuery || {};
+    const { limit, cursor, direction, searchTerm, states } =
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      workOrderId: assertValidUuid,
+    });
+
+    const conditions = [];
+    const effectiveDays = queryObj.days;
+    if (String(effectiveDays).toLowerCase() === 'mtd') {
+      conditions.push(
+        sql`date_trunc('month', ${workOrders.createdOn}) = date_trunc('month', CURRENT_DATE)`,
+      );
+    } else if (
+      effectiveDays !== undefined &&
+      String(effectiveDays).toLowerCase() !== 'all' &&
+      Number(effectiveDays) > 0
+    ) {
+      const sinceDate = new Date();
+      sinceDate.setDate(sinceDate.getDate() - Number(effectiveDays));
+      conditions.push(gte(workOrders.createdOn, sinceDate));
+    }
+
+    if (queryObj.locationId) {
+      conditions.push(eq(workOrders.locationId, queryObj.locationId));
+    }
+    if (queryObj.productId) {
+      conditions.push(eq(workOrders.productId, queryObj.productId));
+    }
+    if (states && states.length > 0) {
+      conditions.push(
+        inArray(workOrders.stateCode, states as WorkOrderState[]),
+      );
+    }
+    if (searchTerm) {
+      const rawSearch = searchTerm.replace(/^%+|%+$/g, '');
+      const pattern = `%${rawSearch}%`;
+      conditions.push(
+        or(
+          ilike(workOrders.orderNumber, pattern),
+          ilike(products.productNumber, pattern),
+          ilike(products.name, pattern),
+          ilike(locations.name, pattern),
+        )!,
+      );
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
     let query = db
       .select({
         workOrderId: workOrders.workOrderId,
@@ -78,6 +142,7 @@ export class WorkOrdersQueryService {
         totalCost: workOrders.totalCost,
         createdBy: workOrders.createdBy,
         createdOn: sql<string>`TO_CHAR(${workOrders.createdOn}, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+        createdOnCursor: sql<string>`to_char(${workOrders.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         modifiedOn: sql<string>`TO_CHAR(${workOrders.modifiedOn}, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
         baseUom: products.baseUom,
         wipBinId: workOrders.wipBinId,
@@ -91,16 +156,70 @@ export class WorkOrdersQueryService {
       .innerJoin(locations, eq(workOrders.locationId, locations.locationId))
       .leftJoin(bins, eq(workOrders.wipBinId, bins.binId))
       .leftJoin(outputBins, eq(workOrders.outputBinId, outputBins.binId))
-      .orderBy(desc(workOrders.createdOn))
       .$dynamic();
 
-    if (days !== undefined && days > 0) {
-      const sinceDate = new Date();
-      sinceDate.setDate(sinceDate.getDate() - days);
-      query = query.where(gte(workOrders.createdOn, sinceDate));
+    if (whereClause) {
+      query = query.where(whereClause);
     }
 
-    return await query;
+    let countQb = db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(workOrders)
+      .innerJoin(products, eq(workOrders.productId, products.productId))
+      .innerJoin(locations, eq(workOrders.locationId, locations.locationId))
+      .leftJoin(bins, eq(workOrders.wipBinId, bins.binId))
+      .leftJoin(outputBins, eq(workOrders.outputBinId, outputBins.binId))
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
+    }
+    const [{ count }] = await countQb;
+
+    const { data, nextCursor, prevCursor } = await withCursorPagination({
+      qb: query,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${workOrders.createdOn} < ${cursorTs}`,
+                and(
+                  sql`${workOrders.createdOn} = ${cursorTs}`,
+                  sql`${workOrders.workOrderId} < ${c.workOrderId}`,
+                ),
+              )
+            : or(
+                sql`${workOrders.createdOn} > ${cursorTs}`,
+                and(
+                  sql`${workOrders.createdOn} = ${cursorTs}`,
+                  sql`${workOrders.workOrderId} > ${c.workOrderId}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
+      },
+      applyOrderBy: (q, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          orderFn(workOrders.createdOn),
+          orderFn(workOrders.workOrderId),
+        );
+      },
+      encodeRow: (row) => ({
+        createdOn: row.createdOnCursor,
+        workOrderId: row.workOrderId,
+      }),
+    });
+
+    return {
+      data: data.map(({ createdOnCursor: _c, ...rest }) => rest),
+      limit,
+      total: Number(count || 0),
+      nextCursor,
+      prevCursor,
+    };
   }
 
   async findOne(id: string, tx?: DrizzleDB) {

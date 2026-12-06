@@ -3,13 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateTransferFromDemandsDto,
   CreateTransferOrderDto,
   CreateTransferOrderLineDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   PickLineDto,
   ReceiveTransferDto,
   ShipmentResponseDto,
@@ -18,7 +18,10 @@ import type {
   TransferResponseDto,
   TransfersControllerFindAll200,
   TransfersControllerFindAllParams,
+  TransfersControllerFindEventsParams,
   TransfersControllerFindOneParams,
+  TransfersControllerFindShipmentsParams,
+  TransfersControllerGetPickingSummaryParams,
   UpdateTransferOrderDto,
   UpdateTransferOrderLineDto
 } from '../../model';
@@ -33,25 +36,70 @@ export type transfersControllerCreateTransferFromDemandsResponse201 = {
   data: TransferResponseDto
   status: 201
 }
+
+export type transfersControllerCreateTransferFromDemandsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerCreateTransferFromDemandsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerCreateTransferFromDemandsResponseSuccess = (transfersControllerCreateTransferFromDemandsResponse201) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerCreateTransferFromDemandsResponse = (transfersControllerCreateTransferFromDemandsResponseSuccess)
+export type transfersControllerCreateTransferFromDemandsResponseError = (transfersControllerCreateTransferFromDemandsResponse400 | transfersControllerCreateTransferFromDemandsResponse401 | transfersControllerCreateTransferFromDemandsResponse403 | transfersControllerCreateTransferFromDemandsResponse404 | transfersControllerCreateTransferFromDemandsResponse409 | transfersControllerCreateTransferFromDemandsResponse412 | transfersControllerCreateTransferFromDemandsResponse422 | transfersControllerCreateTransferFromDemandsResponse429 | transfersControllerCreateTransferFromDemandsResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerCreateTransferFromDemandsUrl = () => {
 
 
   
 
-  return `/transfers/from-demands`
+  return `/api/transfers/from-demands`
 }
 
-export const transfersControllerCreateTransferFromDemands = async (createTransferFromDemandsDto: CreateTransferFromDemandsDto, options?: RequestInit): Promise<transfersControllerCreateTransferFromDemandsResponse> => {
+export const transfersControllerCreateTransferFromDemands = async (createTransferFromDemandsDto: CreateTransferFromDemandsDto, options?: RequestInit): Promise<transfersControllerCreateTransferFromDemandsResponseSuccess> => {
   
-  return customFetch<transfersControllerCreateTransferFromDemandsResponse>(getTransfersControllerCreateTransferFromDemandsUrl(),
+  return customFetch<transfersControllerCreateTransferFromDemandsResponseSuccess>(getTransfersControllerCreateTransferFromDemandsUrl(),
   {      
     ...options,
     method: 'POST',
@@ -70,25 +118,79 @@ export type transfersControllerFindEventsResponse200 = {
   data: TransferEventResponseDto[]
   status: 200
 }
+
+export type transfersControllerFindEventsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerFindEventsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerFindEventsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerFindEventsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerFindEventsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerFindEventsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerFindEventsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerFindEventsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerFindEventsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerFindEventsResponseSuccess = (transfersControllerFindEventsResponse200) & {
   headers: Headers;
 };
-;
+export type transfersControllerFindEventsResponseError = (transfersControllerFindEventsResponse400 | transfersControllerFindEventsResponse401 | transfersControllerFindEventsResponse403 | transfersControllerFindEventsResponse404 | transfersControllerFindEventsResponse409 | transfersControllerFindEventsResponse412 | transfersControllerFindEventsResponse422 | transfersControllerFindEventsResponse429 | transfersControllerFindEventsResponse500) & {
+  headers: Headers;
+};
 
-export type transfersControllerFindEventsResponse = (transfersControllerFindEventsResponseSuccess)
+export const getTransfersControllerFindEventsUrl = (id: string,
+    params?: TransfersControllerFindEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTransfersControllerFindEventsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/transfers/${id}/events`
+  return stringifiedParams.length > 0 ? `/api/transfers/${id}/events?${stringifiedParams}` : `/api/transfers/${id}/events`
 }
 
-export const transfersControllerFindEvents = async (id: string, options?: RequestInit): Promise<transfersControllerFindEventsResponse> => {
+export const transfersControllerFindEvents = async (id: string,
+    params?: TransfersControllerFindEventsParams, options?: RequestInit): Promise<transfersControllerFindEventsResponseSuccess> => {
   
-  return customFetch<transfersControllerFindEventsResponse>(getTransfersControllerFindEventsUrl(id),
+  return customFetch<transfersControllerFindEventsResponseSuccess>(getTransfersControllerFindEventsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -106,25 +208,79 @@ export type transfersControllerGetPickingSummaryResponse200 = {
   data: TransferPickingSummaryResponseDto[]
   status: 200
 }
+
+export type transfersControllerGetPickingSummaryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerGetPickingSummaryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerGetPickingSummaryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerGetPickingSummaryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerGetPickingSummaryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerGetPickingSummaryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerGetPickingSummaryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerGetPickingSummaryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerGetPickingSummaryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerGetPickingSummaryResponseSuccess = (transfersControllerGetPickingSummaryResponse200) & {
   headers: Headers;
 };
-;
+export type transfersControllerGetPickingSummaryResponseError = (transfersControllerGetPickingSummaryResponse400 | transfersControllerGetPickingSummaryResponse401 | transfersControllerGetPickingSummaryResponse403 | transfersControllerGetPickingSummaryResponse404 | transfersControllerGetPickingSummaryResponse409 | transfersControllerGetPickingSummaryResponse412 | transfersControllerGetPickingSummaryResponse422 | transfersControllerGetPickingSummaryResponse429 | transfersControllerGetPickingSummaryResponse500) & {
+  headers: Headers;
+};
 
-export type transfersControllerGetPickingSummaryResponse = (transfersControllerGetPickingSummaryResponseSuccess)
+export const getTransfersControllerGetPickingSummaryUrl = (id: string,
+    params?: TransfersControllerGetPickingSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTransfersControllerGetPickingSummaryUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/transfers/${id}/picking`
+  return stringifiedParams.length > 0 ? `/api/transfers/${id}/picking?${stringifiedParams}` : `/api/transfers/${id}/picking`
 }
 
-export const transfersControllerGetPickingSummary = async (id: string, options?: RequestInit): Promise<transfersControllerGetPickingSummaryResponse> => {
+export const transfersControllerGetPickingSummary = async (id: string,
+    params?: TransfersControllerGetPickingSummaryParams, options?: RequestInit): Promise<transfersControllerGetPickingSummaryResponseSuccess> => {
   
-  return customFetch<transfersControllerGetPickingSummaryResponse>(getTransfersControllerGetPickingSummaryUrl(id),
+  return customFetch<transfersControllerGetPickingSummaryResponseSuccess>(getTransfersControllerGetPickingSummaryUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -138,17 +294,62 @@ export const transfersControllerGetPickingSummary = async (id: string, options?:
  * Record a picked quantity for a transfer order line item.
  * @summary Pick Transfer Line
  */
-export type transfersControllerPickLineResponse201 = {
+export type transfersControllerPickLineResponse200 = {
   data: TransferResponseDto
-  status: 201
+  status: 200
+}
+
+export type transfersControllerPickLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerPickLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerPickLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerPickLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerPickLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerPickLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerPickLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerPickLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerPickLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type transfersControllerPickLineResponseSuccess = (transfersControllerPickLineResponse201) & {
+export type transfersControllerPickLineResponseSuccess = (transfersControllerPickLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerPickLineResponse = (transfersControllerPickLineResponseSuccess)
+export type transfersControllerPickLineResponseError = (transfersControllerPickLineResponse400 | transfersControllerPickLineResponse401 | transfersControllerPickLineResponse403 | transfersControllerPickLineResponse404 | transfersControllerPickLineResponse409 | transfersControllerPickLineResponse412 | transfersControllerPickLineResponse422 | transfersControllerPickLineResponse429 | transfersControllerPickLineResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerPickLineUrl = (id: string,
     lineId: string,) => {
@@ -156,14 +357,14 @@ export const getTransfersControllerPickLineUrl = (id: string,
 
   
 
-  return `/transfers/${id}/picking/lines/${lineId}`
+  return `/api/transfers/${id}/picking/lines/${lineId}`
 }
 
 export const transfersControllerPickLine = async (id: string,
     lineId: string,
-    pickLineDto: PickLineDto, options?: RequestInit): Promise<transfersControllerPickLineResponse> => {
+    pickLineDto: PickLineDto, options?: RequestInit): Promise<transfersControllerPickLineResponseSuccess> => {
   
-  return customFetch<transfersControllerPickLineResponse>(getTransfersControllerPickLineUrl(id,lineId),
+  return customFetch<transfersControllerPickLineResponseSuccess>(getTransfersControllerPickLineUrl(id,lineId),
   {      
     ...options,
     method: 'POST',
@@ -182,13 +383,58 @@ export type transfersControllerCancelPickResponse200 = {
   data: TransferResponseDto
   status: 200
 }
+
+export type transfersControllerCancelPickResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerCancelPickResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerCancelPickResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerCancelPickResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerCancelPickResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerCancelPickResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerCancelPickResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerCancelPickResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerCancelPickResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerCancelPickResponseSuccess = (transfersControllerCancelPickResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerCancelPickResponse = (transfersControllerCancelPickResponseSuccess)
+export type transfersControllerCancelPickResponseError = (transfersControllerCancelPickResponse400 | transfersControllerCancelPickResponse401 | transfersControllerCancelPickResponse403 | transfersControllerCancelPickResponse404 | transfersControllerCancelPickResponse409 | transfersControllerCancelPickResponse412 | transfersControllerCancelPickResponse422 | transfersControllerCancelPickResponse429 | transfersControllerCancelPickResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerCancelPickUrl = (id: string,
     pickId: string,) => {
@@ -196,13 +442,13 @@ export const getTransfersControllerCancelPickUrl = (id: string,
 
   
 
-  return `/transfers/${id}/picking/picks/${pickId}`
+  return `/api/transfers/${id}/picking/picks/${pickId}`
 }
 
 export const transfersControllerCancelPick = async (id: string,
-    pickId: string, options?: RequestInit): Promise<transfersControllerCancelPickResponse> => {
+    pickId: string, options?: RequestInit): Promise<transfersControllerCancelPickResponseSuccess> => {
   
-  return customFetch<transfersControllerCancelPickResponse>(getTransfersControllerCancelPickUrl(id,pickId),
+  return customFetch<transfersControllerCancelPickResponseSuccess>(getTransfersControllerCancelPickUrl(id,pickId),
   {      
     ...options,
     method: 'DELETE'
@@ -216,36 +462,79 @@ export const transfersControllerCancelPick = async (id: string,
  * Mark a transfer order as shipped and dispatch inventory.
  * @summary Ship Transfer Order
  */
-export type transfersControllerShipTransferOrderResponse201 = {
+export type transfersControllerShipTransferOrderResponse200 = {
   data: TransferResponseDto
-  status: 201
+  status: 200
+}
+
+export type transfersControllerShipTransferOrderResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerShipTransferOrderResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerShipTransferOrderResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerShipTransferOrderResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerShipTransferOrderResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerShipTransferOrderResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerShipTransferOrderResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerShipTransferOrderResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerShipTransferOrderResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type transfersControllerShipTransferOrderResponseSuccess = (transfersControllerShipTransferOrderResponse201) & {
+export type transfersControllerShipTransferOrderResponseSuccess = (transfersControllerShipTransferOrderResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerShipTransferOrderResponse = (transfersControllerShipTransferOrderResponseSuccess)
+export type transfersControllerShipTransferOrderResponseError = (transfersControllerShipTransferOrderResponse400 | transfersControllerShipTransferOrderResponse401 | transfersControllerShipTransferOrderResponse403 | transfersControllerShipTransferOrderResponse404 | transfersControllerShipTransferOrderResponse409 | transfersControllerShipTransferOrderResponse412 | transfersControllerShipTransferOrderResponse422 | transfersControllerShipTransferOrderResponse429 | transfersControllerShipTransferOrderResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerShipTransferOrderUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}/ship`
+  return `/api/transfers/${id}/ship`
 }
 
-export const transfersControllerShipTransferOrder = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<transfersControllerShipTransferOrderResponse> => {
+export const transfersControllerShipTransferOrder = async (id: string, options?: RequestInit): Promise<transfersControllerShipTransferOrderResponseSuccess> => {
   
-  return customFetch<transfersControllerShipTransferOrderResponse>(getTransfersControllerShipTransferOrderUrl(id),
+  return customFetch<transfersControllerShipTransferOrderResponseSuccess>(getTransfersControllerShipTransferOrderUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -254,30 +543,75 @@ export const transfersControllerShipTransferOrder = async (id: string,
  * Process the receipt of a transferred inventory.
  * @summary Receive Transfer Order
  */
-export type transfersControllerReceiveTransferOrderResponse201 = {
+export type transfersControllerReceiveTransferOrderResponse200 = {
   data: TransferResponseDto
-  status: 201
+  status: 200
+}
+
+export type transfersControllerReceiveTransferOrderResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerReceiveTransferOrderResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerReceiveTransferOrderResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerReceiveTransferOrderResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerReceiveTransferOrderResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerReceiveTransferOrderResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerReceiveTransferOrderResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerReceiveTransferOrderResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerReceiveTransferOrderResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type transfersControllerReceiveTransferOrderResponseSuccess = (transfersControllerReceiveTransferOrderResponse201) & {
+export type transfersControllerReceiveTransferOrderResponseSuccess = (transfersControllerReceiveTransferOrderResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerReceiveTransferOrderResponse = (transfersControllerReceiveTransferOrderResponseSuccess)
+export type transfersControllerReceiveTransferOrderResponseError = (transfersControllerReceiveTransferOrderResponse400 | transfersControllerReceiveTransferOrderResponse401 | transfersControllerReceiveTransferOrderResponse403 | transfersControllerReceiveTransferOrderResponse404 | transfersControllerReceiveTransferOrderResponse409 | transfersControllerReceiveTransferOrderResponse412 | transfersControllerReceiveTransferOrderResponse422 | transfersControllerReceiveTransferOrderResponse429 | transfersControllerReceiveTransferOrderResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerReceiveTransferOrderUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}/receive`
+  return `/api/transfers/${id}/receive`
 }
 
 export const transfersControllerReceiveTransferOrder = async (id: string,
-    receiveTransferDto: ReceiveTransferDto, options?: RequestInit): Promise<transfersControllerReceiveTransferOrderResponse> => {
+    receiveTransferDto: ReceiveTransferDto, options?: RequestInit): Promise<transfersControllerReceiveTransferOrderResponseSuccess> => {
   
-  return customFetch<transfersControllerReceiveTransferOrderResponse>(getTransfersControllerReceiveTransferOrderUrl(id),
+  return customFetch<transfersControllerReceiveTransferOrderResponseSuccess>(getTransfersControllerReceiveTransferOrderUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -292,36 +626,79 @@ export const transfersControllerReceiveTransferOrder = async (id: string,
  * Cancel an open transfer order and revert any picks.
  * @summary Cancel Transfer Order
  */
-export type transfersControllerCancelTransferOrderResponse201 = {
+export type transfersControllerCancelTransferOrderResponse200 = {
   data: TransferResponseDto
-  status: 201
+  status: 200
+}
+
+export type transfersControllerCancelTransferOrderResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerCancelTransferOrderResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerCancelTransferOrderResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerCancelTransferOrderResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerCancelTransferOrderResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerCancelTransferOrderResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerCancelTransferOrderResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerCancelTransferOrderResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerCancelTransferOrderResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type transfersControllerCancelTransferOrderResponseSuccess = (transfersControllerCancelTransferOrderResponse201) & {
+export type transfersControllerCancelTransferOrderResponseSuccess = (transfersControllerCancelTransferOrderResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerCancelTransferOrderResponse = (transfersControllerCancelTransferOrderResponseSuccess)
+export type transfersControllerCancelTransferOrderResponseError = (transfersControllerCancelTransferOrderResponse400 | transfersControllerCancelTransferOrderResponse401 | transfersControllerCancelTransferOrderResponse403 | transfersControllerCancelTransferOrderResponse404 | transfersControllerCancelTransferOrderResponse409 | transfersControllerCancelTransferOrderResponse412 | transfersControllerCancelTransferOrderResponse422 | transfersControllerCancelTransferOrderResponse429 | transfersControllerCancelTransferOrderResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerCancelTransferOrderUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}/cancel`
+  return `/api/transfers/${id}/cancel`
 }
 
-export const transfersControllerCancelTransferOrder = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<transfersControllerCancelTransferOrderResponse> => {
+export const transfersControllerCancelTransferOrder = async (id: string, options?: RequestInit): Promise<transfersControllerCancelTransferOrderResponseSuccess> => {
   
-  return customFetch<transfersControllerCancelTransferOrderResponse>(getTransfersControllerCancelTransferOrderUrl(id),
+  return customFetch<transfersControllerCancelTransferOrderResponseSuccess>(getTransfersControllerCancelTransferOrderUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -330,36 +707,79 @@ export const transfersControllerCancelTransferOrder = async (id: string,
  * Cancel the active dispatched shipment of a transfer order.
  * @summary Cancel Transfer Order Shipment
  */
-export type transfersControllerCancelTransferOrderShipmentResponse201 = {
+export type transfersControllerCancelTransferOrderShipmentResponse200 = {
   data: TransferResponseDto
-  status: 201
+  status: 200
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerCancelTransferOrderShipmentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type transfersControllerCancelTransferOrderShipmentResponseSuccess = (transfersControllerCancelTransferOrderShipmentResponse201) & {
+export type transfersControllerCancelTransferOrderShipmentResponseSuccess = (transfersControllerCancelTransferOrderShipmentResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerCancelTransferOrderShipmentResponse = (transfersControllerCancelTransferOrderShipmentResponseSuccess)
+export type transfersControllerCancelTransferOrderShipmentResponseError = (transfersControllerCancelTransferOrderShipmentResponse400 | transfersControllerCancelTransferOrderShipmentResponse401 | transfersControllerCancelTransferOrderShipmentResponse403 | transfersControllerCancelTransferOrderShipmentResponse404 | transfersControllerCancelTransferOrderShipmentResponse409 | transfersControllerCancelTransferOrderShipmentResponse412 | transfersControllerCancelTransferOrderShipmentResponse422 | transfersControllerCancelTransferOrderShipmentResponse429 | transfersControllerCancelTransferOrderShipmentResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerCancelTransferOrderShipmentUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}/cancel-shipment`
+  return `/api/transfers/${id}/cancel-shipment`
 }
 
-export const transfersControllerCancelTransferOrderShipment = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<transfersControllerCancelTransferOrderShipmentResponse> => {
+export const transfersControllerCancelTransferOrderShipment = async (id: string, options?: RequestInit): Promise<transfersControllerCancelTransferOrderShipmentResponseSuccess> => {
   
-  return customFetch<transfersControllerCancelTransferOrderShipmentResponse>(getTransfersControllerCancelTransferOrderShipmentUrl(id),
+  return customFetch<transfersControllerCancelTransferOrderShipmentResponseSuccess>(getTransfersControllerCancelTransferOrderShipmentUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -372,13 +792,58 @@ export type transfersControllerFindAllResponse200 = {
   data: TransfersControllerFindAll200
   status: 200
 }
+
+export type transfersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerFindAllResponseSuccess = (transfersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerFindAllResponse = (transfersControllerFindAllResponseSuccess)
+export type transfersControllerFindAllResponseError = (transfersControllerFindAllResponse400 | transfersControllerFindAllResponse401 | transfersControllerFindAllResponse403 | transfersControllerFindAllResponse404 | transfersControllerFindAllResponse409 | transfersControllerFindAllResponse412 | transfersControllerFindAllResponse422 | transfersControllerFindAllResponse429 | transfersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerFindAllUrl = (params?: TransfersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -392,12 +857,12 @@ export const getTransfersControllerFindAllUrl = (params?: TransfersControllerFin
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/transfers?${stringifiedParams}` : `/transfers`
+  return stringifiedParams.length > 0 ? `/api/transfers?${stringifiedParams}` : `/api/transfers`
 }
 
-export const transfersControllerFindAll = async (params?: TransfersControllerFindAllParams, options?: RequestInit): Promise<transfersControllerFindAllResponse> => {
+export const transfersControllerFindAll = async (params?: TransfersControllerFindAllParams, options?: RequestInit): Promise<transfersControllerFindAllResponseSuccess> => {
   
-  return customFetch<transfersControllerFindAllResponse>(getTransfersControllerFindAllUrl(params),
+  return customFetch<transfersControllerFindAllResponseSuccess>(getTransfersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -415,25 +880,70 @@ export type transfersControllerCreateResponse201 = {
   data: TransferResponseDto
   status: 201
 }
+
+export type transfersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerCreateResponseSuccess = (transfersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerCreateResponse = (transfersControllerCreateResponseSuccess)
+export type transfersControllerCreateResponseError = (transfersControllerCreateResponse400 | transfersControllerCreateResponse401 | transfersControllerCreateResponse403 | transfersControllerCreateResponse404 | transfersControllerCreateResponse409 | transfersControllerCreateResponse412 | transfersControllerCreateResponse422 | transfersControllerCreateResponse429 | transfersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerCreateUrl = () => {
 
 
   
 
-  return `/transfers`
+  return `/api/transfers`
 }
 
-export const transfersControllerCreate = async (createTransferOrderDto: CreateTransferOrderDto, options?: RequestInit): Promise<transfersControllerCreateResponse> => {
+export const transfersControllerCreate = async (createTransferOrderDto: CreateTransferOrderDto, options?: RequestInit): Promise<transfersControllerCreateResponseSuccess> => {
   
-  return customFetch<transfersControllerCreateResponse>(getTransfersControllerCreateUrl(),
+  return customFetch<transfersControllerCreateResponseSuccess>(getTransfersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -452,13 +962,58 @@ export type transfersControllerFindOneResponse200 = {
   data: TransferResponseDto
   status: 200
 }
+
+export type transfersControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerFindOneResponseSuccess = (transfersControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerFindOneResponse = (transfersControllerFindOneResponseSuccess)
+export type transfersControllerFindOneResponseError = (transfersControllerFindOneResponse400 | transfersControllerFindOneResponse401 | transfersControllerFindOneResponse403 | transfersControllerFindOneResponse404 | transfersControllerFindOneResponse409 | transfersControllerFindOneResponse412 | transfersControllerFindOneResponse422 | transfersControllerFindOneResponse429 | transfersControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerFindOneUrl = (id: string,
     params?: TransfersControllerFindOneParams,) => {
@@ -473,13 +1028,13 @@ export const getTransfersControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/transfers/${id}?${stringifiedParams}` : `/transfers/${id}`
+  return stringifiedParams.length > 0 ? `/api/transfers/${id}?${stringifiedParams}` : `/api/transfers/${id}`
 }
 
 export const transfersControllerFindOne = async (id: string,
-    params?: TransfersControllerFindOneParams, options?: RequestInit): Promise<transfersControllerFindOneResponse> => {
+    params?: TransfersControllerFindOneParams, options?: RequestInit): Promise<transfersControllerFindOneResponseSuccess> => {
   
-  return customFetch<transfersControllerFindOneResponse>(getTransfersControllerFindOneUrl(id,params),
+  return customFetch<transfersControllerFindOneResponseSuccess>(getTransfersControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -497,26 +1052,71 @@ export type transfersControllerUpdateResponse200 = {
   data: TransferResponseDto
   status: 200
 }
+
+export type transfersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerUpdateResponseSuccess = (transfersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerUpdateResponse = (transfersControllerUpdateResponseSuccess)
+export type transfersControllerUpdateResponseError = (transfersControllerUpdateResponse400 | transfersControllerUpdateResponse401 | transfersControllerUpdateResponse403 | transfersControllerUpdateResponse404 | transfersControllerUpdateResponse409 | transfersControllerUpdateResponse412 | transfersControllerUpdateResponse422 | transfersControllerUpdateResponse429 | transfersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}`
+  return `/api/transfers/${id}`
 }
 
 export const transfersControllerUpdate = async (id: string,
-    updateTransferOrderDto: UpdateTransferOrderDto, options?: RequestInit): Promise<transfersControllerUpdateResponse> => {
+    updateTransferOrderDto: UpdateTransferOrderDto, options?: RequestInit): Promise<transfersControllerUpdateResponseSuccess> => {
   
-  return customFetch<transfersControllerUpdateResponse>(getTransfersControllerUpdateUrl(id),
+  return customFetch<transfersControllerUpdateResponseSuccess>(getTransfersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -535,25 +1135,79 @@ export type transfersControllerFindShipmentsResponse200 = {
   data: ShipmentResponseDto[]
   status: 200
 }
+
+export type transfersControllerFindShipmentsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerFindShipmentsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerFindShipmentsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerFindShipmentsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerFindShipmentsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerFindShipmentsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerFindShipmentsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerFindShipmentsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerFindShipmentsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerFindShipmentsResponseSuccess = (transfersControllerFindShipmentsResponse200) & {
   headers: Headers;
 };
-;
+export type transfersControllerFindShipmentsResponseError = (transfersControllerFindShipmentsResponse400 | transfersControllerFindShipmentsResponse401 | transfersControllerFindShipmentsResponse403 | transfersControllerFindShipmentsResponse404 | transfersControllerFindShipmentsResponse409 | transfersControllerFindShipmentsResponse412 | transfersControllerFindShipmentsResponse422 | transfersControllerFindShipmentsResponse429 | transfersControllerFindShipmentsResponse500) & {
+  headers: Headers;
+};
 
-export type transfersControllerFindShipmentsResponse = (transfersControllerFindShipmentsResponseSuccess)
+export const getTransfersControllerFindShipmentsUrl = (id: string,
+    params?: TransfersControllerFindShipmentsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getTransfersControllerFindShipmentsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/transfers/${id}/shipments`
+  return stringifiedParams.length > 0 ? `/api/transfers/${id}/shipments?${stringifiedParams}` : `/api/transfers/${id}/shipments`
 }
 
-export const transfersControllerFindShipments = async (id: string, options?: RequestInit): Promise<transfersControllerFindShipmentsResponse> => {
+export const transfersControllerFindShipments = async (id: string,
+    params?: TransfersControllerFindShipmentsParams, options?: RequestInit): Promise<transfersControllerFindShipmentsResponseSuccess> => {
   
-  return customFetch<transfersControllerFindShipmentsResponse>(getTransfersControllerFindShipmentsUrl(id),
+  return customFetch<transfersControllerFindShipmentsResponseSuccess>(getTransfersControllerFindShipmentsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -571,26 +1225,71 @@ export type transfersControllerAddLineResponse201 = {
   data: TransferResponseDto
   status: 201
 }
+
+export type transfersControllerAddLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerAddLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerAddLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerAddLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerAddLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerAddLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerAddLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerAddLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerAddLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerAddLineResponseSuccess = (transfersControllerAddLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerAddLineResponse = (transfersControllerAddLineResponseSuccess)
+export type transfersControllerAddLineResponseError = (transfersControllerAddLineResponse400 | transfersControllerAddLineResponse401 | transfersControllerAddLineResponse403 | transfersControllerAddLineResponse404 | transfersControllerAddLineResponse409 | transfersControllerAddLineResponse412 | transfersControllerAddLineResponse422 | transfersControllerAddLineResponse429 | transfersControllerAddLineResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerAddLineUrl = (id: string,) => {
 
 
   
 
-  return `/transfers/${id}/lines`
+  return `/api/transfers/${id}/lines`
 }
 
 export const transfersControllerAddLine = async (id: string,
-    createTransferOrderLineDto: CreateTransferOrderLineDto, options?: RequestInit): Promise<transfersControllerAddLineResponse> => {
+    createTransferOrderLineDto: CreateTransferOrderLineDto, options?: RequestInit): Promise<transfersControllerAddLineResponseSuccess> => {
   
-  return customFetch<transfersControllerAddLineResponse>(getTransfersControllerAddLineUrl(id),
+  return customFetch<transfersControllerAddLineResponseSuccess>(getTransfersControllerAddLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -609,13 +1308,58 @@ export type transfersControllerUpdateLineResponse200 = {
   data: TransferResponseDto
   status: 200
 }
+
+export type transfersControllerUpdateLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerUpdateLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerUpdateLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerUpdateLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerUpdateLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerUpdateLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerUpdateLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerUpdateLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerUpdateLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerUpdateLineResponseSuccess = (transfersControllerUpdateLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerUpdateLineResponse = (transfersControllerUpdateLineResponseSuccess)
+export type transfersControllerUpdateLineResponseError = (transfersControllerUpdateLineResponse400 | transfersControllerUpdateLineResponse401 | transfersControllerUpdateLineResponse403 | transfersControllerUpdateLineResponse404 | transfersControllerUpdateLineResponse409 | transfersControllerUpdateLineResponse412 | transfersControllerUpdateLineResponse422 | transfersControllerUpdateLineResponse429 | transfersControllerUpdateLineResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerUpdateLineUrl = (id: string,
     lineId: string,) => {
@@ -623,14 +1367,14 @@ export const getTransfersControllerUpdateLineUrl = (id: string,
 
   
 
-  return `/transfers/${id}/lines/${lineId}`
+  return `/api/transfers/${id}/lines/${lineId}`
 }
 
 export const transfersControllerUpdateLine = async (id: string,
     lineId: string,
-    updateTransferOrderLineDto: UpdateTransferOrderLineDto, options?: RequestInit): Promise<transfersControllerUpdateLineResponse> => {
+    updateTransferOrderLineDto: UpdateTransferOrderLineDto, options?: RequestInit): Promise<transfersControllerUpdateLineResponseSuccess> => {
   
-  return customFetch<transfersControllerUpdateLineResponse>(getTransfersControllerUpdateLineUrl(id,lineId),
+  return customFetch<transfersControllerUpdateLineResponseSuccess>(getTransfersControllerUpdateLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -649,13 +1393,58 @@ export type transfersControllerRemoveLineResponse200 = {
   data: TransferResponseDto
   status: 200
 }
+
+export type transfersControllerRemoveLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type transfersControllerRemoveLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type transfersControllerRemoveLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type transfersControllerRemoveLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type transfersControllerRemoveLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type transfersControllerRemoveLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type transfersControllerRemoveLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type transfersControllerRemoveLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type transfersControllerRemoveLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type transfersControllerRemoveLineResponseSuccess = (transfersControllerRemoveLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type transfersControllerRemoveLineResponse = (transfersControllerRemoveLineResponseSuccess)
+export type transfersControllerRemoveLineResponseError = (transfersControllerRemoveLineResponse400 | transfersControllerRemoveLineResponse401 | transfersControllerRemoveLineResponse403 | transfersControllerRemoveLineResponse404 | transfersControllerRemoveLineResponse409 | transfersControllerRemoveLineResponse412 | transfersControllerRemoveLineResponse422 | transfersControllerRemoveLineResponse429 | transfersControllerRemoveLineResponse500) & {
+  headers: Headers;
+};
 
 export const getTransfersControllerRemoveLineUrl = (id: string,
     lineId: string,) => {
@@ -663,13 +1452,13 @@ export const getTransfersControllerRemoveLineUrl = (id: string,
 
   
 
-  return `/transfers/${id}/lines/${lineId}`
+  return `/api/transfers/${id}/lines/${lineId}`
 }
 
 export const transfersControllerRemoveLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<transfersControllerRemoveLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<transfersControllerRemoveLineResponseSuccess> => {
   
-  return customFetch<transfersControllerRemoveLineResponse>(getTransfersControllerRemoveLineUrl(id,lineId),
+  return customFetch<transfersControllerRemoveLineResponseSuccess>(getTransfersControllerRemoveLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'

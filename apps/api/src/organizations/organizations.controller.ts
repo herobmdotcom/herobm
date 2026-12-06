@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -27,7 +29,6 @@ import {
   CreateOrganizationLinkDto,
   CreateOrganizationNoteDto,
   CrmSettingsResponseDto,
-  EmptyBodyDto,
   OrganizationLinkResponseDto,
   OrganizationNoteResponseDto,
   OrganizationQueryDto,
@@ -180,35 +181,38 @@ export class OrganizationsController {
   }
 
   @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Organization',
     description: 'Archives an organization',
   })
   @ApiOkResponse({ type: OrganizationResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  archive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.organizationsService.archiveOrganization(id, user.userId);
   }
 
   @Post(':id/unarchive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Organization',
     description: 'Unarchives an organization',
   })
   @ApiOkResponse({ type: OrganizationResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  unarchive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.organizationsService.unarchiveOrganization(id, user.userId);
+  }
+
+  @Get(':id/notes')
+  @CasbinAction('read')
+  @ApiOperation({
+    summary: 'Get Notes for Organization',
+    description: 'Get all notes for an organization',
+  })
+  @ApiOkResponse({ type: [OrganizationNoteResponseDto] })
+  getNotes(@Param('id') id: string) {
+    return this.organizationsService.getNotes(id);
   }
 
   @Post(':id/notes')

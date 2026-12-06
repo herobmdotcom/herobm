@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface BillProjectLineDto {
@@ -28,6 +28,8 @@ export interface BillProjectLineDto {
   amount?: number;
   /** Discount percentage (0-100) */
   discountPercentage?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   /** Tax category ID */
   taxCategoryId?: string;
   /** Product ID (optional) */

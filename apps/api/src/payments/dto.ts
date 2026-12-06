@@ -1,8 +1,10 @@
 import type { PaymentType } from '@herobm/shared';
 import { PAYMENT_TYPE } from '@herobm/shared';
+import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -50,6 +52,7 @@ export class CreatePaymentDto {
   @IsNotEmpty()
   paymentDate: string;
 
+  @ApiProperty({ enum: MODES_OF_PAYMENT })
   @IsEnum(MODES_OF_PAYMENT, {
     message: `modeOfPayment must be one of: ${MODES_OF_PAYMENT.join(', ')}`,
   })
@@ -59,8 +62,9 @@ export class CreatePaymentDto {
   @Min(0.01)
   totalAmount: number;
 
+  @IsOptional()
   @IsUUID()
-  glAccountBank: string;
+  glAccountBank?: string;
 
   @IsString()
   @IsOptional()
@@ -118,6 +122,72 @@ export class AllocatePaymentDto {
   allocations: AllocationDto[];
 }
 
+export class CustomerReceiptAllocationDto {
+  @ApiProperty({ enum: ['sales_invoice', 'sales_credit_note'] })
+  @IsEnum(['sales_invoice', 'sales_credit_note'])
+  referenceType: 'sales_invoice' | 'sales_credit_note';
+
+  @IsUUID()
+  referenceId: string;
+
+  @IsNumber()
+  @Min(0.01)
+  allocatedAmount: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  discountAmount?: number;
+}
+
+export class CreateCustomerReceiptDto {
+  @IsUUID()
+  @IsNotEmpty()
+  paymentId: string;
+
+  @IsUUID()
+  @IsNotEmpty()
+  partyId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  paymentDate: string;
+
+  @ApiProperty({ enum: MODES_OF_PAYMENT })
+  @IsEnum(MODES_OF_PAYMENT, {
+    message: `modeOfPayment must be one of: ${MODES_OF_PAYMENT.join(', ')}`,
+  })
+  modeOfPayment: ModeOfPayment;
+
+  @IsNumber()
+  @Min(0.01)
+  totalAmount: number;
+
+  @IsString()
+  @IsOptional()
+  referenceNumber?: string;
+
+  @IsString()
+  currencyCode: string;
+
+  @IsOptional()
+  @IsBoolean()
+  submitImmediately?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CustomerReceiptAllocationDto)
+  allocations?: CustomerReceiptAllocationDto[];
+}
+
+export class AllocateCustomerReceiptDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CustomerReceiptAllocationDto)
+  allocations: CustomerReceiptAllocationDto[];
+}
+
 export class BatchPaymentActionDto {
   @IsArray()
   @IsString({ each: true })
@@ -145,10 +215,7 @@ export class PaymentResponseDto {
 export class ExportAbaResponseDto {
   fileContent: string;
 }
-export class ConfirmRejectResponseDto {
-  success: boolean;
-}
-export class EmptyBodyDto {}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class GeneratePaymentRunDto {
   @IsString()

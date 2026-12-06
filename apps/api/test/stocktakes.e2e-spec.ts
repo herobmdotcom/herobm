@@ -2,7 +2,7 @@ import { STOCKTAKE_STATE } from '@herobm/shared';
 import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import request from 'supertest';
-import { createE2eModule } from './utils/e2e-module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 describe('Stocktakes & Cycle Counting (e2e)', () => {
   let app: INestApplication;
@@ -28,8 +28,8 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
     ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    await app.init();
+    setupE2eApp(app);
+    await app.listen(0, '127.0.0.1');
 
     baseUrl = process.env.TEST_API_URL || app.getHttpServer();
 
@@ -40,7 +40,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       });
-    expect(adminRes.status).toBe(201);
+    expect(adminRes.status).toBe(200);
     adminToken = adminRes.body.access_token;
 
     // 2. Warehouse operator login
@@ -50,7 +50,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
         username: 'warehouse',
         password: process.env.DEV_WAREHOUSE_PASSWORD || 'password', // TEST_CREDENTIAL
       });
-    expect(warehouseRes.status).toBe(201);
+    expect(warehouseRes.status).toBe(200);
     warehouseToken = warehouseRes.body.access_token;
 
     // 3. Viewer login
@@ -60,7 +60,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       });
-    expect(viewerRes.status).toBe(201);
+    expect(viewerRes.status).toBe(200);
     viewerToken = viewerRes.body.access_token;
 
     // 4. Create Location, Zones, and Bins
@@ -185,7 +185,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
           { productId: prod1Id, binId: binB1Id, newQuantity: '20' },
         ],
       });
-    expect([200, 201]).toContain(adjustRes.status);
+    expect(adjustRes.status).toBe(200);
   });
 
   afterAll(async () => {
@@ -638,7 +638,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
       // BIN-B1 has PROD-1 (expected 20) currently uncounted
       const uncountedRes = await request(baseUrl)
         .get(
-          `/api/inventory/stocktakes/${activeStocktakeId}/lines?status=uncounted`,
+          `/api/inventory/stocktakes/${activeStocktakeId}/lines?state=uncounted`,
         )
         .set('Authorization', `Bearer ${adminToken}`);
 
@@ -671,7 +671,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
     it('GET /api/inventory/stocktakes/:id/lines — verifies discrepancy filters (match, surplus, shortage)', async () => {
       const surplusRes = await request(baseUrl)
         .get(
-          `/api/inventory/stocktakes/${activeStocktakeId}/lines?status=surplus`,
+          `/api/inventory/stocktakes/${activeStocktakeId}/lines?state=surplus`,
         )
         .set('Authorization', `Bearer ${adminToken}`);
       expect(surplusRes.body.total).toBe(1);
@@ -679,7 +679,7 @@ describe('Stocktakes & Cycle Counting (e2e)', () => {
 
       const shortageRes = await request(baseUrl)
         .get(
-          `/api/inventory/stocktakes/${activeStocktakeId}/lines?status=shortage`,
+          `/api/inventory/stocktakes/${activeStocktakeId}/lines?state=shortage`,
         )
         .set('Authorization', `Bearer ${adminToken}`);
       expect(shortageRes.body.total).toBe(2); // PROD-1 in BIN-A1 and BIN-B1

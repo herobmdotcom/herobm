@@ -3,11 +3,12 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CrmMapControllerGetMapParams,
-  CrmMapResponseDto
+  CrmMapResponseDto,
+  ErrorResponseDto
 } from '../../model';
 
 import { customFetch } from '../../mutator';
@@ -20,13 +21,58 @@ export type crmMapControllerGetMapResponse200 = {
   data: CrmMapResponseDto
   status: 200
 }
+
+export type crmMapControllerGetMapResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmMapControllerGetMapResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmMapControllerGetMapResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmMapControllerGetMapResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmMapControllerGetMapResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmMapControllerGetMapResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmMapControllerGetMapResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmMapControllerGetMapResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmMapControllerGetMapResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmMapControllerGetMapResponseSuccess = (crmMapControllerGetMapResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmMapControllerGetMapResponse = (crmMapControllerGetMapResponseSuccess)
+export type crmMapControllerGetMapResponseError = (crmMapControllerGetMapResponse400 | crmMapControllerGetMapResponse401 | crmMapControllerGetMapResponse403 | crmMapControllerGetMapResponse404 | crmMapControllerGetMapResponse409 | crmMapControllerGetMapResponse412 | crmMapControllerGetMapResponse422 | crmMapControllerGetMapResponse429 | crmMapControllerGetMapResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmMapControllerGetMapUrl = (params?: CrmMapControllerGetMapParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -40,12 +86,12 @@ export const getCrmMapControllerGetMapUrl = (params?: CrmMapControllerGetMapPara
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/crm-map?${stringifiedParams}` : `/crm-map`
+  return stringifiedParams.length > 0 ? `/api/crm-map?${stringifiedParams}` : `/api/crm-map`
 }
 
-export const crmMapControllerGetMap = async (params?: CrmMapControllerGetMapParams, options?: RequestInit): Promise<crmMapControllerGetMapResponse> => {
+export const crmMapControllerGetMap = async (params?: CrmMapControllerGetMapParams, options?: RequestInit): Promise<crmMapControllerGetMapResponseSuccess> => {
   
-  return customFetch<crmMapControllerGetMapResponse>(getCrmMapControllerGetMapUrl(params),
+  return customFetch<crmMapControllerGetMapResponseSuccess>(getCrmMapControllerGetMapUrl(params),
   {      
     ...options,
     method: 'GET'

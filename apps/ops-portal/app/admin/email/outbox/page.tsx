@@ -36,8 +36,12 @@ export default function EmailOutboxDashboard() {
 
   const loadData = async () => {
     try {
-      const res = await api.emailControllerListEmails();
-      setData((res.data || []) as unknown as EmailOutboxRow[]);
+      const res = await api.emailControllerListEmails({ limit: 200 });
+      const payload = res.data as unknown;
+      const rows = Array.isArray(payload)
+        ? payload
+        : ((payload as { data?: EmailOutboxRow[] })?.data || []);
+      setData(rows as EmailOutboxRow[]);
       setError('');
     } catch (err: unknown) {
       setError(err instanceof Error ? getErrorMessage(err) : t('errors.loadFailed'));

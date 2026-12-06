@@ -61,7 +61,7 @@ export const KitComponentSlideOver: React.FC<KitComponentSlideOverProps> = ({
               ? String(existingData.sequenceNumber)
               : '1',
           fractionalBehavior:
-            (existingData.fractionalBehavior as string) || 'ALLOW_FRACTIONAL',
+            (existingData.fractionalBehavior as string) || 'allow_fractional',
         });
       } else {
         // Fetch existing components to determine next sequence number

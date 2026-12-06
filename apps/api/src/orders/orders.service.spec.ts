@@ -142,7 +142,7 @@ describe('OrdersService', () => {
     it('should return paginated orders', async () => {
       const result = await service.findAll();
       expect(result).toHaveProperty('data');
-      expect(result).toHaveProperty('page', 1);
+      expect(result).not.toHaveProperty('page');
       expect(result).toHaveProperty('total', 1);
       expect(result.data.length).toBe(1);
       expect(result.data[0]).toHaveProperty('totalPrice', '250.00');
@@ -156,9 +156,9 @@ describe('OrdersService', () => {
       expect(noResult.total).toBe(0);
     });
 
-    it('should cap limit at 100000', async () => {
+    it('should cap limit at 2000', async () => {
       const result = await service.findAll({ limit: 200_000 });
-      expect(result.limit).toBe(100_000);
+      expect(result.limit).toBe(2000);
     });
 
     it('should filter by month to date (mtd)', async () => {

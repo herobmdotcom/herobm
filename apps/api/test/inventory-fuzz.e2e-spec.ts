@@ -112,8 +112,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
-    await app.listen(0);
+    await app.listen(0, '127.0.0.1');
 
     // 1. Admin Login
     const loginRes = await request(app.getHttpServer())
@@ -122,7 +121,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = loginRes.body.access_token;
 
     // 2. Direct Postgres connection for deep invariant auditing
@@ -343,7 +342,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               reason: 'Fuzz Property 1 Adjustment',
             });
 
-          expect([200, 201]).toContain(res.status);
+          expect(res.status).toBe(200);
 
           for (const line of lines) {
             const ledgerSumRes = await sqlClient`
@@ -396,7 +395,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
             ],
             reason: `Seed stock for P2-${i}`,
           })
-          .expect(201);
+          .expect(200);
       }
     });
 
@@ -441,7 +440,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               reason: memo,
             });
 
-          expect([200, 201]).toContain(moveRes.status);
+          expect(moveRes.status).toBe(200);
 
           for (const prod of p2Products) {
             const postTotalRes = await sqlClient`
@@ -503,7 +502,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
           ],
           reason: 'Set initial stock for P3',
         })
-        .expect(201);
+        .expect(200);
     });
 
     it('rejects moves exceeding available bin stock and writes 0 partial ledger lines (atomic rollback)', async () => {
@@ -591,7 +590,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Step 1: Set to Q0',
             })
-            .expect(201);
+            .expect(200);
 
           await request(app.getHttpServer())
             .post('/api/inventory/adjust')
@@ -606,7 +605,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Step 2: Adjust to Q1',
             })
-            .expect(201);
+            .expect(200);
 
           await request(app.getHttpServer())
             .post('/api/inventory/adjust')
@@ -621,7 +620,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Step 3: Revert to Q0',
             })
-            .expect(201);
+            .expect(200);
 
           const cacheRes = await sqlClient`
             SELECT actual_quantity::numeric as qty
@@ -676,7 +675,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Seed Quarantine Stock & Reset Storage',
             })
-            .expect(201);
+            .expect(200);
 
           // 2. Fetch inventory summary from API for primary location
           const invRes = await request(app.getHttpServer())
@@ -710,7 +709,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               reason: 'Unquarantine stock test',
             });
 
-          expect([200, 201]).toContain(unquarantineRes.status);
+          expect(unquarantineRes.status).toBe(200);
 
           // 4. Verify available quantity equals moveQty
           const updatedInvRes = await request(app.getHttpServer())
@@ -741,7 +740,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Clean P5',
             })
-            .expect(201);
+            .expect(200);
         }),
         { numRuns: NUM_RUNS },
       );
@@ -787,7 +786,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: `Initial seed ${startQty}`,
             })
-            .expect(201);
+            .expect(200);
 
           const expectedDelta = endQty - startQty;
           const isLoss = expectedDelta < 0;
@@ -809,7 +808,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: memo,
             })
-            .expect(201);
+            .expect(200);
 
           // 3. Find created inventory entry
           const [lastInvEntry] = await sqlClient`
@@ -936,7 +935,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: `Set to ${qty}`,
             })
-            .expect(201);
+            .expect(200);
 
           const preCache = await sqlClient`
             SELECT count(*)::int as count
@@ -958,7 +957,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Set to 0',
             })
-            .expect(201);
+            .expect(200);
 
           const cacheRes = await sqlClient`
             SELECT count(*)::int as count
@@ -1041,7 +1040,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
                 ],
                 reason: 'Seed stock for UoM fuzzing iteration',
               })
-              .expect(201);
+              .expect(200);
 
             const expectedBaseQuantityMoved = moveUnits * ratio;
 
@@ -1062,7 +1061,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
                 reason: memo,
               });
 
-            expect([200, 201]).toContain(res.status);
+            expect(res.status).toBe(200);
 
             // Verify the created ledger entry converted to base units
             const [lastEntry] = await sqlClient`
@@ -1145,7 +1144,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Seed Receiving Bin for Putaway',
             })
-            .expect(201);
+            .expect(200);
 
           // 2. Create Goods Received Record in DB
           const grId = uuidv4();
@@ -1178,7 +1177,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
             });
 
-          expect([200, 201]).toContain(putawayRes.status);
+          expect(putawayRes.status).toBe(200);
 
           // 4. Verify line status transitioned to COMPLETED
           const [updatedGrLine] = await sqlClient`
@@ -1208,7 +1207,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
               ],
               reason: 'Cleanup Putaway Dest',
             })
-            .expect(201);
+            .expect(200);
         }),
         { numRuns: 5, seed: RANDOM_SEED },
       );
@@ -1287,7 +1286,7 @@ describe('API E2E — Inventory Ledger Fuzz & Robustness Suite', () => {
           ],
           reason: 'Seed stock for boundary rejections',
         })
-        .expect(201);
+        .expect(200);
     });
 
     it('rejects cross-location stock moves with 400 Bad Request', async () => {

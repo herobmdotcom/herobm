@@ -3,8 +3,9 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { CustomerResponseDtoStateCode } from './customerResponseDtoStateCode';
 import type { CustomerResponseDtoMetadata } from './customerResponseDtoMetadata';
 import type { CustomerResponseDtoEventsItem } from './customerResponseDtoEventsItem';
 import type { CustomerResponseDtoContactsItem } from './customerResponseDtoContactsItem';
@@ -12,6 +13,7 @@ import type { CustomerResponseDtoDeliveryAddressesItem } from './customerRespons
 import type { CustomerResponseDtoCreditAssessment } from './customerResponseDtoCreditAssessment';
 
 export interface CustomerResponseDto {
+  stateCode: CustomerResponseDtoStateCode;
   customerId: string;
   organizationId: string;
   customerNumber: string;
@@ -43,7 +45,6 @@ export interface CustomerResponseDto {
   tradingTermsId?: string;
   earlyPaymentDiscount?: string;
   earlyPaymentDiscountDays?: number;
-  stateCode: string;
   sourceId?: string;
   source: string;
   createdBy?: string;

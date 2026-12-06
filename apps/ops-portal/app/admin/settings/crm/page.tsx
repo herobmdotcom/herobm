@@ -56,7 +56,7 @@ export default function CRMSettingsPage() {
 
   const flushCache = async () => {
     try {
-      await api.glControllerReloadSettings({});
+      await api.glControllerReloadSettings();
       toast.success('Settings cache flushed successfully.');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));

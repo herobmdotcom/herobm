@@ -162,7 +162,6 @@ export class SetupService {
     this.logger.log(`Testing ABM connection to ${dto.host}...`);
 
     const envOverride: Record<string, string> = {
-      ...process.env,
       SOURCE_DB_HOST: dto.host,
       SOURCE_DB_DATABASE: dto.database,
       SOURCE_DB_USER: dto.username,
@@ -240,7 +239,6 @@ export class SetupService {
     this.logger.log(`Testing Odoo connection to ${dto.host}...`);
 
     const envOverride: Record<string, string> = {
-      ...process.env,
       SOURCE_DB_HOST: dto.host,
       SOURCE_DB_DATABASE: dto.database,
       SOURCE_DB_USER: dto.username,
@@ -507,7 +505,7 @@ export class SetupService {
       );
     }
 
-    const jobId = Math.random().toString(36).substring(7);
+    const jobId = crypto.randomUUID();
     await this.db.insert(pipelineJobs).values({
       jobId,
       type: dto.source || 'abm',
@@ -541,20 +539,33 @@ export class SetupService {
     try {
       await this.log(jobId, '--- Initializing ABM ELT Pipeline ---');
 
+      const glUpdates: Partial<typeof glSettings.$inferInsert> = {};
       if (dto.baseCurrency) {
         await this.log(jobId, `Setting base currency to ${dto.baseCurrency}`);
+        glUpdates.baseCurrency = dto.baseCurrency;
+      }
+      if (dto.fiscalYearStartMonth !== undefined) {
+        await this.log(
+          jobId,
+          `Setting financial year start month to ${dto.fiscalYearStartMonth}`,
+        );
+        glUpdates.fiscalYearStartMonth = dto.fiscalYearStartMonth;
+      }
+      if (Object.keys(glUpdates).length > 0) {
         const [updatedGl] = await this.db
           .update(glSettings)
-          .set({ baseCurrency: dto.baseCurrency })
+          .set(glUpdates)
           .returning();
 
-        await emitEvent(this.db, {
-          entityType: EntityType.GL_SETTINGS,
-          entityId: updatedGl.settingsId,
-          eventType: EventType.UPDATED,
-          entityDisplayName: 'GL Settings',
-          payload: { baseCurrency: dto.baseCurrency },
-        });
+        if (updatedGl) {
+          await emitEvent(this.db, {
+            entityType: EntityType.GL_SETTINGS,
+            entityId: updatedGl.settingsId,
+            eventType: EventType.UPDATED,
+            entityDisplayName: 'GL Settings',
+            payload: glUpdates,
+          });
+        }
       }
 
       const [appSettingsRow] = await this.db
@@ -903,25 +914,11 @@ export class SetupService {
       const runnerUrl =
         process.env.PIPELINE_RUNNER_URL || 'http://herobm-pipeline:8001';
       const secret = process.env.PIPELINE_SECRET || '';
-      const isLocalRunner =
-        runnerUrl.includes('127.0.0.1') || runnerUrl.includes('localhost');
-      const apiPort = process.env.PORT || process.env.API_PORT || '3001';
-      const defaultWebhookUrl =
-        process.env.PIPELINE_WEBHOOK_URL ||
-        (isLocalRunner
-          ? `http://127.0.0.1:${apiPort}/internal/setup/webhook`
-          : 'http://herobm-api:3001/internal/setup/webhook');
-
       const envToPass: Record<string, string | undefined> = {
-        ...process.env,
         NO_COLOR: '1',
         FORCE_COLOR: '0',
         DBT_USE_COLORS: 'False',
         TERM: 'dumb',
-        WEBHOOK_URL:
-          process.env.PIPELINE_WEBHOOK_URL ||
-          process.env.WEBHOOK_URL ||
-          defaultWebhookUrl,
         ...envOverride,
       };
 

@@ -25,7 +25,7 @@ fields:
 related:
   - "sales-orders"
   - "purchase-orders"
-  - "inventory"
+  - "inventory-management"
   - "general-ledger"
   - "crm"
 ---

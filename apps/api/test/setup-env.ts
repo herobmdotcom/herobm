@@ -51,6 +51,11 @@ if (!process.env.ADMIN_PASSWORD) {
 // Ensure NODE_ENV is test so throttlers use higher limits during tests
 process.env.NODE_ENV = 'test';
 
+// Prevent ambient TEST_API_URL from routing isolated PGlite E2E specs to an external live server
+if (process.env.USE_PGLITE === 'true') {
+  delete process.env.TEST_API_URL;
+}
+
 // Guard localhost and ephemeral ports against ambient proxy interception
 const loopbackBypass = 'localhost,127.0.0.1,::1';
 process.env.NO_PROXY = process.env.NO_PROXY

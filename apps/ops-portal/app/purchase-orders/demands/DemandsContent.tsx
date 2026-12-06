@@ -170,7 +170,7 @@ export default function DemandsContent() {
   const handleRunMrp = async () => {
     try {
       setRunningMrp(true);
-      await allocationsControllerResolveOpenDemands({});
+      await allocationsControllerResolveOpenDemands();
       toast.success('MRP Engine executed successfully');
       setRefreshKey((k) => k + 1);
     } catch (err: unknown) {

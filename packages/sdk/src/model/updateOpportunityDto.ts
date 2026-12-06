@@ -3,13 +3,14 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { UpdateOpportunityDtoMetadata } from './updateOpportunityDtoMetadata';
 
 export interface UpdateOpportunityDto {
   organizationId?: string;
   name?: string;
+  /** Configurable CRM opportunity stage (see appSettings.opportunityStages) */
   status?: string;
   type?: string;
   ownerId?: string;

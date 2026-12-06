@@ -118,7 +118,7 @@ export default function EditSupplierInvoiceClient({ id }: { id: string }) {
     if (!window.confirm('This will mark the invoice as paid without generating a GL entry. Proceed?')) return;
     setMarkingPaid(true);
     try {
-      await api.invoiceDetailControllerAdminMarkPurchaseInvoicePaid(id, {});
+      await api.invoiceDetailControllerAdminMarkPurchaseInvoicePaid(id);
       window.location.reload();
     } catch (err: unknown) {
       alert(getErrorMessage(err) || 'Failed to mark as paid');

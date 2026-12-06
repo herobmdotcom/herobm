@@ -60,10 +60,12 @@ describe('Environment Validation', () => {
 
   it('should succeed with valid strong JWT_SECRET in production tier', () => {
     const strongSecret = 'super_secure_production_secret_key_1234567890'; // TEST_CREDENTIAL
+    const encSecret = 'super_secure_encryption_key_0987654321'; // TEST_CREDENTIAL
     const config = validateEnv({
       DEPLOYMENT_TIER: 'production',
       NODE_ENV: 'production',
       JWT_SECRET: strongSecret,
+      ENCRYPTION_KEY: encSecret,
     });
     expect(config.DEPLOYMENT_TIER).toBe('production');
     expect(config.NODE_ENV).toBe('production');
@@ -77,6 +79,7 @@ describe('Environment Validation', () => {
         NODE_ENV: 'production',
         DEPLOYMENT_TIER: 'production',
         JWT_SECRET: 'super_secret_production_key_123456789', // TEST_CREDENTIAL
+        ENCRYPTION_KEY: 'super_secret_encryption_key_987654321', // TEST_CREDENTIAL
         CORS_ORIGINS: 'https://app.example.com, https://admin.example.com',
         ENABLE_SWAGGER: 'false',
         DATABASE_URL: 'postgresql://postgres:pass@localhost:5432/herobm',

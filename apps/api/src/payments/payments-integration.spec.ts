@@ -31,6 +31,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { randomUUID } from 'crypto';
 import { Decimal } from 'decimal.js';
 import { and, eq, inArray } from 'drizzle-orm';
+import { CreditAssessmentService } from '../customers/credit-assessment.service';
+import { calculateCustomerBalances } from '../customers/customer-balances.util';
 import { DataSourcesRegistry } from '../data-sources/data-sources.registry';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { GlService } from '../gl/gl.service';
@@ -1817,6 +1819,177 @@ describe('PaymentsService', () => {
           new Decimal(0),
         );
         expect(netSum.toNumber()).toBe(0);
+      });
+    });
+
+    describe('Server-side default OTC bank account resolution (no gl:read required)', () => {
+      it('should resolve defaultOtcCashAccountId and defaultOtcCardAccountId when glAccountBank is omitted on customer_receipt', async () => {
+        const cashAcctId = randomUUID();
+        const cardAcctId = randomUUID();
+        await pg.db.insert(glAccounts).values([
+          {
+            glAccountId: cashAcctId,
+            accountCode: '1015-OTC-CASH',
+            name: 'OTC Cash Till',
+            accountType: 'asset' as const,
+            isGroup: false,
+            isBankAccount: true,
+            isActive: true,
+            isSystem: false,
+            currencyCode: 'AUD',
+          },
+          {
+            glAccountId: cardAcctId,
+            accountCode: '1016-OTC-CARD',
+            name: 'OTC Card Clearing',
+            accountType: 'asset' as const,
+            isGroup: false,
+            isBankAccount: true,
+            isActive: true,
+            isSystem: false,
+            currencyCode: 'AUD',
+          },
+        ]);
+
+        await pg.db.update(glSettings).set({
+          defaultOtcCashAccountId: cashAcctId,
+          defaultOtcCardAccountId: cardAcctId,
+        });
+
+        const cashPayment = await service.createPaymentEntry(
+          {
+            paymentId: randomUUID(),
+            paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+            partyId: customerId,
+            paymentDate: '2026-06-15',
+            modeOfPayment: 'Cash',
+            totalAmount: 50,
+            currencyCode: 'AUD',
+            referenceNumber: 'OTC-CASH-TEST',
+          },
+          'counter-staff',
+        );
+        expect(cashPayment.glAccountBank).toBe(cashAcctId);
+
+        const cardPayment = await service.createPaymentEntry(
+          {
+            paymentId: randomUUID(),
+            paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+            partyId: customerId,
+            paymentDate: '2026-06-15',
+            modeOfPayment: 'Credit Card',
+            totalAmount: 75,
+            currencyCode: 'AUD',
+            referenceNumber: 'OTC-CARD-TEST',
+          },
+          'counter-staff',
+        );
+        expect(cardPayment.glAccountBank).toBe(cardAcctId);
+      });
+
+      it('should inherit defaultBankAccountId for Cash, Credit Card, EFT, and Cheque when OTC overrides are unset', async () => {
+        const defaultBankId = randomUUID();
+        await pg.db.insert(glAccounts).values({
+          glAccountId: defaultBankId,
+          accountCode: '1022-DEFAULT-BANK',
+          name: 'Default Operating Bank',
+          accountType: 'asset' as const,
+          isGroup: false,
+          isBankAccount: true,
+          isActive: true,
+          isSystem: false,
+          currencyCode: 'AUD',
+        });
+
+        await pg.db.update(glSettings).set({
+          defaultBankAccountId: defaultBankId,
+          defaultOtcCashAccountId: null,
+          defaultOtcCardAccountId: null,
+        });
+
+        for (const mode of ['Cash', 'Credit Card', 'EFT', 'Cheque']) {
+          const payment = await service.createPaymentEntry(
+            {
+              paymentId: randomUUID(),
+              paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+              partyId: customerId,
+              paymentDate: '2026-06-15',
+              modeOfPayment: mode,
+              totalAmount: 40,
+              currencyCode: 'AUD',
+              referenceNumber: `INHERIT-${mode}`,
+            },
+            'counter-staff',
+          );
+          expect(payment.glAccountBank).toBe(defaultBankId);
+        }
+      });
+
+      it('should throw BadRequestException when glAccountBank is omitted and neither OTC nor default bank account is configured', async () => {
+        await pg.db.update(glSettings).set({
+          defaultBankAccountId: null,
+          defaultOtcCashAccountId: null,
+          defaultOtcCardAccountId: null,
+        });
+
+        await expect(
+          service.createPaymentEntry(
+            {
+              paymentId: randomUUID(),
+              paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+              partyId: customerId,
+              paymentDate: '2026-06-15',
+              modeOfPayment: 'Cash',
+              totalAmount: 50,
+              currencyCode: 'AUD',
+            },
+            'counter-staff',
+          ),
+        ).rejects.toThrow(BadRequestException);
+      });
+    });
+
+    describe('Unallocated Customer Receipt -> Credit Assessment & Balances Integration (ADV-242)', () => {
+      it('should reconcile submitted unallocated receipt across GL, CreditAssessmentService, and calculateCustomerBalances with zero discrepancy', async () => {
+        const payment = await service.createPaymentEntry(
+          {
+            paymentId: randomUUID(),
+            paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+            partyId: customerId,
+            paymentDate: '2026-06-15',
+            modeOfPayment: 'EFT',
+            totalAmount: 500,
+            glAccountBank: bankAccountId,
+            currencyCode: 'AUD',
+            referenceNumber: 'PREPAY-NO-INV',
+          },
+          'admin',
+        );
+
+        const submitted = await service.submitPaymentEntry(
+          payment.paymentId,
+          'admin',
+        );
+        expect(submitted.stateCode).toBe(PAYMENT_STATE.SUBMITTED);
+        expect(parseFloat(submitted.unallocatedAmount)).toBe(500);
+
+        // 1. Verify CreditAssessmentService (Customer Net Position)
+        const creditService = new CreditAssessmentService(pg.db);
+        const credit = await creditService.assessCredit(customerId);
+        expect(credit.totalInvoiceBalance).toBe(0);
+        expect(credit.unallocatedPaymentBalance).toBe(500);
+        expect(credit.netOutstandingBalance).toBe(-500);
+        expect(credit.glBalance).toBe(-500);
+
+        // 2. Verify calculateCustomerBalances (Aged Balances / Discrepancy)
+        const [balance] = await calculateCustomerBalances(pg.db, 'dueDate', [
+          customerId,
+        ]);
+        expect(balance).toBeDefined();
+        expect(balance.unallocatedPaymentsTotal).toBe(500);
+        expect(balance.totalOutstanding).toBe(-500);
+        expect(balance.glBalance).toBe(-500);
+        expect(balance.discrepancyAmount).toBe(0);
       });
     });
   });

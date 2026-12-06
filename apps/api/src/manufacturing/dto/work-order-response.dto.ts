@@ -1,7 +1,41 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
+import { BasePaginationQuery } from '../../common/pagination.dto';
 
-export class EmptyBodyDto {}
+export class WorkOrderListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd', 'all'] }],
+    description: 'Lookback window in days, "mtd", or "all" for full history',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase();
+      if (lower === 'mtd' || lower === 'all') return lower;
+    }
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by warehouse location ID' })
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
 
 export class PickWorkOrderComponentDto {
   @ApiProperty()

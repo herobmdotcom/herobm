@@ -3,25 +3,28 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
+  AllocateCustomerReceiptDto,
   AllocatePaymentDto,
   BatchPaymentActionDto,
-  ConfirmRejectResponseDto,
+  CreateCustomerReceiptDto,
   CreatePaymentDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   ExportAbaResponseDto,
   GeneratePaymentRunDto,
   GeneratePaymentRunResponseDto,
   PaymentResponseDto,
   PaymentRunCandidateResponseDto,
-  PaymentsControllerEmailDocument201,
+  PaymentsControllerEmailCustomerReceipt200,
+  PaymentsControllerEmailDocument200,
   PaymentsControllerFindAll200,
   PaymentsControllerFindAllParams,
   PaymentsControllerFindOneParams,
-  PaymentsControllerGetPaymentRunCandidatesParams
+  PaymentsControllerGetPaymentRunCandidatesParams,
+  SuccessResponseDto
 } from '../../model';
 
 import { customFetch } from '../../mutator';
@@ -34,13 +37,58 @@ export type paymentsControllerFindAllResponse200 = {
   data: PaymentsControllerFindAll200
   status: 200
 }
+
+export type paymentsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerFindAllResponseSuccess = (paymentsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerFindAllResponse = (paymentsControllerFindAllResponseSuccess)
+export type paymentsControllerFindAllResponseError = (paymentsControllerFindAllResponse400 | paymentsControllerFindAllResponse401 | paymentsControllerFindAllResponse403 | paymentsControllerFindAllResponse404 | paymentsControllerFindAllResponse409 | paymentsControllerFindAllResponse412 | paymentsControllerFindAllResponse422 | paymentsControllerFindAllResponse429 | paymentsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerFindAllUrl = (params?: PaymentsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -54,12 +102,12 @@ export const getPaymentsControllerFindAllUrl = (params?: PaymentsControllerFindA
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/payments?${stringifiedParams}` : `/payments`
+  return stringifiedParams.length > 0 ? `/api/payments?${stringifiedParams}` : `/api/payments`
 }
 
-export const paymentsControllerFindAll = async (params?: PaymentsControllerFindAllParams, options?: RequestInit): Promise<paymentsControllerFindAllResponse> => {
+export const paymentsControllerFindAll = async (params?: PaymentsControllerFindAllParams, options?: RequestInit): Promise<paymentsControllerFindAllResponseSuccess> => {
   
-  return customFetch<paymentsControllerFindAllResponse>(getPaymentsControllerFindAllUrl(params),
+  return customFetch<paymentsControllerFindAllResponseSuccess>(getPaymentsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -77,25 +125,70 @@ export type paymentsControllerCreateResponse201 = {
   data: PaymentResponseDto
   status: 201
 }
+
+export type paymentsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerCreateResponseSuccess = (paymentsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerCreateResponse = (paymentsControllerCreateResponseSuccess)
+export type paymentsControllerCreateResponseError = (paymentsControllerCreateResponse400 | paymentsControllerCreateResponse401 | paymentsControllerCreateResponse403 | paymentsControllerCreateResponse404 | paymentsControllerCreateResponse409 | paymentsControllerCreateResponse412 | paymentsControllerCreateResponse422 | paymentsControllerCreateResponse429 | paymentsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerCreateUrl = () => {
 
 
   
 
-  return `/payments`
+  return `/api/payments`
 }
 
-export const paymentsControllerCreate = async (createPaymentDto: CreatePaymentDto, options?: RequestInit): Promise<paymentsControllerCreateResponse> => {
+export const paymentsControllerCreate = async (createPaymentDto: CreatePaymentDto, options?: RequestInit): Promise<paymentsControllerCreateResponseSuccess> => {
   
-  return customFetch<paymentsControllerCreateResponse>(getPaymentsControllerCreateUrl(),
+  return customFetch<paymentsControllerCreateResponseSuccess>(getPaymentsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -114,13 +207,58 @@ export type paymentsControllerGetPaymentRunCandidatesResponse200 = {
   data: PaymentRunCandidateResponseDto[]
   status: 200
 }
+
+export type paymentsControllerGetPaymentRunCandidatesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerGetPaymentRunCandidatesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerGetPaymentRunCandidatesResponseSuccess = (paymentsControllerGetPaymentRunCandidatesResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerGetPaymentRunCandidatesResponse = (paymentsControllerGetPaymentRunCandidatesResponseSuccess)
+export type paymentsControllerGetPaymentRunCandidatesResponseError = (paymentsControllerGetPaymentRunCandidatesResponse400 | paymentsControllerGetPaymentRunCandidatesResponse401 | paymentsControllerGetPaymentRunCandidatesResponse403 | paymentsControllerGetPaymentRunCandidatesResponse404 | paymentsControllerGetPaymentRunCandidatesResponse409 | paymentsControllerGetPaymentRunCandidatesResponse412 | paymentsControllerGetPaymentRunCandidatesResponse422 | paymentsControllerGetPaymentRunCandidatesResponse429 | paymentsControllerGetPaymentRunCandidatesResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerGetPaymentRunCandidatesUrl = (params: PaymentsControllerGetPaymentRunCandidatesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -134,12 +272,12 @@ export const getPaymentsControllerGetPaymentRunCandidatesUrl = (params: Payments
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/payments/run-candidates?${stringifiedParams}` : `/payments/run-candidates`
+  return stringifiedParams.length > 0 ? `/api/payments/run-candidates?${stringifiedParams}` : `/api/payments/run-candidates`
 }
 
-export const paymentsControllerGetPaymentRunCandidates = async (params: PaymentsControllerGetPaymentRunCandidatesParams, options?: RequestInit): Promise<paymentsControllerGetPaymentRunCandidatesResponse> => {
+export const paymentsControllerGetPaymentRunCandidates = async (params: PaymentsControllerGetPaymentRunCandidatesParams, options?: RequestInit): Promise<paymentsControllerGetPaymentRunCandidatesResponseSuccess> => {
   
-  return customFetch<paymentsControllerGetPaymentRunCandidatesResponse>(getPaymentsControllerGetPaymentRunCandidatesUrl(params),
+  return customFetch<paymentsControllerGetPaymentRunCandidatesResponseSuccess>(getPaymentsControllerGetPaymentRunCandidatesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -153,29 +291,74 @@ export const paymentsControllerGetPaymentRunCandidates = async (params: Payments
  * Generates a new payment run batch for eligible supplier invoices.
  * @summary Generate Payment Run
  */
-export type paymentsControllerGeneratePaymentRunResponse201 = {
+export type paymentsControllerGeneratePaymentRunResponse200 = {
   data: GeneratePaymentRunResponseDto
-  status: 201
+  status: 200
+}
+
+export type paymentsControllerGeneratePaymentRunResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerGeneratePaymentRunResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerGeneratePaymentRunResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerGeneratePaymentRunResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerGeneratePaymentRunResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerGeneratePaymentRunResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerGeneratePaymentRunResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerGeneratePaymentRunResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerGeneratePaymentRunResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerGeneratePaymentRunResponseSuccess = (paymentsControllerGeneratePaymentRunResponse201) & {
+export type paymentsControllerGeneratePaymentRunResponseSuccess = (paymentsControllerGeneratePaymentRunResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerGeneratePaymentRunResponse = (paymentsControllerGeneratePaymentRunResponseSuccess)
+export type paymentsControllerGeneratePaymentRunResponseError = (paymentsControllerGeneratePaymentRunResponse400 | paymentsControllerGeneratePaymentRunResponse401 | paymentsControllerGeneratePaymentRunResponse403 | paymentsControllerGeneratePaymentRunResponse404 | paymentsControllerGeneratePaymentRunResponse409 | paymentsControllerGeneratePaymentRunResponse412 | paymentsControllerGeneratePaymentRunResponse422 | paymentsControllerGeneratePaymentRunResponse429 | paymentsControllerGeneratePaymentRunResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerGeneratePaymentRunUrl = () => {
 
 
   
 
-  return `/payments/generate-run`
+  return `/api/payments/generate-run`
 }
 
-export const paymentsControllerGeneratePaymentRun = async (generatePaymentRunDto: GeneratePaymentRunDto, options?: RequestInit): Promise<paymentsControllerGeneratePaymentRunResponse> => {
+export const paymentsControllerGeneratePaymentRun = async (generatePaymentRunDto: GeneratePaymentRunDto, options?: RequestInit): Promise<paymentsControllerGeneratePaymentRunResponseSuccess> => {
   
-  return customFetch<paymentsControllerGeneratePaymentRunResponse>(getPaymentsControllerGeneratePaymentRunUrl(),
+  return customFetch<paymentsControllerGeneratePaymentRunResponseSuccess>(getPaymentsControllerGeneratePaymentRunUrl(),
   {      
     ...options,
     method: 'POST',
@@ -194,13 +377,58 @@ export type paymentsControllerFindOneResponse200 = {
   data: PaymentResponseDto
   status: 200
 }
+
+export type paymentsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerFindOneResponseSuccess = (paymentsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerFindOneResponse = (paymentsControllerFindOneResponseSuccess)
+export type paymentsControllerFindOneResponseError = (paymentsControllerFindOneResponse400 | paymentsControllerFindOneResponse401 | paymentsControllerFindOneResponse403 | paymentsControllerFindOneResponse404 | paymentsControllerFindOneResponse409 | paymentsControllerFindOneResponse412 | paymentsControllerFindOneResponse422 | paymentsControllerFindOneResponse429 | paymentsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerFindOneUrl = (id: string,
     params?: PaymentsControllerFindOneParams,) => {
@@ -215,13 +443,13 @@ export const getPaymentsControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/payments/${id}?${stringifiedParams}` : `/payments/${id}`
+  return stringifiedParams.length > 0 ? `/api/payments/${id}?${stringifiedParams}` : `/api/payments/${id}`
 }
 
 export const paymentsControllerFindOne = async (id: string,
-    params?: PaymentsControllerFindOneParams, options?: RequestInit): Promise<paymentsControllerFindOneResponse> => {
+    params?: PaymentsControllerFindOneParams, options?: RequestInit): Promise<paymentsControllerFindOneResponseSuccess> => {
   
-  return customFetch<paymentsControllerFindOneResponse>(getPaymentsControllerFindOneUrl(id,params),
+  return customFetch<paymentsControllerFindOneResponseSuccess>(getPaymentsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -236,33 +464,326 @@ export const paymentsControllerFindOne = async (id: string,
  * @summary Remove Draft Payment
  */
 export type paymentsControllerRemoveResponse200 = {
-  data: ConfirmRejectResponseDto
+  data: SuccessResponseDto
   status: 200
+}
+
+export type paymentsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type paymentsControllerRemoveResponseSuccess = (paymentsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerRemoveResponse = (paymentsControllerRemoveResponseSuccess)
+export type paymentsControllerRemoveResponseError = (paymentsControllerRemoveResponse400 | paymentsControllerRemoveResponse401 | paymentsControllerRemoveResponse403 | paymentsControllerRemoveResponse404 | paymentsControllerRemoveResponse409 | paymentsControllerRemoveResponse412 | paymentsControllerRemoveResponse422 | paymentsControllerRemoveResponse429 | paymentsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/payments/${id}`
+  return `/api/payments/${id}`
 }
 
-export const paymentsControllerRemove = async (id: string, options?: RequestInit): Promise<paymentsControllerRemoveResponse> => {
+export const paymentsControllerRemove = async (id: string, options?: RequestInit): Promise<paymentsControllerRemoveResponseSuccess> => {
   
-  return customFetch<paymentsControllerRemoveResponse>(getPaymentsControllerRemoveUrl(id),
+  return customFetch<paymentsControllerRemoveResponseSuccess>(getPaymentsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
     
     
+  }
+);}
+
+
+/**
+ * Accept and optionally apply a customer receipt (OTC / front-line). Bank account is resolved server-side from default GL settings; Cheque payments are always saved as Draft until cleared by Finance.
+ * @summary Create Customer Receipt
+ */
+export type paymentsControllerCreateCustomerReceiptResponse201 = {
+  data: PaymentResponseDto
+  status: 201
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerCreateCustomerReceiptResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type paymentsControllerCreateCustomerReceiptResponseSuccess = (paymentsControllerCreateCustomerReceiptResponse201) & {
+  headers: Headers;
+};
+export type paymentsControllerCreateCustomerReceiptResponseError = (paymentsControllerCreateCustomerReceiptResponse400 | paymentsControllerCreateCustomerReceiptResponse401 | paymentsControllerCreateCustomerReceiptResponse403 | paymentsControllerCreateCustomerReceiptResponse404 | paymentsControllerCreateCustomerReceiptResponse409 | paymentsControllerCreateCustomerReceiptResponse412 | paymentsControllerCreateCustomerReceiptResponse422 | paymentsControllerCreateCustomerReceiptResponse429 | paymentsControllerCreateCustomerReceiptResponse500) & {
+  headers: Headers;
+};
+
+export const getPaymentsControllerCreateCustomerReceiptUrl = () => {
+
+
+  
+
+  return `/api/payments/customer-receipts`
+}
+
+export const paymentsControllerCreateCustomerReceipt = async (createCustomerReceiptDto: CreateCustomerReceiptDto, options?: RequestInit): Promise<paymentsControllerCreateCustomerReceiptResponseSuccess> => {
+  
+  return customFetch<paymentsControllerCreateCustomerReceiptResponseSuccess>(getPaymentsControllerCreateCustomerReceiptUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createCustomerReceiptDto,)
+  }
+);}
+
+
+/**
+ * Allocate an existing customer receipt to sales invoices or sales credit notes.
+ * @summary Allocate Customer Receipt
+ */
+export type paymentsControllerAllocateCustomerReceiptResponse200 = {
+  data: PaymentResponseDto
+  status: 200
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerAllocateCustomerReceiptResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type paymentsControllerAllocateCustomerReceiptResponseSuccess = (paymentsControllerAllocateCustomerReceiptResponse200) & {
+  headers: Headers;
+};
+export type paymentsControllerAllocateCustomerReceiptResponseError = (paymentsControllerAllocateCustomerReceiptResponse400 | paymentsControllerAllocateCustomerReceiptResponse401 | paymentsControllerAllocateCustomerReceiptResponse403 | paymentsControllerAllocateCustomerReceiptResponse404 | paymentsControllerAllocateCustomerReceiptResponse409 | paymentsControllerAllocateCustomerReceiptResponse412 | paymentsControllerAllocateCustomerReceiptResponse422 | paymentsControllerAllocateCustomerReceiptResponse429 | paymentsControllerAllocateCustomerReceiptResponse500) & {
+  headers: Headers;
+};
+
+export const getPaymentsControllerAllocateCustomerReceiptUrl = (id: string,) => {
+
+
+  
+
+  return `/api/payments/customer-receipts/${id}/allocate`
+}
+
+export const paymentsControllerAllocateCustomerReceipt = async (id: string,
+    allocateCustomerReceiptDto: AllocateCustomerReceiptDto, options?: RequestInit): Promise<paymentsControllerAllocateCustomerReceiptResponseSuccess> => {
+  
+  return customFetch<paymentsControllerAllocateCustomerReceiptResponseSuccess>(getPaymentsControllerAllocateCustomerReceiptUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      allocateCustomerReceiptDto,)
+  }
+);}
+
+
+/**
+ * Generates a Customer Payment Receipt PDF and queues an email outbox message to the specified recipient.
+ * @summary Email Customer Payment Receipt
+ */
+export type paymentsControllerEmailCustomerReceiptResponse200 = {
+  data: PaymentsControllerEmailCustomerReceipt200
+  status: 200
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerEmailCustomerReceiptResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type paymentsControllerEmailCustomerReceiptResponseSuccess = (paymentsControllerEmailCustomerReceiptResponse200) & {
+  headers: Headers;
+};
+export type paymentsControllerEmailCustomerReceiptResponseError = (paymentsControllerEmailCustomerReceiptResponse400 | paymentsControllerEmailCustomerReceiptResponse401 | paymentsControllerEmailCustomerReceiptResponse403 | paymentsControllerEmailCustomerReceiptResponse404 | paymentsControllerEmailCustomerReceiptResponse409 | paymentsControllerEmailCustomerReceiptResponse412 | paymentsControllerEmailCustomerReceiptResponse422 | paymentsControllerEmailCustomerReceiptResponse429 | paymentsControllerEmailCustomerReceiptResponse500) & {
+  headers: Headers;
+};
+
+export const getPaymentsControllerEmailCustomerReceiptUrl = (id: string,) => {
+
+
+  
+
+  return `/api/payments/customer-receipts/${id}/email-receipt`
+}
+
+export const paymentsControllerEmailCustomerReceipt = async (id: string,
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<paymentsControllerEmailCustomerReceiptResponseSuccess> => {
+  
+  return customFetch<paymentsControllerEmailCustomerReceiptResponseSuccess>(getPaymentsControllerEmailCustomerReceiptUrl(id),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      emailDocumentDto,)
   }
 );}
 
@@ -275,32 +796,75 @@ export type paymentsControllerSubmitResponse200 = {
   data: PaymentResponseDto
   status: 200
 }
+
+export type paymentsControllerSubmitResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerSubmitResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerSubmitResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerSubmitResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerSubmitResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerSubmitResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerSubmitResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerSubmitResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerSubmitResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerSubmitResponseSuccess = (paymentsControllerSubmitResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerSubmitResponse = (paymentsControllerSubmitResponseSuccess)
+export type paymentsControllerSubmitResponseError = (paymentsControllerSubmitResponse400 | paymentsControllerSubmitResponse401 | paymentsControllerSubmitResponse403 | paymentsControllerSubmitResponse404 | paymentsControllerSubmitResponse409 | paymentsControllerSubmitResponse412 | paymentsControllerSubmitResponse422 | paymentsControllerSubmitResponse429 | paymentsControllerSubmitResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerSubmitUrl = (id: string,) => {
 
 
   
 
-  return `/payments/${id}/submit`
+  return `/api/payments/${id}/submit`
 }
 
-export const paymentsControllerSubmit = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<paymentsControllerSubmitResponse> => {
+export const paymentsControllerSubmit = async (id: string, options?: RequestInit): Promise<paymentsControllerSubmitResponseSuccess> => {
   
-  return customFetch<paymentsControllerSubmitResponse>(getPaymentsControllerSubmitUrl(id),
+  return customFetch<paymentsControllerSubmitResponseSuccess>(getPaymentsControllerSubmitUrl(id),
   {      
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'PATCH'
+    
+    
   }
 );}
 
@@ -313,26 +877,71 @@ export type paymentsControllerAllocateResponse200 = {
   data: PaymentResponseDto
   status: 200
 }
+
+export type paymentsControllerAllocateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerAllocateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerAllocateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerAllocateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerAllocateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerAllocateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerAllocateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerAllocateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerAllocateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerAllocateResponseSuccess = (paymentsControllerAllocateResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerAllocateResponse = (paymentsControllerAllocateResponseSuccess)
+export type paymentsControllerAllocateResponseError = (paymentsControllerAllocateResponse400 | paymentsControllerAllocateResponse401 | paymentsControllerAllocateResponse403 | paymentsControllerAllocateResponse404 | paymentsControllerAllocateResponse409 | paymentsControllerAllocateResponse412 | paymentsControllerAllocateResponse422 | paymentsControllerAllocateResponse429 | paymentsControllerAllocateResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerAllocateUrl = (id: string,) => {
 
 
   
 
-  return `/payments/${id}/allocate`
+  return `/api/payments/${id}/allocate`
 }
 
 export const paymentsControllerAllocate = async (id: string,
-    allocatePaymentDto: AllocatePaymentDto, options?: RequestInit): Promise<paymentsControllerAllocateResponse> => {
+    allocatePaymentDto: AllocatePaymentDto, options?: RequestInit): Promise<paymentsControllerAllocateResponseSuccess> => {
   
-  return customFetch<paymentsControllerAllocateResponse>(getPaymentsControllerAllocateUrl(id),
+  return customFetch<paymentsControllerAllocateResponseSuccess>(getPaymentsControllerAllocateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -351,32 +960,75 @@ export type paymentsControllerCancelResponse200 = {
   data: PaymentResponseDto
   status: 200
 }
+
+export type paymentsControllerCancelResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerCancelResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerCancelResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerCancelResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerCancelResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerCancelResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerCancelResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerCancelResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerCancelResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type paymentsControllerCancelResponseSuccess = (paymentsControllerCancelResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerCancelResponse = (paymentsControllerCancelResponseSuccess)
+export type paymentsControllerCancelResponseError = (paymentsControllerCancelResponse400 | paymentsControllerCancelResponse401 | paymentsControllerCancelResponse403 | paymentsControllerCancelResponse404 | paymentsControllerCancelResponse409 | paymentsControllerCancelResponse412 | paymentsControllerCancelResponse422 | paymentsControllerCancelResponse429 | paymentsControllerCancelResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerCancelUrl = (id: string,) => {
 
 
   
 
-  return `/payments/${id}/cancel`
+  return `/api/payments/${id}/cancel`
 }
 
-export const paymentsControllerCancel = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<paymentsControllerCancelResponse> => {
+export const paymentsControllerCancel = async (id: string, options?: RequestInit): Promise<paymentsControllerCancelResponseSuccess> => {
   
-  return customFetch<paymentsControllerCancelResponse>(getPaymentsControllerCancelUrl(id),
+  return customFetch<paymentsControllerCancelResponseSuccess>(getPaymentsControllerCancelUrl(id),
   {      
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'PATCH'
+    
+    
   }
 );}
 
@@ -385,29 +1037,74 @@ export const paymentsControllerCancel = async (id: string,
  * Export selected payments into an ABA file format.
  * @summary Export ABA
  */
-export type paymentsControllerExportAbaResponse201 = {
+export type paymentsControllerExportAbaResponse200 = {
   data: ExportAbaResponseDto
-  status: 201
+  status: 200
+}
+
+export type paymentsControllerExportAbaResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerExportAbaResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerExportAbaResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerExportAbaResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerExportAbaResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerExportAbaResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerExportAbaResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerExportAbaResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerExportAbaResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerExportAbaResponseSuccess = (paymentsControllerExportAbaResponse201) & {
+export type paymentsControllerExportAbaResponseSuccess = (paymentsControllerExportAbaResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerExportAbaResponse = (paymentsControllerExportAbaResponseSuccess)
+export type paymentsControllerExportAbaResponseError = (paymentsControllerExportAbaResponse400 | paymentsControllerExportAbaResponse401 | paymentsControllerExportAbaResponse403 | paymentsControllerExportAbaResponse404 | paymentsControllerExportAbaResponse409 | paymentsControllerExportAbaResponse412 | paymentsControllerExportAbaResponse422 | paymentsControllerExportAbaResponse429 | paymentsControllerExportAbaResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerExportAbaUrl = () => {
 
 
   
 
-  return `/payments/export-aba`
+  return `/api/payments/export-aba`
 }
 
-export const paymentsControllerExportAba = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerExportAbaResponse> => {
+export const paymentsControllerExportAba = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerExportAbaResponseSuccess> => {
   
-  return customFetch<paymentsControllerExportAbaResponse>(getPaymentsControllerExportAbaUrl(),
+  return customFetch<paymentsControllerExportAbaResponseSuccess>(getPaymentsControllerExportAbaUrl(),
   {      
     ...options,
     method: 'POST',
@@ -422,29 +1119,74 @@ export const paymentsControllerExportAba = async (batchPaymentActionDto: BatchPa
  * Export selected payments into a NACHA ACH file format.
  * @summary Export NACHA
  */
-export type paymentsControllerExportNachaResponse201 = {
+export type paymentsControllerExportNachaResponse200 = {
   data: ExportAbaResponseDto
-  status: 201
+  status: 200
+}
+
+export type paymentsControllerExportNachaResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerExportNachaResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerExportNachaResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerExportNachaResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerExportNachaResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerExportNachaResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerExportNachaResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerExportNachaResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerExportNachaResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerExportNachaResponseSuccess = (paymentsControllerExportNachaResponse201) & {
+export type paymentsControllerExportNachaResponseSuccess = (paymentsControllerExportNachaResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerExportNachaResponse = (paymentsControllerExportNachaResponseSuccess)
+export type paymentsControllerExportNachaResponseError = (paymentsControllerExportNachaResponse400 | paymentsControllerExportNachaResponse401 | paymentsControllerExportNachaResponse403 | paymentsControllerExportNachaResponse404 | paymentsControllerExportNachaResponse409 | paymentsControllerExportNachaResponse412 | paymentsControllerExportNachaResponse422 | paymentsControllerExportNachaResponse429 | paymentsControllerExportNachaResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerExportNachaUrl = () => {
 
 
   
 
-  return `/payments/export-nacha`
+  return `/api/payments/export-nacha`
 }
 
-export const paymentsControllerExportNacha = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerExportNachaResponse> => {
+export const paymentsControllerExportNacha = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerExportNachaResponseSuccess> => {
   
-  return customFetch<paymentsControllerExportNachaResponse>(getPaymentsControllerExportNachaUrl(),
+  return customFetch<paymentsControllerExportNachaResponseSuccess>(getPaymentsControllerExportNachaUrl(),
   {      
     ...options,
     method: 'POST',
@@ -459,29 +1201,74 @@ export const paymentsControllerExportNacha = async (batchPaymentActionDto: Batch
  * Mark a batch of exported payments as confirmed.
  * @summary Confirm Exported Payments
  */
-export type paymentsControllerConfirmExportedResponse201 = {
-  data: ConfirmRejectResponseDto
-  status: 201
+export type paymentsControllerConfirmExportedResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type paymentsControllerConfirmExportedResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerConfirmExportedResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerConfirmExportedResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerConfirmExportedResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerConfirmExportedResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerConfirmExportedResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerConfirmExportedResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerConfirmExportedResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerConfirmExportedResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerConfirmExportedResponseSuccess = (paymentsControllerConfirmExportedResponse201) & {
+export type paymentsControllerConfirmExportedResponseSuccess = (paymentsControllerConfirmExportedResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerConfirmExportedResponse = (paymentsControllerConfirmExportedResponseSuccess)
+export type paymentsControllerConfirmExportedResponseError = (paymentsControllerConfirmExportedResponse400 | paymentsControllerConfirmExportedResponse401 | paymentsControllerConfirmExportedResponse403 | paymentsControllerConfirmExportedResponse404 | paymentsControllerConfirmExportedResponse409 | paymentsControllerConfirmExportedResponse412 | paymentsControllerConfirmExportedResponse422 | paymentsControllerConfirmExportedResponse429 | paymentsControllerConfirmExportedResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerConfirmExportedUrl = () => {
 
 
   
 
-  return `/payments/confirm-exported`
+  return `/api/payments/confirm-exported`
 }
 
-export const paymentsControllerConfirmExported = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerConfirmExportedResponse> => {
+export const paymentsControllerConfirmExported = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerConfirmExportedResponseSuccess> => {
   
-  return customFetch<paymentsControllerConfirmExportedResponse>(getPaymentsControllerConfirmExportedUrl(),
+  return customFetch<paymentsControllerConfirmExportedResponseSuccess>(getPaymentsControllerConfirmExportedUrl(),
   {      
     ...options,
     method: 'POST',
@@ -496,29 +1283,74 @@ export const paymentsControllerConfirmExported = async (batchPaymentActionDto: B
  * Mark a batch of exported payments as rejected.
  * @summary Reject Exported Payments
  */
-export type paymentsControllerRejectExportedResponse201 = {
-  data: ConfirmRejectResponseDto
-  status: 201
+export type paymentsControllerRejectExportedResponse200 = {
+  data: SuccessResponseDto
+  status: 200
+}
+
+export type paymentsControllerRejectExportedResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerRejectExportedResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerRejectExportedResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerRejectExportedResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerRejectExportedResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerRejectExportedResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerRejectExportedResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerRejectExportedResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerRejectExportedResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerRejectExportedResponseSuccess = (paymentsControllerRejectExportedResponse201) & {
+export type paymentsControllerRejectExportedResponseSuccess = (paymentsControllerRejectExportedResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerRejectExportedResponse = (paymentsControllerRejectExportedResponseSuccess)
+export type paymentsControllerRejectExportedResponseError = (paymentsControllerRejectExportedResponse400 | paymentsControllerRejectExportedResponse401 | paymentsControllerRejectExportedResponse403 | paymentsControllerRejectExportedResponse404 | paymentsControllerRejectExportedResponse409 | paymentsControllerRejectExportedResponse412 | paymentsControllerRejectExportedResponse422 | paymentsControllerRejectExportedResponse429 | paymentsControllerRejectExportedResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerRejectExportedUrl = () => {
 
 
   
 
-  return `/payments/reject-exported`
+  return `/api/payments/reject-exported`
 }
 
-export const paymentsControllerRejectExported = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerRejectExportedResponse> => {
+export const paymentsControllerRejectExported = async (batchPaymentActionDto: BatchPaymentActionDto, options?: RequestInit): Promise<paymentsControllerRejectExportedResponseSuccess> => {
   
-  return customFetch<paymentsControllerRejectExportedResponse>(getPaymentsControllerRejectExportedUrl(),
+  return customFetch<paymentsControllerRejectExportedResponseSuccess>(getPaymentsControllerRejectExportedUrl(),
   {      
     ...options,
     method: 'POST',
@@ -533,30 +1365,75 @@ export const paymentsControllerRejectExported = async (batchPaymentActionDto: Ba
  * Generates a Payment Document (e.g. Supplier Remittance Advice) PDF using the active template/hook and queues an email outbox message to the specified recipient.
  * @summary Email Payment Document / Remittance Advice
  */
-export type paymentsControllerEmailDocumentResponse201 = {
-  data: PaymentsControllerEmailDocument201
-  status: 201
+export type paymentsControllerEmailDocumentResponse200 = {
+  data: PaymentsControllerEmailDocument200
+  status: 200
+}
+
+export type paymentsControllerEmailDocumentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type paymentsControllerEmailDocumentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type paymentsControllerEmailDocumentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type paymentsControllerEmailDocumentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type paymentsControllerEmailDocumentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type paymentsControllerEmailDocumentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type paymentsControllerEmailDocumentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type paymentsControllerEmailDocumentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type paymentsControllerEmailDocumentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type paymentsControllerEmailDocumentResponseSuccess = (paymentsControllerEmailDocumentResponse201) & {
+export type paymentsControllerEmailDocumentResponseSuccess = (paymentsControllerEmailDocumentResponse200) & {
   headers: Headers;
 };
-;
-
-export type paymentsControllerEmailDocumentResponse = (paymentsControllerEmailDocumentResponseSuccess)
+export type paymentsControllerEmailDocumentResponseError = (paymentsControllerEmailDocumentResponse400 | paymentsControllerEmailDocumentResponse401 | paymentsControllerEmailDocumentResponse403 | paymentsControllerEmailDocumentResponse404 | paymentsControllerEmailDocumentResponse409 | paymentsControllerEmailDocumentResponse412 | paymentsControllerEmailDocumentResponse422 | paymentsControllerEmailDocumentResponse429 | paymentsControllerEmailDocumentResponse500) & {
+  headers: Headers;
+};
 
 export const getPaymentsControllerEmailDocumentUrl = (id: string,) => {
 
 
   
 
-  return `/payments/${id}/email-document`
+  return `/api/payments/${id}/email-document`
 }
 
 export const paymentsControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<paymentsControllerEmailDocumentResponse> => {
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<paymentsControllerEmailDocumentResponseSuccess> => {
   
-  return customFetch<paymentsControllerEmailDocumentResponse>(getPaymentsControllerEmailDocumentUrl(id),
+  return customFetch<paymentsControllerEmailDocumentResponseSuccess>(getPaymentsControllerEmailDocumentUrl(id),
   {      
     ...options,
     method: 'POST',

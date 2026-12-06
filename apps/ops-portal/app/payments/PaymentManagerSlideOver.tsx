@@ -24,6 +24,8 @@ import {
   calculateEarlyPaymentDiscount,
   DATA_SOURCE_CONTEXT,
   getErrorMessage,
+  toFinancialDecimal,
+  roundMoney,
 } from '@herobm/shared';
 
 import SupplierSelect from '@/components/shared/SupplierSelect';
@@ -59,9 +61,37 @@ import GLAccountSelect from '@/components/shared/GLAccountSelect';
 interface Props {
   paymentId: string | null;
   onClose: () => void;
-  onSaved: (close?: boolean) => void;
+  onSaved: (close?: boolean, createdPaymentId?: string) => void;
   onNext?: () => void;
   onPrev?: () => void;
+}
+
+function resolveDefaultBankForMode(
+  paymentType: string,
+  mode: string,
+  gl: {
+    defaultBankAccountId?: string | null;
+    defaultOtcCashAccountId?: string | null;
+    defaultOtcCardAccountId?: string | null;
+  } | null | undefined,
+): string {
+  if (!gl) return '';
+  const isOutboundPayment =
+    paymentType === PAYMENT_TYPE.SUPPLIER_PAYMENT ||
+    paymentType === PAYMENT_TYPE.DIRECT_PAYMENT;
+
+  // Outbound payments should not default to inbound POS/OTC clearing accounts
+  if (isOutboundPayment) {
+    return mode === 'Credit Card' ? '' : (gl.defaultBankAccountId || '');
+  }
+
+  if (mode === 'Cash') {
+    return gl.defaultOtcCashAccountId || gl.defaultBankAccountId || '';
+  }
+  if (mode === 'Credit Card') {
+    return gl.defaultOtcCardAccountId || gl.defaultBankAccountId || '';
+  }
+  return gl.defaultBankAccountId || '';
 }
 
 interface Allocation {
@@ -109,7 +139,7 @@ interface OutstandingInvoice {
 export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, onNext, onPrev }: Props) {
   const t = useTranslations('payments');
   const tCommon = useTranslations('common');
-  const { baseCurrency } = useSettings();
+  const { baseCurrency, gl } = useSettings();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [loadingJournal, setLoadingJournal] = useState(false);
@@ -117,6 +147,7 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
   const [data, setData] = useState<PaymentData | null>(null);
   const [partialModalOpen, setPartialModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<OutstandingInvoice | null>(null);
+  const [bankManuallySelected, setBankManuallySelected] = useState(false);
 
   
   // Creation Form State
@@ -126,7 +157,7 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
     paymentDate: new Date().toISOString().split('T')[0],
     modeOfPayment: 'EFT',
     totalAmount: '',
-    glAccountBank: '',
+    glAccountBank: resolveDefaultBankForMode(PAYMENT_TYPE.CUSTOMER_RECEIPT, 'EFT', gl),
     currencyCode: baseCurrency,
     referenceNumber: '',
     lines: [] as { id: string; accountId: string; amount: string; memo: string }[],
@@ -200,12 +231,17 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
     }
   }, [paymentId]);
 
+  const defaultBankAccountId = gl?.defaultBankAccountId ?? null;
+  const defaultOtcCashAccountId = gl?.defaultOtcCashAccountId ?? null;
+  const defaultOtcCardAccountId = gl?.defaultOtcCardAccountId ?? null;
+
   useEffect(() => {
     if (paymentId) {
       loadPayment();
     } else {
       setData(null);
       setJournalEntry(null);
+      setBankManuallySelected(false);
 
       setForm({
         paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
@@ -213,13 +249,24 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
         paymentDate: new Date().toISOString().split('T')[0],
         modeOfPayment: 'EFT',
         totalAmount: '',
-        glAccountBank: '',
+        glAccountBank: resolveDefaultBankForMode(PAYMENT_TYPE.CUSTOMER_RECEIPT, 'EFT', {
+          defaultBankAccountId,
+          defaultOtcCashAccountId,
+          defaultOtcCardAccountId,
+        }),
         currencyCode: baseCurrency,
         referenceNumber: '',
         lines: [],
       });
     }
-  }, [paymentId, baseCurrency, loadPayment]);
+  }, [
+    paymentId,
+    baseCurrency,
+    defaultBankAccountId,
+    defaultOtcCashAccountId,
+    defaultOtcCardAccountId,
+    loadPayment,
+  ]);
 
   // Load outstanding invoices for allocation
   const loadOutstandingInvoices = useCallback(async () => {
@@ -263,19 +310,19 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
       };
 
       if (data.paymentType === PAYMENT_TYPE.CUSTOMER_RECEIPT) {
-        const res = await api.invoiceDetailControllerGetSalesInvoicesGlobal({ customerId: data.partyId, balanceStatus: 'unpaid', days: 0 });
+        const res = await api.invoiceDetailControllerGetSalesInvoicesGlobal({ customerId: data.partyId, balanceStatus: 'unpaid', days: '0', limit: 2000 });
         list = extractList(res);
         referenceType = 'sales_invoice';
       } else if (data.paymentType === PAYMENT_TYPE.CUSTOMER_REFUND) {
-        const res = await api.salesCreditNotesControllerFindAll({ customerId: data.partyId, balanceStatus: 'unpaid' });
+        const res = await api.salesCreditNotesControllerFindAll({ customerId: data.partyId, balanceStatus: 'unpaid', limit: 2000 });
         list = extractList(res);
         referenceType = 'sales_credit_note';
       } else if (data.paymentType === PAYMENT_TYPE.SUPPLIER_PAYMENT) {
-        const res = await api.invoiceDetailControllerGetPurchaseInvoicesGlobal({ vendorId: data.partyId, balanceStatus: 'unpaid', days: 0 });
+        const res = await api.invoiceDetailControllerGetPurchaseInvoicesGlobal({ supplierId: data.partyId, balanceStatus: 'unpaid', days: '0', limit: 2000 });
         list = extractList(res);
         referenceType = 'purchase_invoice';
       } else if (data.paymentType === PAYMENT_TYPE.SUPPLIER_REFUND) {
-        const res = await api.purchaseDebitNotesControllerFindAll({ vendorId: data.partyId, balanceStatus: 'unpaid' });
+        const res = await api.purchaseDebitNotesControllerFindAll({ supplierId: data.partyId, balanceStatus: 'unpaid', limit: 2000 });
         list = extractList(res);
         referenceType = 'purchase_debit_note';
       }
@@ -285,8 +332,10 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
           if (
             inv.stateCode === SALES_INVOICE_STATE.PAID ||
             inv.stateCode === PURCHASE_INVOICE_STATE.PAID ||
-            inv.stateCode === SALES_CREDIT_NOTE_STATE.POSTED ||
-            inv.stateCode === PURCHASE_DEBIT_NOTE_STATE.POSTED
+            inv.stateCode === SALES_CREDIT_NOTE_STATE.DRAFT ||
+            inv.stateCode === SALES_CREDIT_NOTE_STATE.CANCELLED ||
+            inv.stateCode === PURCHASE_DEBIT_NOTE_STATE.DRAFT ||
+            inv.stateCode === PURCHASE_DEBIT_NOTE_STATE.CANCELLED
           ) {
             return false;
           }
@@ -426,9 +475,14 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
         })) : undefined,
         submitImmediately: false,
       };
-      await api.paymentsControllerCreate(payload as unknown as Parameters<typeof api.paymentsControllerCreate>[0]);
+      const res = await api.paymentsControllerCreate(payload as unknown as Parameters<typeof api.paymentsControllerCreate>[0]);
+      const createdId = (res?.data as { paymentId?: string } | undefined)?.paymentId || payload.paymentId;
       toast.success(t('manager.messages.paymentCreated'));
-      onSaved();
+      if (form.paymentType.startsWith('direct_')) {
+        onSaved();
+      } else {
+        onSaved(false, createdId);
+      }
     } catch (err: unknown) {
       toast.error(getErrorMessage(err) || t('manager.messages.failedToCreate'));
     } finally {
@@ -473,7 +527,7 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
     if (!paymentId) return;
     setSubmitting(true);
     try {
-      await api.paymentsControllerSubmit(paymentId, {});
+      await api.paymentsControllerSubmit(paymentId);
       toast.success(t('manager.messages.paymentSubmitted'));
       loadPayment();
       onSaved(false);
@@ -499,7 +553,7 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
       if (isDraft) {
         await api.paymentsControllerRemove(paymentId);
       } else {
-        await api.paymentsControllerCancel(paymentId, {});
+        await api.paymentsControllerCancel(paymentId);
       }
       toast.success(isDraft ? t('manager.messages.paymentDeleted') : t('manager.messages.paymentCancelled'));
       loadPayment();
@@ -518,7 +572,73 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
     ));
   };
 
-  const submitAllocations = async () => {
+  const handleAutoAllocateOldestFirst = useCallback(() => {
+    if (!data || outstandingInvoices.length === 0) return;
+
+    const sortedIds = [...outstandingInvoices]
+      .sort((a, b) => {
+        const timeA = a.date ? new Date(a.date).getTime() : Number.MAX_SAFE_INTEGER;
+        const timeB = b.date ? new Date(b.date).getTime() : Number.MAX_SAFE_INTEGER;
+        if (timeA !== timeB) return timeA - timeB;
+        return a.invoiceNumber.localeCompare(b.invoiceNumber);
+      })
+      .map(inv => inv.id);
+
+    let remainingDec = toFinancialDecimal(data.unallocatedAmount);
+    const allocationMap = new Map<string, { allocation: number; discount: number }>();
+
+    for (const id of sortedIds) {
+      if (remainingDec.lte(0)) {
+        allocationMap.set(id, { allocation: 0, discount: 0 });
+        continue;
+      }
+
+      const inv = outstandingInvoices.find(item => item.id === id);
+      if (!inv) continue;
+
+      let discountDec = toFinancialDecimal(0);
+      if (inv.earlyPaymentDiscount != null && inv.earlyPaymentDiscountDays != null && data.paymentDate) {
+        const result = calculateEarlyPaymentDiscount({
+          invoiceDate: inv.date ? new Date(inv.date) : new Date(),
+          outstandingAmount: inv.outstandingAmount,
+          earlyPaymentDiscount: inv.earlyPaymentDiscount,
+          earlyPaymentDiscountDays: inv.earlyPaymentDiscountDays,
+          currentDate: new Date(data.paymentDate),
+        });
+        if (result.isEligible) {
+          discountDec = toFinancialDecimal(result.discountAmount);
+        }
+      }
+
+      const outstandingDec = toFinancialDecimal(inv.outstandingAmount);
+      const remainingToClearDec = outstandingDec.minus(discountDec).greaterThan(0)
+        ? outstandingDec.minus(discountDec)
+        : toFinancialDecimal(0);
+
+      const toAllocateDec = remainingToClearDec.lte(remainingDec) ? remainingToClearDec : remainingDec;
+      const roundedAlloc = roundMoney(toAllocateDec);
+      const actualDiscount = toAllocateDec.gte(remainingToClearDec) && roundedAlloc.gt(0)
+        ? roundMoney(discountDec)
+        : toFinancialDecimal(0);
+
+      remainingDec = roundMoney(remainingDec.minus(roundedAlloc));
+      allocationMap.set(id, {
+        allocation: roundedAlloc.toNumber(),
+        discount: actualDiscount.toNumber(),
+      });
+    }
+
+    setOutstandingInvoices(prev =>
+      prev.map(inv => {
+        const next = allocationMap.get(inv.id);
+        return next
+          ? { ...inv, pendingAllocation: next.allocation, pendingDiscountAmount: next.discount }
+          : inv;
+      }),
+    );
+  }, [data, outstandingInvoices]);
+
+  const submitAllocations = async (submitAfter = false) => {
     if (!paymentId) return;
     const allocations = outstandingInvoices
       .filter(inv => inv.pendingAllocation > 0 || inv.pendingDiscountAmount > 0)
@@ -541,7 +661,12 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
     setSubmitting(true);
     try {
       await api.paymentsControllerAllocate(paymentId, { allocations: allocations as unknown as Parameters<typeof api.paymentsControllerAllocate>[1]['allocations'] });
-      toast.success(t('manager.messages.allocationsSaved'));
+      if (submitAfter && data?.stateCode === PAYMENT_STATE.DRAFT) {
+        await api.paymentsControllerSubmit(paymentId);
+        toast.success(t('manager.messages.paymentSubmitted'));
+      } else {
+        toast.success(t('manager.messages.allocationsSaved'));
+      }
       loadPayment();
       onSaved(false);
     } catch (err: unknown) {
@@ -721,14 +846,17 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                       value={form.paymentType}
                       onChange={e => {
                         const payType = e.target.value;
-                        setForm({
-                          ...form, 
+                        setForm(prev => ({
+                          ...prev,
                           paymentType: payType,
                           partyId: '', // Reset selected party when type changes
-                          lines: payType.startsWith('direct_') && form.lines.length === 0 
-                            ? [{ id: Math.random().toString(), accountId: '', amount: '', memo: '' }] 
-                            : form.lines
-                        });
+                          glAccountBank: bankManuallySelected
+                            ? prev.glAccountBank
+                            : resolveDefaultBankForMode(payType, prev.modeOfPayment, gl),
+                          lines: payType.startsWith('direct_') && prev.lines.length === 0
+                            ? [{ id: Math.random().toString(), accountId: '', amount: '', memo: '' }]
+                            : prev.lines
+                        }));
                       }}
                       required
                     >
@@ -745,7 +873,16 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                     <select 
                       className="input w-full"
                       value={form.modeOfPayment}
-                      onChange={e => setForm({...form, modeOfPayment: e.target.value})}
+                      onChange={e => {
+                        const newMode = e.target.value;
+                        setForm(prev => ({
+                          ...prev,
+                          modeOfPayment: newMode,
+                          glAccountBank: bankManuallySelected
+                            ? prev.glAccountBank
+                            : resolveDefaultBankForMode(prev.paymentType, newMode, gl),
+                        }));
+                      }}
                       required
                     >
                       <option value="Cash">{t('manager.options.cash')}</option>
@@ -754,40 +891,6 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                       <option value="Cheque">{t('manager.options.cheque')}</option>
                     </select>
                   </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">{t('manager.labels.reference')}</label>
-                  <input 
-                    type="text"
-                    className="input w-full"
-                    value={form.referenceNumber}
-                    onChange={e => setForm({...form, referenceNumber: e.target.value})}
-                    placeholder={t('manager.placeholders.reference')}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">{t('manager.labels.glBank')}</label>
-                  <GLAccountSelect 
-                    value={form.glAccountBank}
-                    onChange={(val, acc) => setForm({
-                      ...form, 
-                      glAccountBank: val || '',
-                      currencyCode: acc?.currencyCode || form.currencyCode
-                    })}
-                    bankAccountOnly={true}
-                    required
-                  />
-                  {form.glAccountBank && (
-                    <div className="mt-1.5 flex items-center gap-1.5 px-1">
-                      { }
-                      <span className="material-symbols-outlined text-[14px] text-[var(--text-muted)]">payments</span>
-                      <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] tracking-wider">
-                        {t('manager.labels.settlementCurrency')}: <span className="text-[var(--accent)]">{form.currencyCode}</span>
-                      </span>
-                    </div>
-                  )}
                 </div>
 
                 <div>
@@ -917,6 +1020,43 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                       required
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">{t('manager.labels.glBank')}</label>
+                  <GLAccountSelect 
+                    value={form.glAccountBank}
+                    onChange={(val, acc) => {
+                      setBankManuallySelected(true);
+                      setForm({
+                        ...form, 
+                        glAccountBank: val || '',
+                        currencyCode: acc?.currencyCode || form.currencyCode
+                      });
+                    }}
+                    bankAccountOnly={true}
+                    required
+                  />
+                  {form.glAccountBank && (
+                    <div className="mt-1.5 flex items-center gap-1.5 px-1">
+                      { }
+                      <span className="material-symbols-outlined text-[14px] text-[var(--text-muted)]">payments</span>
+                      <span className="text-[10px] font-bold uppercase text-[var(--text-muted)] tracking-wider">
+                        {t('manager.labels.settlementCurrency')}: <span className="text-[var(--accent)]">{form.currencyCode}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">{t('manager.labels.reference')}</label>
+                  <input 
+                    type="text"
+                    className="input w-full"
+                    value={form.referenceNumber}
+                    onChange={e => setForm({...form, referenceNumber: e.target.value})}
+                    placeholder={t('manager.placeholders.reference')}
+                  />
                 </div>
               </form>            ) : (
               <div className="space-y-6">
@@ -1153,7 +1293,15 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                                   <div className="flex-1 max-w-sm">
                                     {searchInput}
                                   </div>
-                                  <div className="flex items-center gap-3">
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={handleAutoAllocateOldestFirst}
+                                      disabled={submitting || outstandingInvoices.length === 0 || parseFloat(data?.unallocatedAmount || '0') <= 0}
+                                    >
+                                      {t('manager.buttons.autoAllocate')}
+                                    </Button>
                                     <Button
                                       onClick={() => setPartialModalOpen(true)}
                                       disabled={!selectedInvoice}
@@ -1163,12 +1311,23 @@ export default function PaymentManagerSlideOver({ paymentId, onClose, onSaved, o
                                       {t('manager.messages.partial')}
                                     </Button>
                                     <Button
-                                      onClick={submitAllocations}
+                                      variant={isDraft ? 'secondary' : 'primary'}
+                                      size="sm"
+                                      onClick={() => submitAllocations(false)}
                                       disabled={submitting || totalAllocatedNow <= 0 || remainingToAllocate < 0}
-                                      className="btn btn-primary btn-sm"
                                     >
                                       {submitting ? t('submitting') : t('manager.buttons.saveAllocations')}
                                     </Button>
+                                    {isDraft && (
+                                      <Button
+                                        variant="primary"
+                                        size="sm"
+                                        onClick={() => submitAllocations(true)}
+                                        disabled={submitting || totalAllocatedNow <= 0 || remainingToAllocate < 0}
+                                      >
+                                        {submitting ? t('submitting') : t('manager.buttons.saveAndSubmit')}
+                                      </Button>
+                                    )}
                                   </div>
                                 </div>
                               </div>

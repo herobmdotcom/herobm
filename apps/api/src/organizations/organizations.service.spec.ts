@@ -323,6 +323,11 @@ describe('OrganizationsService', () => {
       expect(noteResult.noteId).toBeDefined();
       expect(noteResult.content).toBe('My Note');
 
+      const fetchedNotes = await service.getNotes(org.organizationId);
+      expect(fetchedNotes.length).toBe(1);
+      expect(fetchedNotes[0].noteId).toBe(noteResult.noteId);
+      expect(fetchedNotes[0].content).toBe('My Note');
+
       const dbNotes = await pg.db.query.organizationNotes.findMany({
         where: eq(organizationNotes.organizationId, org.organizationId),
       });
@@ -338,6 +343,12 @@ describe('OrganizationsService', () => {
         where: eq(organizationNotes.organizationId, org.organizationId),
       });
       expect(dbNotesAfter.length).toBe(0);
+    });
+
+    it('should throw NotFoundException when getting notes for missing organization', async () => {
+      await expect(service.getNotes(randomUUID())).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should add, update, and remove a contact', async () => {

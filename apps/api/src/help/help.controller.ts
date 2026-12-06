@@ -4,10 +4,8 @@ import {
   NotFoundException,
   Param,
   Query,
-  UseGuards,
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { SkipCasbin } from '../auth/casbin.guard';
 import {
@@ -28,7 +26,6 @@ import {
 
 @Controller('help')
 @SkipCasbin()
-@UseGuards(ThrottlerGuard)
 @ApiTags('Help')
 export class HelpController {
   constructor(private readonly helpService: HelpService) {}

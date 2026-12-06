@@ -155,7 +155,7 @@ export async function emitEvent(
     if (params.eventType === EventType.STOCK_DISPATCHED) {
       finalEventForOutbox = 'warehouse.shipment_dispatched';
     } else if (params.eventType === EventType.CREATED) {
-      finalEventForOutbox = 'warehouse.shipment_created';
+      finalEventForOutbox = 'shipment.shipment_created';
     } else if (params.eventType === EventType.STATUS_CHANGED) {
       finalEventForOutbox = 'warehouse.shipment_status_changed';
     }
@@ -164,7 +164,7 @@ export async function emitEvent(
   }
 
   // 1. Write to the domain audit table
-  const insertPayload: Record<string, unknown> = {
+  const baseEvent = {
     eventType: params.eventType,
     entityDisplayName: params.entityDisplayName,
     payload: params.payload,
@@ -173,13 +173,17 @@ export async function emitEvent(
   };
 
   if (targetTable === userEvents) {
-    insertPayload.userId = params.entityId;
+    await tx.insert(userEvents).values({
+      ...baseEvent,
+      userId: params.entityId,
+    });
   } else {
-    insertPayload.entityType = params.entityType;
-    insertPayload.entityId = params.entityId;
+    await tx.insert(targetTable).values({
+      ...baseEvent,
+      entityType: params.entityType,
+      entityId: params.entityId,
+    });
   }
-
-  await tx.insert(targetTable).values(insertPayload);
 
   // 2. Conditionally enqueue for integration relay
   if (OUTBOX_EVENT_TYPES.has(finalEventForOutbox)) {

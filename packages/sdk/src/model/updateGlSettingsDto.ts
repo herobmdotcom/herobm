@@ -3,13 +3,17 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { UpdateGlSettingsDtoAccountMetadataSchema } from './updateGlSettingsDtoAccountMetadataSchema';
 
 export interface UpdateGlSettingsDto {
   /** @nullable */
   accountMetadataSchema?: UpdateGlSettingsDtoAccountMetadataSchema;
+  /**
+   * @minimum 1
+   * @maximum 12
+   */
   fiscalYearStartMonth?: number;
   bankMatchDateToleranceDays?: number;
   /** @nullable */
@@ -40,6 +44,8 @@ export interface UpdateGlSettingsDto {
   defaultDiscountsReceivedAccountId?: string | null;
   /** @nullable */
   defaultDiscountsGivenAccountId?: string | null;
+  /** @nullable */
+  defaultBankAccountId?: string | null;
   /** @nullable */
   defaultOtcCashAccountId?: string | null;
   /** @nullable */

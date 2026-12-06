@@ -15,6 +15,9 @@ describe('DrizzleAdapter', () => {
       insert: jest.fn().mockReturnValue({
         values: jest.fn().mockResolvedValue(true),
       }),
+      transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) =>
+        cb(mockDb),
+      ),
     };
 
     adapter = new DrizzleAdapter(mockDb);

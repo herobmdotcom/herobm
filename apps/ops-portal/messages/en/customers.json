@@ -44,8 +44,10 @@
   "credit": {
     "blocked": "Blocked",
     "creditNotes": "Credit Notes",
+    "creditNotesBreakdown": "Credit Notes: {creditNotes} · Unallocated: {unallocated}",
     "creditsAndReceipts": "Credits & Receipts",
-    "goodStanding": "Good Standing"
+    "goodStanding": "Good Standing",
+    "unallocatedPayments": "Unallocated Payments: {amount}"
   },
   "creditHold": {
     "activeDesc": "This order is blocked because the customer is on credit hold.",
@@ -84,6 +86,27 @@
   },
   "financials": "Financials",
   "generalInfo": "General Information",
+  "historyViews": {
+    "byInvoice": "By Invoice",
+    "byOrder": "By Order",
+    "byPart": "By Part",
+    "columns": {
+      "amount": "Amount",
+      "date": "Date",
+      "description": "Description",
+      "invoiceNumber": "Invoice No.",
+      "orderNumber": "Order No.",
+      "partNumber": "Part No.",
+      "quantity": "Qty",
+      "status": "Status",
+      "total": "Total",
+      "unitPrice": "Unit Price"
+    },
+    "invoicesByPartTitle": "Invoices by Part",
+    "ordersByPartTitle": "Orders by Part",
+    "searchInvoiceLines": "Search by part no., description, or invoice no...",
+    "searchOrderLines": "Search by part no., description, or order no..."
+  },
   "invoices": "Invoices",
   "management": "Customer Management",
   "newTitle": "Create Customer",

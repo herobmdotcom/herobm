@@ -43,7 +43,7 @@ describe('FX Lifecycle (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // 1. Login
     const loginRes = await request(app.getHttpServer())
@@ -52,7 +52,7 @@ describe('FX Lifecycle (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = loginRes.body.access_token;
 
     // 2. Setup Master Data (Create dedicated customer and supplier to avoid test data pollution/credit hold conflicts)
@@ -202,8 +202,7 @@ describe('FX Lifecycle (e2e)', () => {
         vendorId,
         isPreferred: true,
         costPrice: '100.00',
-        currencyCode: 'EUR',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
   }, 120_000);

@@ -35,6 +35,7 @@ export const envSchema = z
 
     // Feature Flags & System Tools
     ENABLE_SWAGGER: z.string().default('false'),
+    ENABLE_OPENAPI_JSON: z.string().default('true'),
     STORAGE_PATH: z.string().optional(),
     PIPELINE_LOG_DIR: z.string().optional(),
     TYPST_BINARY_PATH: z.string().optional(),
@@ -60,6 +61,20 @@ export const envSchema = z
           path: ['JWT_SECRET'],
           message:
             'JWT_SECRET must be explicitly set and at least 16 characters in production environments.',
+        });
+      }
+
+      // ADV-261: Require a dedicated ENCRYPTION_KEY distinct from JWT_SECRET in production
+      if (
+        !data.ENCRYPTION_KEY ||
+        data.ENCRYPTION_KEY.length < 16 ||
+        data.ENCRYPTION_KEY === data.JWT_SECRET
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['ENCRYPTION_KEY'],
+          message:
+            'ENCRYPTION_KEY must be explicitly set (at least 16 characters) and distinct from JWT_SECRET in production environments.',
         });
       }
     }

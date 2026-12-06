@@ -3,11 +3,14 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
+  ErrorResponseDto,
   HelpContextResponseDto,
   HelpControllerGetContextParams,
+  HelpControllerGetTopicByIdParams,
+  HelpControllerGetTopicsParams,
   HelpControllerSearchParams,
   HelpSearchResultDto,
   HelpTopicDto,
@@ -24,13 +27,58 @@ export type helpControllerGetContextResponse200 = {
   data: HelpContextResponseDto
   status: 200
 }
+
+export type helpControllerGetContextResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type helpControllerGetContextResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type helpControllerGetContextResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type helpControllerGetContextResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type helpControllerGetContextResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type helpControllerGetContextResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type helpControllerGetContextResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type helpControllerGetContextResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type helpControllerGetContextResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type helpControllerGetContextResponseSuccess = (helpControllerGetContextResponse200) & {
   headers: Headers;
 };
-;
-
-export type helpControllerGetContextResponse = (helpControllerGetContextResponseSuccess)
+export type helpControllerGetContextResponseError = (helpControllerGetContextResponse400 | helpControllerGetContextResponse401 | helpControllerGetContextResponse403 | helpControllerGetContextResponse404 | helpControllerGetContextResponse409 | helpControllerGetContextResponse412 | helpControllerGetContextResponse422 | helpControllerGetContextResponse429 | helpControllerGetContextResponse500) & {
+  headers: Headers;
+};
 
 export const getHelpControllerGetContextUrl = (params: HelpControllerGetContextParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -44,12 +92,12 @@ export const getHelpControllerGetContextUrl = (params: HelpControllerGetContextP
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/help/context?${stringifiedParams}` : `/help/context`
+  return stringifiedParams.length > 0 ? `/api/help/context?${stringifiedParams}` : `/api/help/context`
 }
 
-export const helpControllerGetContext = async (params: HelpControllerGetContextParams, options?: RequestInit): Promise<helpControllerGetContextResponse> => {
+export const helpControllerGetContext = async (params: HelpControllerGetContextParams, options?: RequestInit): Promise<helpControllerGetContextResponseSuccess> => {
   
-  return customFetch<helpControllerGetContextResponse>(getHelpControllerGetContextUrl(params),
+  return customFetch<helpControllerGetContextResponseSuccess>(getHelpControllerGetContextUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -67,25 +115,77 @@ export type helpControllerGetTopicsResponse200 = {
   data: HelpTopicSummaryDto[]
   status: 200
 }
+
+export type helpControllerGetTopicsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type helpControllerGetTopicsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type helpControllerGetTopicsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type helpControllerGetTopicsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type helpControllerGetTopicsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type helpControllerGetTopicsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type helpControllerGetTopicsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type helpControllerGetTopicsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type helpControllerGetTopicsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type helpControllerGetTopicsResponseSuccess = (helpControllerGetTopicsResponse200) & {
   headers: Headers;
 };
-;
+export type helpControllerGetTopicsResponseError = (helpControllerGetTopicsResponse400 | helpControllerGetTopicsResponse401 | helpControllerGetTopicsResponse403 | helpControllerGetTopicsResponse404 | helpControllerGetTopicsResponse409 | helpControllerGetTopicsResponse412 | helpControllerGetTopicsResponse422 | helpControllerGetTopicsResponse429 | helpControllerGetTopicsResponse500) & {
+  headers: Headers;
+};
 
-export type helpControllerGetTopicsResponse = (helpControllerGetTopicsResponseSuccess)
+export const getHelpControllerGetTopicsUrl = (params?: HelpControllerGetTopicsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getHelpControllerGetTopicsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/help/topics`
+  return stringifiedParams.length > 0 ? `/api/help/topics?${stringifiedParams}` : `/api/help/topics`
 }
 
-export const helpControllerGetTopics = async ( options?: RequestInit): Promise<helpControllerGetTopicsResponse> => {
+export const helpControllerGetTopics = async (params?: HelpControllerGetTopicsParams, options?: RequestInit): Promise<helpControllerGetTopicsResponseSuccess> => {
   
-  return customFetch<helpControllerGetTopicsResponse>(getHelpControllerGetTopicsUrl(),
+  return customFetch<helpControllerGetTopicsResponseSuccess>(getHelpControllerGetTopicsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -103,25 +203,79 @@ export type helpControllerGetTopicByIdResponse200 = {
   data: HelpTopicDto
   status: 200
 }
+
+export type helpControllerGetTopicByIdResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type helpControllerGetTopicByIdResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type helpControllerGetTopicByIdResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type helpControllerGetTopicByIdResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type helpControllerGetTopicByIdResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type helpControllerGetTopicByIdResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type helpControllerGetTopicByIdResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type helpControllerGetTopicByIdResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type helpControllerGetTopicByIdResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type helpControllerGetTopicByIdResponseSuccess = (helpControllerGetTopicByIdResponse200) & {
   headers: Headers;
 };
-;
+export type helpControllerGetTopicByIdResponseError = (helpControllerGetTopicByIdResponse400 | helpControllerGetTopicByIdResponse401 | helpControllerGetTopicByIdResponse403 | helpControllerGetTopicByIdResponse404 | helpControllerGetTopicByIdResponse409 | helpControllerGetTopicByIdResponse412 | helpControllerGetTopicByIdResponse422 | helpControllerGetTopicByIdResponse429 | helpControllerGetTopicByIdResponse500) & {
+  headers: Headers;
+};
 
-export type helpControllerGetTopicByIdResponse = (helpControllerGetTopicByIdResponseSuccess)
+export const getHelpControllerGetTopicByIdUrl = (id: string,
+    params?: HelpControllerGetTopicByIdParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getHelpControllerGetTopicByIdUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/help/topics/${id}`
+  return stringifiedParams.length > 0 ? `/api/help/topics/${id}?${stringifiedParams}` : `/api/help/topics/${id}`
 }
 
-export const helpControllerGetTopicById = async (id: string, options?: RequestInit): Promise<helpControllerGetTopicByIdResponse> => {
+export const helpControllerGetTopicById = async (id: string,
+    params?: HelpControllerGetTopicByIdParams, options?: RequestInit): Promise<helpControllerGetTopicByIdResponseSuccess> => {
   
-  return customFetch<helpControllerGetTopicByIdResponse>(getHelpControllerGetTopicByIdUrl(id),
+  return customFetch<helpControllerGetTopicByIdResponseSuccess>(getHelpControllerGetTopicByIdUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -139,13 +293,58 @@ export type helpControllerSearchResponse200 = {
   data: HelpSearchResultDto[]
   status: 200
 }
+
+export type helpControllerSearchResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type helpControllerSearchResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type helpControllerSearchResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type helpControllerSearchResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type helpControllerSearchResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type helpControllerSearchResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type helpControllerSearchResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type helpControllerSearchResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type helpControllerSearchResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type helpControllerSearchResponseSuccess = (helpControllerSearchResponse200) & {
   headers: Headers;
 };
-;
-
-export type helpControllerSearchResponse = (helpControllerSearchResponseSuccess)
+export type helpControllerSearchResponseError = (helpControllerSearchResponse400 | helpControllerSearchResponse401 | helpControllerSearchResponse403 | helpControllerSearchResponse404 | helpControllerSearchResponse409 | helpControllerSearchResponse412 | helpControllerSearchResponse422 | helpControllerSearchResponse429 | helpControllerSearchResponse500) & {
+  headers: Headers;
+};
 
 export const getHelpControllerSearchUrl = (params: HelpControllerSearchParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -159,12 +358,12 @@ export const getHelpControllerSearchUrl = (params: HelpControllerSearchParams,) 
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/help/search?${stringifiedParams}` : `/help/search`
+  return stringifiedParams.length > 0 ? `/api/help/search?${stringifiedParams}` : `/api/help/search`
 }
 
-export const helpControllerSearch = async (params: HelpControllerSearchParams, options?: RequestInit): Promise<helpControllerSearchResponse> => {
+export const helpControllerSearch = async (params: HelpControllerSearchParams, options?: RequestInit): Promise<helpControllerSearchResponseSuccess> => {
   
-  return customFetch<helpControllerSearchResponse>(getHelpControllerSearchUrl(params),
+  return customFetch<helpControllerSearchResponseSuccess>(getHelpControllerSearchUrl(params),
   {      
     ...options,
     method: 'GET'

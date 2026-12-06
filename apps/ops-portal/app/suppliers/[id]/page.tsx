@@ -138,7 +138,7 @@ export default function SupplierDetailPage({ params: paramsPromise }: { params: 
     if (!confirm(tConfirm('archiveOrder'))) return;
     setSaving(true);
     try {
-      await api.suppliersControllerArchive(params.id, {});
+      await api.suppliersControllerArchive(params.id);
       toast.success(tToast('orderArchived'));
       await loadSupplier();
     } catch (err: unknown) {
@@ -151,7 +151,7 @@ export default function SupplierDetailPage({ params: paramsPromise }: { params: 
   const unarchiveSupplier = async () => {
     setSaving(true);
     try {
-      await api.suppliersControllerUnarchive(params.id, {});
+      await api.suppliersControllerUnarchive(params.id);
       toast.success(tToast('orderUnarchived'));
       await loadSupplier();
     } catch (err: unknown) {

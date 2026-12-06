@@ -30,7 +30,7 @@ describe('Credit Control Lifecycle (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     suffix = Math.random().toString(36).substring(7);
 

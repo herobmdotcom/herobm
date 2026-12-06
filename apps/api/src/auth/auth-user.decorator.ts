@@ -10,6 +10,8 @@ export interface JwtUser {
   username: string;
   email: string | null;
   role: string;
+  scopes?: { resource: string; action: string }[] | null;
+  authType?: 'jwt' | 'api_key';
 }
 
 /**

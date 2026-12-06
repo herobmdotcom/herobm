@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -8,6 +8,21 @@ import {
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import { BasePaginationQuery } from '../common/pagination.dto';
+
+export class SalesCreditNoteListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by balance status (e.g. unpaid)',
+  })
+  @IsOptional()
+  @IsString()
+  balanceStatus?: string;
+}
 
 export class CreateSalesCreditNoteLineDto {
   @IsString()
@@ -51,8 +66,6 @@ export class CreateSalesCreditNoteDto {
   @ApiProperty({ type: [CreateSalesCreditNoteLineDto], required: false })
   lines?: CreateSalesCreditNoteLineDto[];
 }
-
-export class EmptyBodyDto {}
 
 export class SalesCreditNoteResponseDto {
   @ApiProperty()

@@ -9,7 +9,10 @@ action: "read"
 routes:
   - "/purchase-orders/returns"
   - "/purchase-orders/returns/new"
+  - "/purchase-orders/returns/:id"
   - "/purchase-debit-notes"
+  - "/purchase-debit-notes/:id"
+  - "/shipments/returns"
 tags: ["purchase-returns", "rtv", "debit-notes", "suppliers", "ap", "purchasing", "email", "pdf", "allocations"]
 fields:
   return_number:

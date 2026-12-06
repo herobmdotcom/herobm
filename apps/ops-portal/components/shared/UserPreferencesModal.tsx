@@ -74,7 +74,7 @@ export default function UserPreferencesModal({ isOpen, onClose }: UserPreference
 
   const handleStart2FaSetup = async () => {
     try {
-      const res = await api.authControllerSetup2Fa({});
+      const res = await api.authControllerSetup2Fa();
       const d = res.data;
       if (d) setSetupData({ secret: d.secret, qrCodeDataUrl: d.qrCodeDataUrl, backupCodes: d.backupCodes });
       setSetupError(null);

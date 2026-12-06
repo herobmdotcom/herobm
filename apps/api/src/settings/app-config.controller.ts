@@ -18,7 +18,7 @@ interface UpdatePayload extends Partial<UpdateAppConfigDto> {
 
 @Controller('settings/app')
 @CasbinResource(SystemResource.SETTINGS)
-@ApiTags('System')
+@ApiTags('Settings')
 export class AppConfigController {
   constructor(
     private readonly appConfigService: AppConfigService,
@@ -71,7 +71,7 @@ export class AppConfigController {
 
     const updated = await this.appConfigService.update(
       updatePayload,
-      user?.userId,
+      user?.username,
     );
     const response = { ...updated } as AppConfigResponse;
     if (response.smtpPassEncrypted) {

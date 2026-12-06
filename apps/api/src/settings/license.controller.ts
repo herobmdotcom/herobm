@@ -1,16 +1,21 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { SystemResource } from '@herobm/shared';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBody,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
   ApiTags,
 } from '@nestjs/swagger';
-import { SkipCasbin } from '../auth/casbin.guard';
+import { CasbinAction, CasbinResource, SkipCasbin } from '../auth/casbin.guard';
 import { LicenseService, LicenseStatus } from './license.service';
-
-import { ThrottlerGuard } from '@nestjs/throttler';
 
 /**
  * ============================================================================
@@ -51,9 +56,8 @@ export class LicenseStatusDto implements LicenseStatus {
 // Allow anyone with a valid token to view or apply a license.
 // This is critical because if the system is read-only, an admin still needs
 // to be able to apply the license key to recover.
-@ApiTags('System')
+@ApiTags('Settings')
 @Controller('settings')
-@UseGuards(ThrottlerGuard)
 @SkipCasbin()
 export class LicenseController {
   constructor(private readonly licenseService: LicenseService) {}
@@ -70,12 +74,14 @@ export class LicenseController {
   }
 
   @Post('license')
-  @SkipCasbin()
+  @HttpCode(HttpStatus.OK)
+  @CasbinResource(SystemResource.SETTINGS)
+  @CasbinAction('write')
   @ApiOperation({
     summary: 'Apply License',
-    description: 'Apply a new license key.',
+    description: 'Apply a new license key (requires settings:write).',
   })
-  @ApiCreatedResponse({ type: LicenseStatusDto })
+  @ApiOkResponse({ type: LicenseStatusDto })
   @ApiBody({
     schema: { type: 'object', properties: { licenseKey: { type: 'string' } } },
   })

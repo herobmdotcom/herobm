@@ -3,10 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface CreateWebhookDto {
   targetUrl: string;
+  /** @minItems 1 */
   eventTypes: string[];
+  /** @maxLength 500 */
+  description?: string;
 }

@@ -4,12 +4,13 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -22,7 +23,6 @@ import {
   AddShipmentLineDto,
   ChangeShipmentStateDto,
   CreateShipmentDto,
-  EmptyBodyDto,
   ShipmentResponseDto,
   UpdateShipmentDto,
   UpdateShipmentLineDto,
@@ -38,7 +38,7 @@ import { eq } from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
-@ApiTags('Warehouse')
+@ApiTags('Fulfillment & Shipments')
 @Controller('sales-orders')
 @CasbinResource(SystemResource.SALES_ORDERS)
 export class OrderShipmentsController {
@@ -139,13 +139,13 @@ export class OrderShipmentsController {
   }
 
   @Post(':id/shipments/:shipmentId/cancel')
-  @ApiCreatedResponse({ type: ShipmentResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: ShipmentResponseDto })
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Cancel Shipment',
     description: 'Cancel an open shipment and revert picked inventory.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   cancelShipment(
     @Param('id') _id: string,
     @Param('shipmentId') shipmentId: string,

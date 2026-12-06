@@ -13,6 +13,7 @@ import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { RolesService } from '../roles/roles.service';
 import { CreateUserDto, UpdateUserDto } from './dto';
 
 /**
@@ -35,7 +36,19 @@ const BCRYPT_ROUNDS = 10;
 export class UsersService {
   private readonly logger = new Logger(UsersService.name);
 
-  constructor(@Inject(DRIZZLE) private db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private db: DrizzleDB,
+    private readonly rolesService: RolesService,
+  ) {}
+
+  private async assertRoleExists(role: string): Promise<void> {
+    const exists = await this.rolesService.roleExists(role);
+    if (!exists) {
+      throw new BadRequestException(
+        `Role '${role}' does not exist. Create it in Roles & Permissions first.`,
+      );
+    }
+  }
 
   async findAll() {
     const userRows = await this.db
@@ -96,6 +109,7 @@ export class UsersService {
   }
 
   async create(dto: CreateUserDto, actor: string) {
+    await this.assertRoleExists(dto.role);
     const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
 
     const result = await this.db.transaction(async (tx) => {
@@ -148,12 +162,17 @@ export class UsersService {
       );
     }
 
+    // ── Validate target role exists in Casbin ─────────────────────────
+    if (dto.role !== undefined && dto.role !== target.role) {
+      await this.assertRoleExists(dto.role);
+    }
+
     // ── Last-admin guard (Finding 2) — role demotion ───────────────────
     if (target.role === 'admin' && dto.role && dto.role !== 'admin') {
       await this.assertNotLastAdmin(id);
     }
 
-    const updatePayload: Record<string, unknown> = {};
+    const updatePayload: Partial<typeof users.$inferInsert> = {};
     const auditChanges: Record<string, unknown> = {};
 
     if (dto.role !== undefined && dto.role !== target.role) {

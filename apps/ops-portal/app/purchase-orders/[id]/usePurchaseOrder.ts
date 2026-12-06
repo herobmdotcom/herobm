@@ -306,7 +306,7 @@ export function usePurchaseOrder(id: string) {
     if (!confirm(tConfirm('archiveOrder'))) return;
     setSaving(true);
     try {
-      await api.purchaseOrdersControllerArchive(id, {});
+      await api.purchaseOrdersControllerArchive(id);
       toast.success(tToast('orderArchived'));
       await loadOrder(undefined, false);
     } catch (err) {
@@ -319,7 +319,7 @@ export function usePurchaseOrder(id: string) {
   const unarchivePurchaseOrder = async () => {
     setSaving(true);
     try {
-      await api.purchaseOrdersControllerUnarchive(id, {});
+      await api.purchaseOrdersControllerUnarchive(id);
       toast.success(tToast('orderUnarchived'));
       await loadOrder(undefined, false);
     } catch (err) {

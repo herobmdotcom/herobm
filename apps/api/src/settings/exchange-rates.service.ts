@@ -130,12 +130,18 @@ export class ExchangeRatesService {
       const audit = calculateAuditTrail(dto, existing, AuditMode.DIFF);
 
       if (audit.hasChanges) {
+        const { effectiveDate: changedEffectiveDate, ...otherChanges } =
+          audit.changes;
+        const rateUpdate: Partial<typeof exchangeRates.$inferInsert> = {
+          ...otherChanges,
+          updatedOn: new Date(),
+        };
+        if (changedEffectiveDate !== undefined) {
+          rateUpdate.effectiveDate = new Date(changedEffectiveDate);
+        }
         const rows = await tx
           .update(exchangeRates)
-          .set({
-            ...audit.changes,
-            updatedOn: new Date(),
-          } as typeof exchangeRates.$inferInsert)
+          .set(rateUpdate)
           .where(eq(exchangeRates.exchangeRateId, id))
           .returning();
 

@@ -3,11 +3,12 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface CreateReportDto {
   name: string;
+  /** @pattern /^[a-z0-9][a-z0-9-]{0,99}$/ */
   slug: string;
   description?: string;
   template: string;

@@ -4,14 +4,17 @@ title: "Reporting & PDF Templates"
 description: "Generate operational reports, analyze business data, and design branded PDF documents using Typst."
 category: "Reporting"
 order: 27
-resource: "reports"
+resource: "report"
 action: "read"
 routes:
   - "/reporting"
+  - "/reporting/:slug"
   - "/reporting/config"
   - "/reporting/config/new"
+  - "/reporting/config/:id"
   - "/admin/settings/pdf-templates"
   - "/admin/settings/pdf-templates/new"
+  - "/admin/settings/pdf-templates/:id"
 tags: ["reporting", "analytics", "pdf", "typst", "templates", "exports", "branding", "settings"]
 fields:
   report_type:
@@ -25,7 +28,7 @@ fields:
     summary: "Declarative document markup defining layout, typography, logos, and tables."
 related:
   - "sales-orders"
-  - "inventory"
+  - "inventory-management"
   - "general-ledger"
   - "admin-settings"
 ---
@@ -159,7 +162,7 @@ To keep custom Typst templates and modular header/footer fragments clean, concis
 
 ### 1. Running an Operational Report
 1. Go to **Reporting** → **Reports** (`/reporting`).
-2. Select a report from the catalog (e.g. Sales Margin by Product).
+2. Select a report from the catalog (e.g. Sales Margin by Product, **Sales by Part**, Inventory Valuation, Debtors Aging).
 3. Set your date filters and grouping parameters.
 4. Click **Run Report** to view on screen or **Export to CSV/Excel**.
 
@@ -169,10 +172,22 @@ To keep custom Typst templates and modular header/footer fragments clean, concis
 3. Select your desired font family or type a custom font name.
 4. Changes are automatically saved in real-time.
 
-### 3. Customizing a Document Template
+### 3. Customizing a Document Template & Group-Level Hook Overrides
 1. Go to **Administration** → **Settings** → **PDF Templates** (`/admin/settings/pdf-templates`).
 2. Switch to the **Templates** tab and use the search bar to locate your template (e.g. `Sales Invoice`, `Purchase Order`).
-3. Click the template name or **Edit** to open the template designer.
+3. Click the template name or **Edit** (`/admin/settings/pdf-templates/:id`) to open the template designer.
 4. Edit the Typst markup in the integrated code editor and click **Generate Preview** to view the live rendering.
 5. Click **Save** to publish the customized template.
+6. To override a document hook for a specific **Customer Group** or **Supplier Group** (`customer_group_pdf_hooks` / `supplier_group_pdf_hooks`), open **Admin** → **Customer Groups** or **Supplier Groups** and open the **PDF Templates** slide-over on the group row.
+
+### 4. Exporting & Importing PDF Template Bundles (CLI)
+Administrators can migrate custom Typst templates, hook assignments, group overrides, and branding settings between environments via the API bundle utility:
+
+```bash
+# Export templates, hook overrides, and branding to JSON
+make export-pdf-templates FILE=./pdf-templates-bundle.json
+
+# Import bundle into another HeroBM instance
+make import-pdf-templates FILE=./pdf-templates-bundle.json
+```
 

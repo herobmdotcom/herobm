@@ -17,7 +17,7 @@ import {
   RESOURCE_TYPE,
 } from '@herobm/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -32,7 +32,10 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PaginationQuery } from '../common/pagination';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination';
 import { IsPercentage } from '../common/validators/is-percentage.decorator';
 
 export class CreateProjectDto {
@@ -124,6 +127,14 @@ export class CreateProjectDto {
   discountPercentage?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
+
+  @ApiPropertyOptional({
     description: 'Trading / Payment terms ID override for the project',
   })
   @IsOptional()
@@ -213,6 +224,14 @@ export class UpdateProjectDto {
   discountPercentage?: number;
 
   @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
+
+  @ApiPropertyOptional({
     description: 'Trading / Payment terms ID override for the project',
   })
   @IsOptional()
@@ -235,16 +254,24 @@ export class ProjectStateTransitionDto {
   reason?: string;
 }
 
-export class ProjectQueryDto extends PaginationQuery {
+export class ProjectQueryDto extends BasePaginationQuery {
   @ApiPropertyOptional({ description: 'Filter by customer ID' })
   @IsOptional()
   @IsUUID()
-  declare customerId?: string;
+  customerId?: string;
 
   @ApiPropertyOptional({ description: 'Filter by delivery stage' })
   @IsOptional()
   @IsString()
   stage?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.values(PROJECT_STATE),
+    description: 'Filter by lifecycle state code',
+  })
+  @IsOptional()
+  @IsEnum(PROJECT_STATE)
+  state?: ProjectState;
 
   @ApiPropertyOptional({
     enum: Object.values(PROJECT_STATE),
@@ -256,7 +283,8 @@ export class ProjectQueryDto extends PaginationQuery {
 
   @ApiPropertyOptional({
     enum: Object.values(PROJECT_STATE),
-    description: 'Filter by status (alias for stateCode)',
+    deprecated: true,
+    description: 'Deprecated alias for state',
   })
   @IsOptional()
   @IsEnum(PROJECT_STATE)
@@ -270,7 +298,7 @@ export class ProjectQueryDto extends PaginationQuery {
   @ApiPropertyOptional({ description: 'Filter by CRM opportunity ID' })
   @IsOptional()
   @IsUUID()
-  declare opportunityId?: string;
+  opportunityId?: string;
 }
 
 export class CreateProjectTaskDto {
@@ -392,8 +420,9 @@ export class ProjectResourceQueryDto {
   @IsString()
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Boolean active filter' })
+  @ApiPropertyOptional({ description: 'Boolean active filter', type: Boolean })
   @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
   @IsBoolean()
   isActive?: boolean;
 }
@@ -563,6 +592,14 @@ export class CreateProjectBudgetLineDto {
   @IsOptional()
   @IsPercentage()
   discountPercentage?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class UpdateProjectBudgetLineDto {
@@ -613,6 +650,14 @@ export class UpdateProjectBudgetLineDto {
   @IsOptional()
   @IsPercentage()
   discountPercentage?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class IssueInventoryDto {
@@ -672,6 +717,14 @@ export class IssueInventoryDto {
   @IsOptional()
   @IsPercentage()
   discountPercentage?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class ReturnInventoryDto {
@@ -751,6 +804,14 @@ export class ConsumeResourceDto {
   @IsPercentage()
   discountPercentage?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
+
   @ApiPropertyOptional({ description: 'Date of resource usage' })
   @IsOptional()
   @IsDateString()
@@ -805,6 +866,14 @@ export class UpdateProjectLedgerEntryDto {
   @IsPercentage()
   discountPercentage?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
+
   @ApiPropertyOptional({ description: 'Date of resource usage / posting' })
   @IsOptional()
   @IsDateString()
@@ -839,7 +908,7 @@ export class SetLedgerEntryBillableDto {
   isBillable!: boolean;
 }
 
-export class ProjectLedgerQueryDto extends PaginationQuery {
+export class ProjectLedgerQueryDto extends BasePaginationQuery {
   @ApiPropertyOptional({ description: 'Filter by task ID' })
   @IsOptional()
   @IsUUID()
@@ -855,13 +924,18 @@ export class ProjectLedgerQueryDto extends PaginationQuery {
   @IsEnum(PROJECT_LEDGER_ENTRY_TYPE)
   entryType?: ProjectLedgerEntryType;
 
-  @ApiPropertyOptional({ description: 'Filter by billable flag' })
+  @ApiPropertyOptional({
+    description: 'Filter by billable flag',
+    type: Boolean,
+  })
   @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
   @IsBoolean()
   isBillable?: boolean;
 
-  @ApiPropertyOptional({ description: 'Filter by billed flag' })
+  @ApiPropertyOptional({ description: 'Filter by billed flag', type: Boolean })
   @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
   @IsBoolean()
   isBilled?: boolean;
 
@@ -918,6 +992,14 @@ export class ConsumeExpenseDto {
   @IsOptional()
   @IsPercentage()
   discountPercentage?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 
   @ApiPropertyOptional({ description: 'Date of expense posting' })
   @IsOptional()
@@ -1077,6 +1159,15 @@ export class ProjectResponseDto {
 
   @ApiPropertyOptional()
   discountPercentage?: string | null;
+
+  @ApiPropertyOptional({ type: Date, nullable: true })
+  discountLimitOverrideAt?: Date | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  discountLimitOverrideBy?: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  discountLimitOverrideReason?: string | null;
 
   @ApiPropertyOptional()
   tradingTermsId?: string | null;
@@ -1530,8 +1621,6 @@ export class ProjectNoteResponseDto {
   createdOn!: Date;
 }
 
-export class EmptyBodyDto {}
-
 export class ProjectSettingsResponseDto {
   @ApiPropertyOptional()
   settingsId?: string;
@@ -1581,6 +1670,14 @@ export class BillProjectLineDto {
   @IsPercentage()
   discountPercentage?: number;
 
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
+
   @ApiPropertyOptional({ description: 'Tax category ID' })
   @IsOptional()
   @IsUUID()
@@ -1623,6 +1720,14 @@ export class BillProjectDto {
   @ValidateNested({ each: true })
   @Type(() => BillProjectLineDto)
   lines!: BillProjectLineDto[];
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class ProjectBillingResponseDto {

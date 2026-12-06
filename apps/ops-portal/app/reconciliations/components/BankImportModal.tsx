@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 // eslint-disable-next-line no-restricted-imports -- External API integration boundaries where exact types are unknown.
-import { getToken, apiFetch, reportError } from '@/lib/api';
+import { apiFetch, reportError } from '@/lib/api';
 import * as api from '@herobm/sdk';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage } from '@herobm/shared';

@@ -5,7 +5,7 @@
  * and the includeArchived toggle — ensuring it sends the canonical q=
  * parameter and constructs paginated URLs correctly.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DataGrid from '../DataGrid';
 import { customFetch } from '@herobm/sdk';
@@ -92,7 +92,31 @@ describe('DataGrid', () => {
 
     await waitFor(() => {
       expect(mockCustomFetch).toHaveBeenCalledTimes(1);
+      expect(mockCustomFetch).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/api\/products\?/),
+        expect.objectContaining({ method: 'GET' }),
+      );
     });
+  });
+
+  it('deduplicates query parameters when endpoint already contains limit', async () => {
+    render(
+      <DataGrid
+        endpoint="/api/sales-invoices?customerId=cust-1&days=0&limit=50"
+        columns={[{ field: 'name', headerName: 'Name' }]}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(mockCustomFetch).toHaveBeenCalledTimes(1);
+    });
+
+    const requestedUrl = mockCustomFetch.mock.calls[0][0] as string;
+    const [, queryString] = requestedUrl.split('?');
+    const params = new URLSearchParams(queryString);
+    expect(params.get('customerId')).toBe('cust-1');
+    expect(params.get('days')).toBe('0');
+    expect(params.getAll('limit')).toHaveLength(1);
   });
 
   it('enables client-side pagination when rowData is provided and limit is set', async () => {
@@ -473,5 +497,84 @@ describe('DataGrid — localStorage helpers', () => {
       event: { target: childSpan },
     });
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('synchronously renders a semantic print table on beforeprint and unmounts it on afterprint', async () => {
+    const rows = [
+      {
+        invoiceLineId: 'line-1',
+        productNumber: 'PART-100',
+        description: 'Hydraulic Valve',
+        amount: 250.5,
+        internalSecret: 'HIDDEN',
+      },
+      {
+        invoiceLineId: 'line-2',
+        productNumber: 'PART-200',
+        description: null,
+        amount: 99,
+        internalSecret: 'HIDDEN-2',
+      },
+    ];
+
+    render(
+      <DataGrid
+        rowData={rows}
+        rowIdField="invoiceLineId"
+        columns={[
+          {
+            field: 'productNumber',
+            headerName: 'Part Number',
+            cellRenderer: (p: { value?: string }) => <span>{p.value}</span>,
+          },
+          {
+            field: 'description',
+            headerName: 'Description',
+            valueFormatter: (p: { value?: string | null }) => p.value || '—',
+          },
+          {
+            field: 'amount',
+            headerName: 'Amount',
+            type: 'numericColumn',
+            valueFormatter: (p: { value?: number }) => `$${Number(p.value).toFixed(2)}`,
+          },
+          {
+            field: 'internalSecret',
+            headerName: 'Internal',
+            hide: true,
+          },
+        ]}
+      />,
+    );
+
+    // Not mounted on screen before printing
+    expect(screen.queryByTestId('datagrid-print-table')).not.toBeInTheDocument();
+
+    // Firing beforeprint synchronously commits the print table
+    act(() => {
+      window.dispatchEvent(new Event('beforeprint'));
+    });
+
+    const printContainer = screen.getByTestId('datagrid-print-table');
+    expect(printContainer).toBeInTheDocument();
+
+    const table = within(printContainer).getByRole('table');
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.map((h) => h.textContent)).toEqual(['Part Number', 'Description', 'Amount']);
+    expect(headers[2]).toHaveClass('numeric');
+    expect(within(table).queryByText('Internal')).not.toBeInTheDocument();
+
+    expect(within(table).getByText('PART-100')).toBeInTheDocument();
+    expect(within(table).getByText('Hydraulic Valve')).toBeInTheDocument();
+    expect(within(table).getByText('$250.50')).toBeInTheDocument();
+    expect(within(table).getByText('PART-200')).toBeInTheDocument();
+    expect(within(table).getByText('$99.00')).toBeInTheDocument();
+    expect(within(table).queryByText('HIDDEN')).not.toBeInTheDocument();
+
+    // Firing afterprint cleans up the print table
+    act(() => {
+      window.dispatchEvent(new Event('afterprint'));
+    });
+    expect(screen.queryByTestId('datagrid-print-table')).not.toBeInTheDocument();
   });
 });

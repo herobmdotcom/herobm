@@ -14,7 +14,6 @@ import {
   Req,
   Res,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -27,7 +26,7 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -38,10 +37,7 @@ import {
 } from '../../auth/casbin.guard';
 import { Public } from '../../auth/public.decorator';
 import { RATE_LIMITS } from '../config/throttler.config';
-import {
-  StorageDeleteResponseDto,
-  StorageFileResponseDto,
-} from './storage.dto';
+import { SuccessResponseDto, StorageFileResponseDto } from './storage.dto';
 import { StorageService } from './storage.service';
 
 @ApiTags('Storage')
@@ -55,7 +51,6 @@ export class StorageController {
   @Get('images/*path')
   @SkipCasbin()
   @Public()
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: RATE_LIMITS.DEFAULT })
   @ApiParam({
     name: 'path',
@@ -80,7 +75,14 @@ export class StorageController {
     @Param('path') _pathParam?: string,
   ) {
     const match = req.url.split('?')[0].match(/\/images\/(.+)$/);
-    const imagePath = match ? decodeURIComponent(match[1]) : '';
+    let imagePath = '';
+    if (match) {
+      try {
+        imagePath = decodeURIComponent(match[1]);
+      } catch {
+        throw new BadRequestException('Invalid image path encoding');
+      }
+    }
     if (!imagePath) {
       throw new NotFoundException('Image not found');
     }
@@ -105,6 +107,11 @@ export class StorageController {
 
     const contentType = mimeTypes[ext] || 'application/octet-stream';
     res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (ext === '.svg') {
+      res.setHeader('Content-Disposition', 'attachment');
+    }
     res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
     fs.createReadStream(fullPath).pipe(res);
   }
@@ -117,7 +124,9 @@ export class StorageController {
     required: false,
     description: 'Storage category (default: reports)',
   })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   @CasbinAction('write')
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -134,7 +143,7 @@ export class StorageController {
   @ApiOperation({
     summary: 'Upload Storage Image',
     description:
-      'Upload an image into a storage category (default: reports, max 5MB).',
+      'Upload a raster image into a storage category (default: reports, max 5MB).',
   })
   async uploadImage(
     @UploadedFile() file: Express.Multer.File,
@@ -143,16 +152,10 @@ export class StorageController {
     if (!file) {
       throw new BadRequestException('No image file uploaded');
     }
-    const allowed = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'image/svg+xml',
-    ];
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowed.includes(file.mimetype.toLowerCase())) {
       throw new BadRequestException(
-        'Invalid image format. Allowed: JPG, PNG, WebP, GIF, SVG',
+        'Invalid image format. Allowed: JPG, PNG, WebP, GIF',
       );
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -180,7 +183,7 @@ export class StorageController {
   }
 
   @Delete('images/*path')
-  @ApiOkResponse({ type: StorageDeleteResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   @ApiParam({
     name: 'path',
     type: String,
@@ -194,7 +197,14 @@ export class StorageController {
   })
   async deleteImage(@Req() req: Request, @Param('path') _pathParam?: string) {
     const match = req.url.split('?')[0].match(/\/images\/(.+)$/);
-    const imagePath = match ? decodeURIComponent(match[1]) : '';
+    let imagePath = '';
+    if (match) {
+      try {
+        imagePath = decodeURIComponent(match[1]);
+      } catch {
+        throw new BadRequestException('Invalid image path encoding');
+      }
+    }
     if (!imagePath) {
       throw new NotFoundException('Image path not specified');
     }

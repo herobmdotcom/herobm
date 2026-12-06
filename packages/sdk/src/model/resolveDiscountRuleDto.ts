@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { ResolveDiscountRuleDtoOwnerType } from './resolveDiscountRuleDtoOwnerType';
 
@@ -11,5 +11,8 @@ export interface ResolveDiscountRuleDto {
   ownerType: ResolveDiscountRuleDtoOwnerType;
   /** @nullable */
   productGroupId: string | null;
-  discountPercentage: string;
+  /** @nullable */
+  discountPercentage: string | null;
+  /** @nullable */
+  maxDiscountPercentage: string | null;
 }

@@ -44,7 +44,7 @@ describe('API E2E — Ledger Symmetry Register', () => {
     token: string,
   ): Promise<LedgerSnapshot> => {
     const tbRes = await request(app.getHttpServer())
-      .get(`/api/gl/trial-balance?startDate=2000-01-01&endDate=2099-12-31`)
+      .get(`/api/gl/trial-balance?periodStart=2000-01-01&asOfDate=2099-12-31`)
       .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
@@ -127,8 +127,8 @@ describe('API E2E — Ledger Symmetry Register', () => {
           .post(`/api/sales-orders/${ctx.salesOrderId}/picking/lines/${lineId}`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({ binId: ctx.validBinId, quantity: '2' });
-        if (pickRes.status !== 201) console.error('Pick Error:', pickRes.body);
-        expect(pickRes.status).toBe(201);
+        if (pickRes.status !== 200) console.error('Pick Error:', pickRes.body);
+        expect(pickRes.status).toBe(200);
 
         ctx.salesOrderLineId = lineId;
 
@@ -228,9 +228,9 @@ describe('API E2E — Ledger Symmetry Register', () => {
               },
             ],
           });
-        if (recvRes.status !== 201)
+        if (recvRes.status !== 200)
           console.error('Sales Return Receive Error:', recvRes.body);
-        expect(recvRes.status).toBe(201);
+        expect(recvRes.status).toBe(200);
       },
       action: async (app, ctx) => {
         // Change return state to "processed" to hit GL
@@ -446,8 +446,8 @@ describe('API E2E — Ledger Symmetry Register', () => {
           .post(`/api/sales-orders/${ctx.shipOrderId}/picking/lines/${lineId}`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({ binId: ctx.validBinId, quantity: '2' });
-        if (pickRes.status !== 201) console.error('Pick Error:', pickRes.body);
-        expect(pickRes.status).toBe(201);
+        if (pickRes.status !== 200) console.error('Pick Error:', pickRes.body);
+        expect(pickRes.status).toBe(200);
       },
       action: async (app, ctx) => {
         const shipRes = await request(app.getHttpServer())
@@ -528,27 +528,27 @@ describe('API E2E — Ledger Symmetry Register', () => {
           )
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({ binId: transferBinId, quantity: '1' });
-        if (pickRes.status !== 201)
+        if (pickRes.status !== 200)
           console.error('Transfer Pick Error:', pickRes.body);
-        expect(pickRes.status).toBe(201);
+        expect(pickRes.status).toBe(200);
       },
       action: async (app, ctx) => {
         const shipRes = await request(app.getHttpServer())
           .post(`/api/transfers/${ctx.shipTransferId}/ship`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({});
-        if (shipRes.status !== 200 && shipRes.status !== 201)
+        if (shipRes.status !== 200)
           console.error('Transfer Ship Error:', shipRes.body);
-        expect([200, 201]).toContain(shipRes.status);
+        expect(shipRes.status).toBe(200);
       },
       inverseAction: async (app, ctx) => {
         const cancelRes = await request(app.getHttpServer())
           .post(`/api/transfers/${ctx.shipTransferId}/cancel-shipment`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({});
-        if (cancelRes.status !== 200 && cancelRes.status !== 201)
+        if (cancelRes.status !== 200)
           console.error('Cancel Shipment Error:', cancelRes.body);
-        expect([200, 201]).toContain(cancelRes.status);
+        expect(cancelRes.status).toBe(200);
       },
     },
     {
@@ -610,9 +610,9 @@ describe('API E2E — Ledger Symmetry Register', () => {
           .post(`/api/goods-received/${ctx.receiptId}/cancel`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
           .send({});
-        if (cancelRes.status !== 200 && cancelRes.status !== 201)
+        if (cancelRes.status !== 200)
           console.error('Cancel GR Error:', cancelRes.body);
-        expect([200, 201]).toContain(cancelRes.status);
+        expect(cancelRes.status).toBe(200);
       },
     },
     {
@@ -638,9 +638,9 @@ describe('API E2E — Ledger Symmetry Register', () => {
       },
       inverseAction: async (app, ctx) => {
         await request(app.getHttpServer())
-          .post(`/api/payments/${ctx.supplierPaymentId}/cancel`)
+          .patch(`/api/payments/${ctx.supplierPaymentId}/cancel`)
           .set('Authorization', `Bearer ${ctx.adminToken}`)
-          .send({});
+          .expect(200);
       },
     },
     {
@@ -687,13 +687,13 @@ describe('API E2E — Ledger Symmetry Register', () => {
     ).compile();
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     console.log('before adminLogin');
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     const adminToken = adminLogin.body.access_token;
 
     console.log('before accountsRes');

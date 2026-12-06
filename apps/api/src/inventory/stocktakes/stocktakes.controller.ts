@@ -1,4 +1,4 @@
-import { SystemResource, type StocktakeState } from '@herobm/shared';
+import { SystemResource } from '@herobm/shared';
 import {
   Body,
   Controller,
@@ -15,12 +15,11 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { AuthUser, type JwtUser } from '../../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../../auth/casbin.guard';
-import { ApiPaginatedResponse, PaginationQuery } from '../../common/pagination';
+import { ApiPaginatedResponse } from '../../common/pagination';
 import {
   AddStocktakeUnlistedProductDto,
   BatchRecordStocktakeCountsDto,
@@ -28,7 +27,10 @@ import {
   MarkStocktakeBinEmptyDto,
   RecordStocktakeCountDto,
   StocktakeCountResponseDto,
+  StocktakeCountsQueryDto,
   StocktakeLineResponseDto,
+  StocktakeLinesQueryDto,
+  StocktakeListQueryDto,
   StocktakeResponseDto,
   StocktakeStateTransitionDto,
   StocktakeSuccessResponseDto,
@@ -68,18 +70,8 @@ export class StocktakesController {
       'Retrieve a paginated list of stocktakes with aggregate progress metrics.',
   })
   @ApiPaginatedResponse(StocktakeResponseDto)
-  @ApiQuery({ name: 'locationId', required: false })
-  @ApiQuery({ name: 'stateCode', required: false })
-  findAll(
-    @Query() query: PaginationQuery,
-    @Query('locationId') locationId?: string,
-    @Query('stateCode') stateCode?: StocktakeState,
-  ) {
-    return this.stocktakesQueryService.findAll({
-      ...query,
-      locationId,
-      stateCode,
-    });
+  findAll(@Query() query: StocktakeListQueryDto) {
+    return this.stocktakesQueryService.findAll(query);
   }
 
   @Get(':id')
@@ -144,34 +136,8 @@ export class StocktakesController {
       'Retrieve paginated lines for a stocktake. Expected quantities are masked during blind count in open state.',
   })
   @ApiPaginatedResponse(StocktakeLineResponseDto)
-  @ApiQuery({
-    name: 'status',
-    required: false,
-    enum: [
-      'uncounted',
-      'counted',
-      'discrepancies',
-      'match',
-      'surplus',
-      'shortage',
-    ],
-  })
-  @ApiQuery({ name: 'isUnlisted', required: false, type: Boolean })
-  @ApiQuery({ name: 'binId', required: false, type: String })
-  findLines(
-    @Param('id') id: string,
-    @Query() query: PaginationQuery,
-    @Query('status') status?: string,
-    @Query('isUnlisted') isUnlisted?: boolean,
-    @Query('binId') binId?: string,
-  ) {
-    return this.stocktakesQueryService.findLines(id, {
-      ...query,
-      status,
-      isUnlisted:
-        isUnlisted !== undefined ? String(isUnlisted) === 'true' : undefined,
-      binId,
-    });
+  findLines(@Param('id') id: string, @Query() query: StocktakeLinesQueryDto) {
+    return this.stocktakesQueryService.findLines(id, query);
   }
 
   @Post(':id/lines')
@@ -240,19 +206,8 @@ export class StocktakesController {
       'Retrieve the append-only scan/count log for audit and concurrency verification.',
   })
   @ApiPaginatedResponse(StocktakeCountResponseDto)
-  @ApiQuery({ name: 'productId', required: false })
-  @ApiQuery({ name: 'binId', required: false })
-  findCounts(
-    @Param('id') id: string,
-    @Query() query: PaginationQuery,
-    @Query('productId') productId?: string,
-    @Query('binId') binId?: string,
-  ) {
-    return this.stocktakesQueryService.findCounts(id, {
-      ...query,
-      productId,
-      binId,
-    });
+  findCounts(@Param('id') id: string, @Query() query: StocktakeCountsQueryDto) {
+    return this.stocktakesQueryService.findCounts(id, query);
   }
 
   @Post(':id/counts')

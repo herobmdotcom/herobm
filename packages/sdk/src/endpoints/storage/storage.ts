@@ -3,14 +3,15 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
+  ErrorResponseDto,
   StorageControllerListImagesParams,
   StorageControllerUploadImageBody,
   StorageControllerUploadImageParams,
-  StorageDeleteResponseDto,
-  StorageFileResponseDto
+  StorageFileResponseDto,
+  SuccessResponseDto
 } from '../../model';
 
 import { customFetch } from '../../mutator';
@@ -23,25 +24,60 @@ export type storageControllerStreamImageResponse200 = {
   data: Blob
   status: 200
 }
+
+export type storageControllerStreamImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type storageControllerStreamImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type storageControllerStreamImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type storageControllerStreamImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type storageControllerStreamImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type storageControllerStreamImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type storageControllerStreamImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type storageControllerStreamImageResponseSuccess = (storageControllerStreamImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type storageControllerStreamImageResponse = (storageControllerStreamImageResponseSuccess)
+export type storageControllerStreamImageResponseError = (storageControllerStreamImageResponse400 | storageControllerStreamImageResponse404 | storageControllerStreamImageResponse409 | storageControllerStreamImageResponse412 | storageControllerStreamImageResponse422 | storageControllerStreamImageResponse429 | storageControllerStreamImageResponse500) & {
+  headers: Headers;
+};
 
 export const getStorageControllerStreamImageUrl = (path: string,) => {
 
 
   
 
-  return `/storage/images/${path}`
+  return `/api/storage/images/${path}`
 }
 
-export const storageControllerStreamImage = async (path: string, options?: RequestInit): Promise<storageControllerStreamImageResponse> => {
+export const storageControllerStreamImage = async (path: string, options?: RequestInit): Promise<storageControllerStreamImageResponseSuccess> => {
   
-  return customFetch<storageControllerStreamImageResponse>(getStorageControllerStreamImageUrl(path),
+  return customFetch<storageControllerStreamImageResponseSuccess>(getStorageControllerStreamImageUrl(path),
   {      
     ...options,
     method: 'GET'
@@ -56,28 +92,73 @@ export const storageControllerStreamImage = async (path: string, options?: Reque
  * @summary Delete Storage Image
  */
 export type storageControllerDeleteImageResponse200 = {
-  data: StorageDeleteResponseDto
+  data: SuccessResponseDto
   status: 200
+}
+
+export type storageControllerDeleteImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type storageControllerDeleteImageResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type storageControllerDeleteImageResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type storageControllerDeleteImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type storageControllerDeleteImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type storageControllerDeleteImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type storageControllerDeleteImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type storageControllerDeleteImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type storageControllerDeleteImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type storageControllerDeleteImageResponseSuccess = (storageControllerDeleteImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type storageControllerDeleteImageResponse = (storageControllerDeleteImageResponseSuccess)
+export type storageControllerDeleteImageResponseError = (storageControllerDeleteImageResponse400 | storageControllerDeleteImageResponse401 | storageControllerDeleteImageResponse403 | storageControllerDeleteImageResponse404 | storageControllerDeleteImageResponse409 | storageControllerDeleteImageResponse412 | storageControllerDeleteImageResponse422 | storageControllerDeleteImageResponse429 | storageControllerDeleteImageResponse500) & {
+  headers: Headers;
+};
 
 export const getStorageControllerDeleteImageUrl = (path: string,) => {
 
 
   
 
-  return `/storage/images/${path}`
+  return `/api/storage/images/${path}`
 }
 
-export const storageControllerDeleteImage = async (path: string, options?: RequestInit): Promise<storageControllerDeleteImageResponse> => {
+export const storageControllerDeleteImage = async (path: string, options?: RequestInit): Promise<storageControllerDeleteImageResponseSuccess> => {
   
-  return customFetch<storageControllerDeleteImageResponse>(getStorageControllerDeleteImageUrl(path),
+  return customFetch<storageControllerDeleteImageResponseSuccess>(getStorageControllerDeleteImageUrl(path),
   {      
     ...options,
     method: 'DELETE'
@@ -88,20 +169,65 @@ export const storageControllerDeleteImage = async (path: string, options?: Reque
 
 
 /**
- * Upload an image into a storage category (default: reports, max 5MB).
+ * Upload a raster image into a storage category (default: reports, max 5MB).
  * @summary Upload Storage Image
  */
 export type storageControllerUploadImageResponse200 = {
   data: StorageFileResponseDto
   status: 200
 }
+
+export type storageControllerUploadImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type storageControllerUploadImageResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type storageControllerUploadImageResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type storageControllerUploadImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type storageControllerUploadImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type storageControllerUploadImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type storageControllerUploadImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type storageControllerUploadImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type storageControllerUploadImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type storageControllerUploadImageResponseSuccess = (storageControllerUploadImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type storageControllerUploadImageResponse = (storageControllerUploadImageResponseSuccess)
+export type storageControllerUploadImageResponseError = (storageControllerUploadImageResponse400 | storageControllerUploadImageResponse401 | storageControllerUploadImageResponse403 | storageControllerUploadImageResponse404 | storageControllerUploadImageResponse409 | storageControllerUploadImageResponse412 | storageControllerUploadImageResponse422 | storageControllerUploadImageResponse429 | storageControllerUploadImageResponse500) & {
+  headers: Headers;
+};
 
 export const getStorageControllerUploadImageUrl = (params?: StorageControllerUploadImageParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -115,17 +241,17 @@ export const getStorageControllerUploadImageUrl = (params?: StorageControllerUpl
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/storage/images?${stringifiedParams}` : `/storage/images`
+  return stringifiedParams.length > 0 ? `/api/storage/images?${stringifiedParams}` : `/api/storage/images`
 }
 
 export const storageControllerUploadImage = async (storageControllerUploadImageBody: StorageControllerUploadImageBody,
-    params?: StorageControllerUploadImageParams, options?: RequestInit): Promise<storageControllerUploadImageResponse> => {
+    params?: StorageControllerUploadImageParams, options?: RequestInit): Promise<storageControllerUploadImageResponseSuccess> => {
     const formData = new FormData();
 if(storageControllerUploadImageBody.file !== undefined) {
  formData.append(`file`, storageControllerUploadImageBody.file)
  }
 
-  return customFetch<storageControllerUploadImageResponse>(getStorageControllerUploadImageUrl(params),
+  return customFetch<storageControllerUploadImageResponseSuccess>(getStorageControllerUploadImageUrl(params),
   {      
     ...options,
     method: 'POST'
@@ -144,13 +270,58 @@ export type storageControllerListImagesResponse200 = {
   data: StorageFileResponseDto[]
   status: 200
 }
+
+export type storageControllerListImagesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type storageControllerListImagesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type storageControllerListImagesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type storageControllerListImagesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type storageControllerListImagesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type storageControllerListImagesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type storageControllerListImagesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type storageControllerListImagesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type storageControllerListImagesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type storageControllerListImagesResponseSuccess = (storageControllerListImagesResponse200) & {
   headers: Headers;
 };
-;
-
-export type storageControllerListImagesResponse = (storageControllerListImagesResponseSuccess)
+export type storageControllerListImagesResponseError = (storageControllerListImagesResponse400 | storageControllerListImagesResponse401 | storageControllerListImagesResponse403 | storageControllerListImagesResponse404 | storageControllerListImagesResponse409 | storageControllerListImagesResponse412 | storageControllerListImagesResponse422 | storageControllerListImagesResponse429 | storageControllerListImagesResponse500) & {
+  headers: Headers;
+};
 
 export const getStorageControllerListImagesUrl = (params?: StorageControllerListImagesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -164,12 +335,12 @@ export const getStorageControllerListImagesUrl = (params?: StorageControllerList
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/storage/images?${stringifiedParams}` : `/storage/images`
+  return stringifiedParams.length > 0 ? `/api/storage/images?${stringifiedParams}` : `/api/storage/images`
 }
 
-export const storageControllerListImages = async (params?: StorageControllerListImagesParams, options?: RequestInit): Promise<storageControllerListImagesResponse> => {
+export const storageControllerListImages = async (params?: StorageControllerListImagesParams, options?: RequestInit): Promise<storageControllerListImagesResponseSuccess> => {
   
-  return customFetch<storageControllerListImagesResponse>(getStorageControllerListImagesUrl(params),
+  return customFetch<storageControllerListImagesResponseSuccess>(getStorageControllerListImagesUrl(params),
   {      
     ...options,
     method: 'GET'

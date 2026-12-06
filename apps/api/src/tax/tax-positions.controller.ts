@@ -5,9 +5,9 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -16,7 +16,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   CreateTaxPositionDto,
@@ -27,7 +26,6 @@ import { TaxPositionsService } from './tax-positions.service';
 
 @ApiTags('Tax')
 @ApiBearerAuth()
-@UseGuards(ThrottlerGuard)
 @CasbinResource(SystemResource.SETTINGS)
 @Controller('tax-positions')
 export class TaxPositionsController {
@@ -66,7 +64,7 @@ export class TaxPositionsController {
     return this.taxPositionsService.create(createDto);
   }
 
-  @Put(':id')
+  @Patch(':id')
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Update a tax position',
@@ -74,6 +72,22 @@ export class TaxPositionsController {
   })
   @ApiOkResponse({ type: TaxPositionResponseDto })
   async update(
+    @Param('id') id: string,
+    @Body() updateDto: UpdateTaxPositionDto,
+  ) {
+    return this.taxPositionsService.update(id, updateDto);
+  }
+
+  @Put(':id')
+  @CasbinAction('write')
+  @ApiOperation({
+    summary: 'Update a tax position (Deprecated)',
+    description:
+      'Legacy PUT alias for updating a tax position. Prefer PATCH /api/tax-positions/:id.',
+    deprecated: true,
+  })
+  @ApiOkResponse({ type: TaxPositionResponseDto })
+  async updateLegacy(
     @Param('id') id: string,
     @Body() updateDto: UpdateTaxPositionDto,
   ) {

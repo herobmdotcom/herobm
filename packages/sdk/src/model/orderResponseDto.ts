@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { OrderResponseDtoCustomFields } from './orderResponseDtoCustomFields';
 import type { OrderResponseDtoMetadata } from './orderResponseDtoMetadata';
@@ -34,6 +34,12 @@ export interface OrderResponseDto {
   isCreditBlocked?: boolean;
   /** @nullable */
   creditHoldOverrideAt?: string | null;
+  /** @nullable */
+  discountLimitOverrideAt?: string | null;
+  /** @nullable */
+  discountLimitOverrideBy?: string | null;
+  /** @nullable */
+  discountLimitOverrideReason?: string | null;
   /** @nullable */
   createdBy?: string | null;
   /** @nullable */

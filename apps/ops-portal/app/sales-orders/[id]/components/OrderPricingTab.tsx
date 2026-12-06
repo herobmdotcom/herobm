@@ -105,7 +105,7 @@ export function OrderPricingTab({ order }: OrderPricingTabProps) {
                     { header: tSales('columns.product'), width: 180 },
                     { header: tSales('columns.description'), width: 220 },
                     { header: tSales('pricing.currentPrice'), width: 170 },
-                    { header: tSales('pricing.recentOrders') },
+                    { header: tSales('pricing.recentOrders'), className: 'min-w-[320px]' },
                     { header: '', width: 130, align: 'right' },
                 ]}
                 renderCustomRow={(line, idx) => {
@@ -144,7 +144,7 @@ export function OrderPricingTab({ order }: OrderPricingTabProps) {
                                     {formatAmount(Number(line.pricePerUnit), order.currencyCode)} @ {line.quantity} {line.unitOfMeasure || ''}
                                 </span>
                             </td>
-                            <td>
+                            <td className="min-w-[320px]">
                                 {!hasProduct ? (
                                     <span className="text-xs text-[var(--text-muted)] italic">
                                         {tSales('pricing.nonProductLine')}
@@ -158,46 +158,60 @@ export function OrderPricingTab({ order }: OrderPricingTabProps) {
                                         {tSales('pricing.noHistory')}
                                     </span>
                                 ) : (
-                                    <div className="flex flex-col gap-1 py-0.5">
-                                        {recentEntries.map((entry, entryIdx) => (
-                                            <div
-                                                key={`${entry.salesOrderId}-${entryIdx}`}
-                                                className={`flex items-center gap-2 text-xs flex-wrap px-2 py-0.5 rounded border border-[var(--border)] ${
-                                                    entry.isCurrentCustomer
-                                                        ? 'bg-[var(--accent-subtle)]/25 border-[var(--accent-subtle)]'
-                                                        : 'bg-[var(--bg-secondary)]/50'
-                                                }`}
-                                            >
-                                                {entry.isCurrentCustomer ? (
-                                                    <span className="badge badge-success text-[10px] font-bold px-1.5 py-0.5 rounded">
-                                                        {tSales('pricing.thisCustomer')}
-                                                    </span>
-                                                ) : (
-                                                    <span className="font-medium text-[var(--text-secondary)]">
-                                                        {entry.customerName}:
-                                                    </span>
-                                                )}
-
-                                                <span className="font-mono font-semibold text-[var(--text-primary)]">
-                                                    {formatAmount(Number(entry.pricePerUnit), entry.currencyCode)} @ {entry.quantity} {entry.unitOfMeasure || ''}
-                                                </span>
-
-                                                <Link
-                                                    href={routes.salesOrders.detail(entry.salesOrderId)}
-                                                    className="font-medium text-[var(--accent)] hover:underline ml-1"
+                                    <div className="flex flex-col gap-1.5 py-1">
+                                        {recentEntries.map((entry, entryIdx) => {
+                                            const customerLabel =
+                                                entry.customerName ||
+                                                (entry.isCurrentCustomer ? tSales('pricing.thisCustomer') : '—');
+                                            return (
+                                                <div
+                                                    key={`${entry.salesOrderId}-${entryIdx}`}
+                                                    className={`flex flex-col gap-1 px-2.5 py-1.5 rounded-lg border text-xs ${
+                                                        entry.isCurrentCustomer
+                                                            ? 'bg-[var(--accent-subtle)]/15 border-[var(--accent-subtle)]/40'
+                                                            : 'bg-[var(--bg-secondary)]/50 border-[var(--border)]'
+                                                    }`}
                                                 >
-                                                    {entry.orderNumber}
-                                                </Link>
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span
+                                                            className={`truncate max-w-[200px] ${
+                                                                entry.isCurrentCustomer
+                                                                    ? 'font-bold underline underline-offset-2 text-[var(--text-primary)]'
+                                                                    : 'font-medium text-[var(--text-secondary)]'
+                                                            }`}
+                                                            title={
+                                                                entry.isCurrentCustomer
+                                                                    ? tSales('pricing.thisCustomer')
+                                                                    : entry.customerName
+                                                            }
+                                                        >
+                                                            {customerLabel}
+                                                        </span>
 
-                                                <span className="text-[11px] text-[var(--text-muted)]">
-                                                    {formatLocalDate(entry.orderDate)}
-                                                </span>
+                                                        <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)]">
+                                                            <Link
+                                                                href={routes.salesOrders.detail(entry.salesOrderId)}
+                                                                className="font-mono font-medium text-[var(--accent)] hover:underline"
+                                                            >
+                                                                {entry.orderNumber}
+                                                            </Link>
+                                                            <span aria-hidden="true" className="text-[var(--text-muted)]/60">•</span>
+                                                            <span>{formatLocalDate(entry.orderDate)}</span>
+                                                        </div>
+                                                    </div>
 
-                                                <div className="ml-auto">
-                                                    <StateBadge state={(entry.stateCode || 'DRAFT') as ValidState} />
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                                                            {formatAmount(Number(entry.pricePerUnit), entry.currencyCode)} @ {entry.quantity} {entry.unitOfMeasure || ''}
+                                                        </span>
+
+                                                        <div className="shrink-0">
+                                                            <StateBadge state={(entry.stateCode || 'DRAFT') as ValidState} />
+                                                        </div>
+                                                    </div>
                                                 </div>
-                                            </div>
-                                        ))}
+                                            );
+                                        })}
                                     </div>
                                 )}
                             </td>
@@ -260,32 +274,59 @@ export function OrderPricingTab({ order }: OrderPricingTabProps) {
                                     <div className="text-xs font-semibold text-[var(--text-secondary)]">
                                         {tSales('pricing.recentOrders')}:
                                     </div>
-                                    {recentEntries.map((entry, entryIdx) => (
-                                        <div
-                                            key={`${entry.salesOrderId}-${entryIdx}`}
-                                            className="text-xs flex items-center justify-between gap-2 p-1.5 rounded bg-[var(--bg-secondary)]"
-                                        >
-                                            <div className="flex flex-col">
-                                                <div className="flex items-center gap-1">
-                                                    {entry.isCurrentCustomer && (
-                                                        <span className="badge badge-success text-[9px] font-bold px-1 rounded">
-                                                            {tSales('pricing.thisCustomer')}
-                                                        </span>
-                                                    )}
-                                                    <span className="font-mono font-medium">
-                                                        {formatAmount(Number(entry.pricePerUnit), entry.currencyCode)} @ {entry.quantity}
+                                    {recentEntries.map((entry, entryIdx) => {
+                                        const customerLabel =
+                                            entry.customerName ||
+                                            (entry.isCurrentCustomer ? tSales('pricing.thisCustomer') : '—');
+                                        return (
+                                            <div
+                                                key={`${entry.salesOrderId}-${entryIdx}`}
+                                                className={`flex flex-col gap-1 p-2 rounded-lg border text-xs ${
+                                                    entry.isCurrentCustomer
+                                                        ? 'bg-[var(--accent-subtle)]/15 border-[var(--accent-subtle)]/40'
+                                                        : 'bg-[var(--bg-secondary)]/50 border-[var(--border)]'
+                                                }`}
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span
+                                                        className={`truncate max-w-[180px] ${
+                                                            entry.isCurrentCustomer
+                                                                ? 'font-bold underline underline-offset-2 text-[var(--text-primary)]'
+                                                                : 'font-medium text-[var(--text-secondary)]'
+                                                        }`}
+                                                        title={
+                                                            entry.isCurrentCustomer
+                                                                ? tSales('pricing.thisCustomer')
+                                                                : entry.customerName
+                                                        }
+                                                    >
+                                                        {customerLabel}
                                                     </span>
+
+                                                    <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)]">
+                                                        <Link
+                                                            href={routes.salesOrders.detail(entry.salesOrderId)}
+                                                            className="font-mono font-medium text-[var(--accent)] hover:underline"
+                                                        >
+                                                            {entry.orderNumber}
+                                                        </Link>
+                                                        <span aria-hidden="true" className="text-[var(--text-muted)]/60">•</span>
+                                                        <span>{formatLocalDate(entry.orderDate)}</span>
+                                                    </div>
                                                 </div>
-                                                <Link
-                                                    href={routes.salesOrders.detail(entry.salesOrderId)}
-                                                    className="text-[11px] text-[var(--accent)] hover:underline mt-0.5"
-                                                >
-                                                    {entry.orderNumber} ({formatLocalDate(entry.orderDate)})
-                                                </Link>
+
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                                                        {formatAmount(Number(entry.pricePerUnit), entry.currencyCode)} @ {entry.quantity} {entry.unitOfMeasure || ''}
+                                                    </span>
+
+                                                    <div className="shrink-0">
+                                                        <StateBadge state={(entry.stateCode || 'DRAFT') as ValidState} />
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <StateBadge state={(entry.stateCode || 'DRAFT') as ValidState} />
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
 

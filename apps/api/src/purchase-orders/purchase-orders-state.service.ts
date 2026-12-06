@@ -21,6 +21,7 @@ import {
 } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
+import { assertEntityRequiredCustomFields } from '../common/custom-fields.util';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -79,6 +80,12 @@ export class PurchaseOrdersStateService {
           'Cannot order: A Delivery Location must be specified.',
         );
       }
+
+      await assertEntityRequiredCustomFields(
+        db,
+        'purchaseOrder',
+        existing.metadata as Record<string, unknown> | null | undefined,
+      );
 
       const risk = await this.suppliersService.assessRisk(
         existing.vendorId || '',

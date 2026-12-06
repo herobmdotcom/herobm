@@ -1,14 +1,10 @@
 import { SystemResource } from '@herobm/shared';
 import { Controller, Get, Param, Query } from '@nestjs/common';
-import {
-  ApiOkResponse,
-  ApiOperation,
-  ApiQuery,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { PaginationQuery } from '../common/pagination';
-import { GlobalReturnListResponseDto, ReturnResponseDto } from './dto';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
+import { ApiPaginatedResponse } from '../common/pagination';
+import { ReturnResponseDto, SalesReturnsListQueryDto } from './dto';
 import { ReturnsWriteService } from './returns-write.service';
 
 @ApiTags('Sales Returns')
@@ -18,50 +14,16 @@ export class GlobalReturnsController {
   constructor(private readonly returnsWriteService: ReturnsWriteService) {}
 
   @Get()
-  @ApiOkResponse({ type: GlobalReturnListResponseDto })
+  @ApiPaginatedResponse(ReturnResponseDto)
+  @ApiFieldMask()
   @CasbinAction('read')
   @ApiOperation({
     summary: 'Find Global Returns',
     description:
       'Retrieve all sales returns across all orders, optionally filtered by state.',
   })
-  @ApiQuery({ name: 'stateCode', required: false })
-  @ApiQuery({ name: 'locationId', required: false })
-  @ApiQuery({ name: 'requireCredit', required: false, type: Boolean })
-  @ApiQuery({ name: 'limit', required: false })
-  @ApiQuery({ name: 'cursor', required: false })
-  @ApiQuery({ name: 'direction', required: false })
-  @ApiQuery({ name: 'q', required: false })
-  async findGlobalReturns(
-    @Query() query: PaginationQuery,
-    @Query('stateCode') stateCode?: string,
-    @Query('locationId') locationId?: string,
-    @Query('requireCredit') requireCredit?: boolean,
-  ) {
-    const result = await this.returnsWriteService.findGlobal(
-      query,
-      stateCode,
-      locationId,
-    );
-
-    if (requireCredit === true || String(requireCredit) === 'true') {
-      const filtered = [];
-      for (const ret of result.data) {
-        const creditTotal =
-          await this.returnsWriteService.creditNoteService.calculateReturnCreditTotal(
-            ret.returnId,
-          );
-        if (creditTotal > 0) {
-          filtered.push(ret);
-        }
-      }
-      return {
-        ...result,
-        data: filtered,
-      };
-    }
-
-    return result;
+  async findGlobalReturns(@Query() query: SalesReturnsListQueryDto) {
+    return this.returnsWriteService.findGlobal(query);
   }
 
   @Get(':id')

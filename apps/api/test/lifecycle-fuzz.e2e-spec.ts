@@ -58,8 +58,7 @@ describe('API E2E — End-to-End Cross-Ledger Lifecycle Fuzz Suite', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
-    await app.listen(0);
+    await app.listen(0, '127.0.0.1');
 
     // 1. Admin Login
     const loginRes = await request(app.getHttpServer())
@@ -68,7 +67,7 @@ describe('API E2E — End-to-End Cross-Ledger Lifecycle Fuzz Suite', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = loginRes.body.access_token;
 
     // 2. Direct Postgres connection
@@ -380,7 +379,7 @@ describe('API E2E — End-to-End Cross-Ledger Lifecycle Fuzz Suite', () => {
                 },
               ],
             })
-            .expect(201);
+            .expect(200);
 
           // Verify Bin Contents is updated to qty
           const binContentRes = await sqlClient`
@@ -542,7 +541,7 @@ describe('API E2E — End-to-End Cross-Ledger Lifecycle Fuzz Suite', () => {
               ],
               reason: 'Seed stock for O2C Fuzz',
             })
-            .expect(201);
+            .expect(200);
 
           // 1. Create Sales Order
           const soId = crypto.randomUUID();
@@ -600,9 +599,9 @@ describe('API E2E — End-to-End Cross-Ledger Lifecycle Fuzz Suite', () => {
             .post(`/api/sales-orders/${soId}/picking/lines/${soLineId}`)
             .set('Authorization', `Bearer ${adminToken}`)
             .send({ binId: storageBinId, quantity: qty.toString() });
-          if (pickRes.status !== 201)
+          if (pickRes.status !== 200)
             console.error('Pick error:', pickRes.body);
-          expect(pickRes.status).toBe(201);
+          expect(pickRes.status).toBe(200);
 
           const shipRes = await request(app.getHttpServer())
             .post(`/api/sales-orders/${soId}/shipments`)

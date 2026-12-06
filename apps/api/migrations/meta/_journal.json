@@ -134,6 +134,48 @@
       "when": 1790370004066,
       "tag": "0018_inventory_ledger_valuation_and_uom",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795294351571,
+      "tag": "0019_add_group_pdf_hooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795866475629,
+      "tag": "0020_add_gl_settings_default_bank_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795974523629,
+      "tag": "0021_api_keys_scopes_expiry_and_last_used",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795978807423,
+      "tag": "0022_webhook_deliveries_and_secret_rotation",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795983183273,
+      "tag": "0023_add_idempotency_keys_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796148244017,
+      "tag": "0024_discount_matrix_max_limits_and_overrides",
+      "breakpoints": true
     }
   ]
 }

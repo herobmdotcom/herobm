@@ -79,7 +79,7 @@ describe('ProductsService', () => {
       const result = await service.findAll();
       expect(result).toHaveProperty('data');
       expect(result.data).toHaveLength(2);
-      expect(result).toHaveProperty('page', 1);
+      expect(result).not.toHaveProperty('page');
       expect(result).toHaveProperty('total', 2);
     });
 
@@ -89,9 +89,9 @@ describe('ProductsService', () => {
       expect(result.data[0].productNumber).toBe('BOLT-M8');
     });
 
-    it('should cap limit at 100000', async () => {
+    it('should cap limit at 2000', async () => {
       const result = await service.findAll({ limit: 200_000 });
-      expect(result.limit).toBe(100_000);
+      expect(result.limit).toBe(2000);
     });
 
     it('should filter by productType', async () => {

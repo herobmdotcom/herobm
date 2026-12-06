@@ -30,14 +30,30 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
+import type { JwtUser } from '../auth/auth-user.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
   PaginatedResponse,
-  parsePagination,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -60,7 +76,11 @@ function generateProjectNumber(): string {
 export class ProjectsService {
   private readonly logger = new Logger(ProjectsService.name);
 
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
+  ) {}
 
   // ---------------------------------------------------------------------------
   // Projects Master Operations
@@ -70,6 +90,7 @@ export class ProjectsService {
     dto: CreateProjectDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ): Promise<ProjectResponseDto> {
     const db = tx || this.db;
     const projectNumber = dto.projectNumber?.trim() || generateProjectNumber();
@@ -121,12 +142,16 @@ export class ProjectsService {
       }
 
       if (finalDiscountPercentage === undefined) {
-        // Look up discount rules to find default
+        // Look up discount rules (customer, customer group, and global) to find default
         const rules = await db
           .select()
           .from(discountMatrix)
           .where(
             or(
+              and(
+                isNull(discountMatrix.customerId),
+                isNull(discountMatrix.customerGroupId),
+              ),
               eq(discountMatrix.customerId, dto.customerId),
               customer.customerGroupId
                 ? eq(discountMatrix.customerGroupId, customer.customerGroupId)
@@ -134,10 +159,14 @@ export class ProjectsService {
             ),
           );
         const mappedRules: DiscountRule[] = rules.map((r) => ({
-          ownerType: r.customerId ? 'customer' : 'customer_group',
-          ownerId: r.customerId || r.customerGroupId || '',
+          ownerType: r.customerId
+            ? 'customer'
+            : r.customerGroupId
+              ? 'customer_group'
+              : 'global',
           productGroupId: r.productGroupId,
           discountPercentage: r.discountPercentage,
+          maxDiscountPercentage: r.maxDiscountPercentage,
         }));
         const resolved = resolveEffectiveDiscount(mappedRules, null);
         if (resolved) {
@@ -145,6 +174,25 @@ export class ProjectsService {
         }
       }
     }
+
+    const discountCheck =
+      dto.discountPercentage !== undefined && this.discountControlService
+        ? await this.discountControlService.assertDiscountsWithinLimits(
+            {
+              customerId: dto.customerId ?? null,
+              user,
+              overrideReason: dto.discountOverrideReason,
+              lines: [
+                {
+                  lineLabel: 'Project',
+                  productGroupId: null,
+                  requestedDiscount: dto.discountPercentage,
+                },
+              ],
+            },
+            db,
+          )
+        : { overridden: false, violations: [] };
 
     const [newProject] = await db
       .insert(projects)
@@ -169,6 +217,13 @@ export class ProjectsService {
           finalDiscountPercentage !== undefined
             ? finalDiscountPercentage.toString()
             : '0',
+        discountLimitOverrideAt: discountCheck.overridden ? new Date() : null,
+        discountLimitOverrideBy: discountCheck.overridden
+          ? (discountCheck.overrideBy ?? username)
+          : null,
+        discountLimitOverrideReason: discountCheck.overridden
+          ? (discountCheck.overrideReason ?? null)
+          : null,
         tradingTermsId: dto.tradingTermsId || null,
         createdBy: username,
       })
@@ -200,7 +255,11 @@ export class ProjectsService {
     tx?: DrizzleDB,
   ): Promise<PaginatedResponse<ProjectResponseDto>> {
     const db = tx || this.db;
-    const { page, limit, cursor, direction } = parsePagination(query);
+    const { limit, cursor, direction } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      projectId: assertValidUuid,
+    });
 
     const conditions = [];
 
@@ -223,7 +282,7 @@ export class ProjectsService {
       conditions.push(eq(projects.stage, query.stage));
     }
 
-    const stateFilter = query.stateCode || query.status;
+    const stateFilter = query.state || query.stateCode || query.status;
     if (stateFilter) {
       conditions.push(eq(projects.stateCode, stateFilter));
     }
@@ -245,7 +304,14 @@ export class ProjectsService {
 
     const total = Number(countRes?.count || 0);
 
-    let qb = db.select().from(projects).$dynamic();
+    let qb = db
+      .select({
+        projectId: projects.projectId,
+        createdOn: projects.createdOn,
+        createdOnCursor: sql<string>`to_char(${projects.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
+      .from(projects)
+      .$dynamic();
     if (whereClause) {
       qb = qb.where(whereClause);
     }
@@ -257,15 +323,16 @@ export class ProjectsService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { createdOn: string; projectId: string } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const cursorCond = or(
-          sql`${projects.createdOn} ${op} ${new Date(c.createdOn)}`,
+          sql`${projects.createdOn} ${op} ${cursorTs}`,
           and(
-            sql`${projects.createdOn} = ${new Date(c.createdOn)}`,
+            sql`${projects.createdOn} = ${cursorTs}`,
             sql`${projects.projectId} ${idOp} ${c.projectId}`,
           ),
         );
@@ -280,9 +347,11 @@ export class ProjectsService {
         );
       },
       encodeRow: (row) => ({
-        createdOn: row.createdOn
-          ? new Date(row.createdOn).toISOString()
-          : new Date().toISOString(),
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? new Date(row.createdOn).toISOString()
+            : new Date().toISOString()),
         projectId: row.projectId,
       }),
     });
@@ -292,7 +361,6 @@ export class ProjectsService {
     if (projectIds.length === 0) {
       return {
         data: [],
-        page,
         limit,
         total,
         nextCursor,
@@ -306,7 +374,6 @@ export class ProjectsService {
 
     return {
       data: populatedProjects,
-      page,
       limit,
       total,
       nextCursor,
@@ -615,6 +682,7 @@ export class ProjectsService {
     dto: UpdateProjectDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ): Promise<ProjectResponseDto> {
     const db = tx || this.db;
     const existing = await this.findOne(projectId, db);
@@ -679,8 +747,33 @@ export class ProjectsService {
         ? new Date(dto.targetEndDate)
         : null;
     if (dto.stage !== undefined) updateData.stage = dto.stage;
-    if (dto.discountPercentage !== undefined)
+    if (dto.discountPercentage !== undefined) {
+      const discountCheck = this.discountControlService
+        ? await this.discountControlService.assertDiscountsWithinLimits(
+            {
+              customerId: existing.customerId ?? null,
+              user,
+              overrideReason: dto.discountOverrideReason,
+              lines: [
+                {
+                  lineLabel: 'Project',
+                  productGroupId: null,
+                  requestedDiscount: dto.discountPercentage,
+                  existingDiscount: existing.discountPercentage ?? '0',
+                },
+              ],
+            },
+            db,
+          )
+        : { overridden: false, violations: [] };
       updateData.discountPercentage = dto.discountPercentage.toString();
+      if (discountCheck.overridden) {
+        updateData.discountLimitOverrideAt = new Date();
+        updateData.discountLimitOverrideBy =
+          discountCheck.overrideBy ?? username;
+        updateData.discountLimitOverrideReason = discountCheck.overrideReason;
+      }
+    }
     if (dto.notes !== undefined) updateData.notes = dto.notes;
     if (dto.tradingTermsId !== undefined)
       updateData.tradingTermsId = dto.tradingTermsId || null;

@@ -59,6 +59,15 @@ export class DocumentDispatchService {
 
     const base64Pdf = pdfBuffer.toString('base64');
 
+    // ADV-268: Escape HTML entities in plain-text email body before converting newlines to <br />
+    const escapedBody = (dto.body || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/\n/g, '<br />');
+
     // 2. Queue email
     await this.db.transaction(async (tx) => {
       await this.emailService.queueEmail(tx, {
@@ -66,7 +75,7 @@ export class DocumentDispatchService {
         entityId: dto.entityId,
         toAddress: dto.emailAddress,
         subject: dto.subject,
-        htmlBody: dto.body?.replace(/\n/g, '<br />') || '', // The macro text goes here, convert newlines to HTML
+        htmlBody: escapedBody,
         attachments: [
           {
             filename: fileName || dto.fallbackFileName || `Document.pdf`,

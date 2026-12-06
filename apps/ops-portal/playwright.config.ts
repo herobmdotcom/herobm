@@ -6,6 +6,15 @@ import dotenv from 'dotenv';
 dotenv.config({ path: path.join(__dirname, '..', '..', process.env.ENV_FILE || '.env') });
 
 const authFile = path.join(__dirname, '.playwright', '.auth', 'user.json');
+const workerExitGuard = path
+  .join(__dirname, 'e2e', 'worker-exit-guard.cjs')
+  .replace(/\\/g, '/');
+const requireFlag = `--require "${workerExitGuard}"`;
+if (!process.env.NODE_OPTIONS?.includes(workerExitGuard)) {
+  process.env.NODE_OPTIONS = process.env.NODE_OPTIONS
+    ? `${process.env.NODE_OPTIONS} ${requireFlag}`
+    : requireFlag;
+}
 
 /**
  * See https://playwright.dev/docs/test-configuration.

@@ -10,17 +10,20 @@ export class EncryptionService {
   constructor(private readonly configService: ConfigService) {
     const rawKey = this.configService.get<string>('ENCRYPTION_KEY');
     const jwtSecret = this.configService.get<string>('JWT_SECRET');
+    const isProd =
+      this.configService.get<string>('NODE_ENV') === 'production' ||
+      this.configService.get<string>('DEPLOYMENT_TIER') === 'production';
 
     if (rawKey) {
       this.key = deriveEncryptionKey(rawKey);
-    } else if (jwtSecret) {
+    } else if (jwtSecret && !isProd) {
       this.logger.warn(
         'ENCRYPTION_KEY is not set. Falling back to JWT_SECRET hash for development.',
       );
       this.key = deriveEncryptionKey(jwtSecret);
     } else {
       throw new Error(
-        'Neither ENCRYPTION_KEY nor JWT_SECRET is configured. Cannot initialize EncryptionService.',
+        'ENCRYPTION_KEY must be explicitly configured (JWT_SECRET fallback is disallowed in production).',
       );
     }
   }

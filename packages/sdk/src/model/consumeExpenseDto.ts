@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { ConsumeExpenseDtoSourceType } from './consumeExpenseDtoSourceType';
 import type { ConsumeExpenseDtoMetadata } from './consumeExpenseDtoMetadata';
@@ -35,6 +35,8 @@ export interface ConsumeExpenseDto {
   unitBillablePrice?: number;
   /** Override discount percentage */
   discountPercentage?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   /** Date of expense posting */
   postingDate?: string;
   /** Date when the expense occurred */

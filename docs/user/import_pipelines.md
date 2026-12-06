@@ -4,7 +4,7 @@ title: "Data Import Pipelines (ELT)"
 description: "Architecture, step-by-step model building, schema mapping, and best practices for dlt and dbt data ingestion pipelines."
 category: "Developer"
 order: 31
-resource: "system"
+resource: "import"
 action: "read"
 routes:
   - "/admin/import/csv"
@@ -17,7 +17,7 @@ fields:
     summary: "Python extraction pipelines loading raw source tables into isolated raw_* Postgres schemas."
   dbt_staging:
     title: "dbt Staging Layer"
-    summary: "Type-safe views and tables cleaning, renaming, and casting raw fields in public_staging."
+    summary: "Type-safe views and tables cleaning, renaming, and casting raw fields in <source>_staging (e.g. abm_staging, odoo_staging)."
   dbt_import:
     title: "dbt Import Layer"
     summary: "Incremental merge models mapping staging data into herobm_core application tables."
@@ -27,7 +27,7 @@ fields:
 related:
   - "technical-operations"
   - "api-reference"
-  - "architecture"
+  - "tech-system-architecture"
   - "install-guide"
 ---
 
@@ -42,7 +42,7 @@ HeroBM employs a modern **Extract-Load-Transform (ELT)** architecture designed t
 ```mermaid
 flowchart TD
     A[Legacy Source e.g. SQL Server / Odoo / CSV] -->|dlt Python Pipeline| B[(raw_* schema in Postgres)]
-    B -->|dbt Views & Tables| C[(public_staging schema)]
+    B -->|dbt Views & Tables| C[(abm_staging / odoo_staging schema)]
     C -->|dbt Incremental Merge| D[(herobm_core schema)]
     C -->|Sync Macros| D
 ```
@@ -53,17 +53,17 @@ The data pipeline operates across three decoupled tiers:
 - Implemented in Python using [`dlt`](https://dlthub.com) (data load tool) and database drivers (ODBC, `pymssql`, `psycopg2`).
 - Extracts source tables as raw structured records directly into an isolated raw PostgreSQL schema (e.g. `raw_abm`, `raw_odoo`).
 - Supports `--dry-run` to validate connection parameters and schema discovery without writing data.
-- **Commands**:
+- **Commands** (`SOURCE=abm` or `SOURCE=odoo` is required):
   ```bash
   # Run full extraction:
-  make extract
+  make extract SOURCE=abm
 
   # Dry run extraction:
-  make extract-dry
+  make extract-dry SOURCE=abm
   ```
 
 ### Tier 2: Staging Layer (`pipelines/<source>_transform/models/staging/`)
-- Materializes as clean views (or materialized tables for high-volume Z-tables) in the `public_staging` schema.
+- Materializes as clean views (or materialized tables for high-volume Z-tables) in the per-source staging schema (`abm_staging` or `odoo_staging`, configured via `macros/generate_schema_name.sql`).
 - **Rename**: Converts source PascalCase/raw column names into standard `snake_case`.
 - **Clean**: Strips whitespace with `trim()` and sets sensible fallbacks with `coalesce()`.
 - **Cast**: Fixes type anomalies (e.g., converting comma-separated numeric strings into numbers using `safe_cast_numeric`).
@@ -73,18 +73,18 @@ The data pipeline operates across three decoupled tiers:
 - Incremental `dbt` models using the `merge` strategy targeting Drizzle-managed application tables in `herobm_core`.
 - Normalizes legacy entities into Microsoft CDM and Schema.org conventions.
 - Preserves UUID primary keys and resolves business IDs into relational foreign keys.
-- Sync macros (`run-operation`) handle dependent line items (e.g., `sync_sales_order_lines`).
-- **Commands**:
+- Sync macros (`run-operation`) handle dependent line items (e.g., `sync_sales_quotes`, `sync_sales_quote_lines`).
+- **Commands** (`SOURCE=abm` or `SOURCE=odoo` is required):
   ```bash
   # Run transformations and import:
-  make transform
-  make import-legacy
+  make transform SOURCE=abm
+  make import-legacy SOURCE=abm
 
   # Full ELT pipeline in one shot:
-  make elt
+  make elt SOURCE=abm
 
   # Fast resume without re-extracting:
-  make elt-no-extract
+  make elt-no-extract SOURCE=abm
   ```
 
 ---
@@ -124,13 +124,13 @@ select * from renamed
 ```
 
 ### Step C: Create the Incremental Core Import Model
-Create `models/import/import_<entity>.sql` targeting the Drizzle-managed table:
+Create `models/import/import_<entity>.sql` targeting the Drizzle-managed table (for example, `customers`):
 ```sql
 {{
     config(
         materialized='incremental',
         unique_key='source_id',
-        alias='accounts'
+        alias='customers'
     )
 }}
 
@@ -139,25 +139,25 @@ with staging_data as (
 )
 select
     -- 1. Preserve existing UUID or generate new random UUID
-    coalesce(dest.account_id, gen_random_uuid()) as account_id,
+    coalesce(dest.customer_id, gen_random_uuid()) as customer_id,
     s.source_id,
-    s.customer_name as name,
-    s.account_number,
+    s.customer_number,
+    s.organization_id,
     s.credit_limit,
-    s.is_active,
+    s.state_code,
     -- 2. Supply typed NULLs for unmapped target columns
     null::text as external_id,
-    null::jsonb as custom_fields,
-    now() as created_at,
-    now() as updated_at
+    null::jsonb as metadata,
+    now() as created_on,
+    now() as modified_on
 from staging_data s
-left join herobm_core.accounts dest on dest.source_id = s.source_id
+left join herobm_core.customers dest on dest.source_id = s.source_id
 ```
 
 ### Step D: Add Schema Tests & Validate
 Add primary key and integrity tests to `_schema.yml`, then run:
 ```bash
-make test-transform
+make test-transform SOURCE=abm
 ```
 
 ---
@@ -186,11 +186,11 @@ make test-transform
 > [!TIP]
 > **4. Foreign Key (FK) Topological Order**
 > Foreign key constraints are strictly enforced in PostgreSQL. Ingestion must follow dependency order:
-> 1. **Dimension Masters**: `accounts`, `products`, `suppliers`, `bins`
+> 1. **Dimension Masters**: `organizations`, `customers`, `suppliers`, `products`, `bins`
 > 2. **Junction Links**: `product_suppliers`
 > 3. **Document Headers**: `sales_orders`, `purchase_orders`
-> 4. **Document Lines**: Sync macros (`sync_sales_order_lines`, `sync_purchase_order_lines`)
-> 5. **Subledgers & Stock**: `inventory_entries`, `inventory_ledger`, `bin_contents`, `invoices`
+> 4. **Document Lines**: `sales_order_lines`, `purchase_order_lines` (and sync macros such as `sync_sales_quotes` / `sync_sales_quote_lines`)
+> 5. **Subledgers & Stock**: `inventory_entries`, `inventory_ledger`, `bin_contents`, `sales_invoices`, `purchase_invoices`
 
 > [!NOTE]
 > **5. Deduplication of Staging Natural Keys**

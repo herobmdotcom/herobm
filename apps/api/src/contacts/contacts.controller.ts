@@ -4,13 +4,14 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -20,12 +21,12 @@ import { Request } from 'express';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { ContactsService } from './contacts.service';
 import {
+  ContactListQueryDto,
   ContactResponseDto,
   CreateContactDto,
-  EmptyBodyDto,
   SuccessResponseDto,
   UpdateContactDto,
 } from './dto';
@@ -51,7 +52,7 @@ export class ContactsController {
   })
   @ApiFieldMask()
   @ApiPaginatedResponse(ContactResponseDto)
-  findAll(@Query() query: PaginationQuery) {
+  findAll(@Query() query: ContactListQueryDto) {
     return this.contactsService.findAll(query);
   }
 
@@ -104,34 +105,26 @@ export class ContactsController {
   }
 
   @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Contact',
     description: 'Archives a contact',
   })
   @ApiOkResponse({ type: ContactResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  archive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.contactsService.archiveContact(id, user.userId);
   }
 
   @Post(':id/unarchive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Contact',
     description: 'Unarchives a contact',
   })
   @ApiOkResponse({ type: ContactResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  unarchive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.contactsService.unarchiveContact(id, user.userId);
   }
 }

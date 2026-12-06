@@ -11,7 +11,6 @@ import {
   Post,
   Res,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -22,7 +21,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -39,7 +38,7 @@ import { OrganizationService } from './organization.service';
 
 @Controller('settings/organization')
 @CasbinResource(SystemResource.SETTINGS)
-@ApiTags('System')
+@ApiTags('Settings')
 export class OrganizationController {
   constructor(
     private readonly orgService: OrganizationService,
@@ -65,14 +64,16 @@ export class OrganizationController {
   ): Promise<OrganizationSettingsResponseDto> {
     return this.orgService.update(
       dto,
-      user?.userId || 'system',
+      user?.username || 'system',
     ) as Promise<OrganizationSettingsResponseDto>;
   }
 
   @Post('logo')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: OrganizationSettingsResponseDto })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   @CasbinAction('write')
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -118,7 +119,6 @@ export class OrganizationController {
   })
   @SkipCasbin()
   @Public()
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: RATE_LIMITS.DEFAULT })
   @ApiOperation({
     summary: 'Stream Organization Logo',
@@ -151,6 +151,11 @@ export class OrganizationController {
 
     const contentType = mimeTypes[ext] || 'application/octet-stream';
     res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (ext === '.svg') {
+      res.setHeader('Content-Disposition', 'attachment');
+    }
     res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
     fs.createReadStream(fullPath).pipe(res);
   }

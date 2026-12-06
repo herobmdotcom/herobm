@@ -4,7 +4,7 @@ title: "Supplier Invoices & 3-Way Matching"
 description: "Verify supplier bills against Purchase Orders and Goods Receipts, record input tax, clear GRNI accruals, and post to Accounts Payable."
 category: "Purchasing"
 order: 19
-resource: "invoices"
+resource: "purchase-orders"
 action: "read"
 routes:
   - "/supplier-invoices"

@@ -21,7 +21,7 @@ describe('CrmActivityCard', () => {
     subject: 'Follow up with client',
     status: 'open',
     priority: 'medium',
-    dueDate: '2026-12-01T10:00:00Z',
+    dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
     createdOn: '2026-09-01T10:00:00Z',
     modifiedOn: '2026-09-01T10:00:00Z',
     createdBy: 'admin',

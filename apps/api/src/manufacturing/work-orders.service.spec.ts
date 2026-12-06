@@ -285,9 +285,11 @@ describe('WorkOrdersService', () => {
   });
 
   describe('findAll', () => {
-    it('should return empty list when no work orders exist', async () => {
+    it('should return empty paginated list when no work orders exist', async () => {
       const result = await service.findAll();
-      expect(result).toEqual([]);
+      expect(result.data).toEqual([]);
+      expect(result.total).toBe(0);
+      expect(result.limit).toBe(50);
     });
 
     it('should return all created work orders', async () => {
@@ -301,9 +303,10 @@ describe('WorkOrdersService', () => {
       });
 
       const result = await service.findAll();
-      expect(result).toHaveLength(1);
-      expect(result[0].orderNumber).toBe('WO-20260811-0001');
-      expect(result[0].productNumber).toBe('PROD-KIT-100');
+      expect(result.data).toHaveLength(1);
+      expect(result.total).toBe(1);
+      expect(result.data[0].orderNumber).toBe('WO-20260811-0001');
+      expect(result.data[0].productNumber).toBe('PROD-KIT-100');
     });
   });
 

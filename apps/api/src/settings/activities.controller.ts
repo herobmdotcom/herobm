@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -85,8 +87,9 @@ export class ActivitiesController {
   }
 
   @Post('import')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: [CreateActivityDto] })
-  @ApiCreatedResponse({ type: BulkImportResultDto })
+  @ApiOkResponse({ type: BulkImportResultDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Bulk import General Ledger activities',

@@ -46,8 +46,7 @@ describe('API E2E — General Ledger Fuzz & Robustness Suite', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
-    await app.listen(0);
+    await app.listen(0, '127.0.0.1');
 
     // Direct Postgres connection for deep invariant verification
     const user = process.env.POSTGRES_USER || 'postgres';
@@ -68,7 +67,7 @@ describe('API E2E — General Ledger Fuzz & Robustness Suite', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Fetch Chart of Accounts to seed fuzz generators

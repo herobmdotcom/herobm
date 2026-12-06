@@ -5,7 +5,7 @@ import {
 } from '@herobm/db-schema';
 import { RETURN_STATE, resolveProductUnitCost } from '@herobm/shared';
 import Decimal from 'decimal.js';
-import { and, eq, sql } from 'drizzle-orm';
+import { type SQL, and, eq, sql } from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import type { ValuationStrategy } from '../inventory/valuation';
 
@@ -93,4 +93,55 @@ export async function recalculateSalesReturnWac(
     product.qoh += line.quantity;
     product.weightedAverageCost = valuation.newWeightedAverageCost;
   }
+}
+
+export function buildReturnRequiresCreditCondition(): SQL {
+  return sql`(
+    SELECT COALESCE(SUM(
+      ROUND(
+        GREATEST(0,
+          GREATEST(0,
+            COALESCE((
+              SELECT SUM(sil.quantity_invoiced::numeric)
+              FROM herobm_core.sales_invoice_lines sil
+              JOIN herobm_core.sales_invoices si ON si.invoice_id = sil.invoice_id
+              WHERE sil.sales_order_line_id = rl.sales_order_line_id
+                AND si.sales_order_id = ${salesOrderReturns.salesOrderId}
+            ), 0)
+            - GREATEST(0,
+                GREATEST(
+                  COALESCE((
+                    SELECT SUM(sl.quantity_shipped::numeric)
+                    FROM herobm_core.sales_order_shipment_lines sl
+                    JOIN herobm_core.sales_order_shipments s ON s.shipment_id = sl.shipment_id
+                    WHERE sl.sales_order_line_id = rl.sales_order_line_id
+                      AND s.sales_order_id = ${salesOrderReturns.salesOrderId}
+                      AND s.state_code != 'cancelled'
+                  ), 0),
+                  COALESCE((
+                    SELECT SUM(pk.quantity::numeric)
+                    FROM herobm_core.sales_order_picks pk
+                    WHERE pk.sales_order_line_id = rl.sales_order_line_id
+                      AND pk.sales_order_id = ${salesOrderReturns.salesOrderId}
+                      AND pk.state_code = 'shipped'
+                  ), 0)
+                ) - COALESCE(rl.quantity_returned::numeric, 0)
+              )
+          )
+          - COALESCE((
+              SELECT SUM(scnl.quantity_credited::numeric)
+              FROM herobm_core.sales_credit_note_lines scnl
+              JOIN herobm_core.sales_credit_notes scn ON scn.credit_note_id = scnl.credit_note_id
+              WHERE scnl.sales_order_line_id = rl.sales_order_line_id
+                AND scn.sales_order_id = ${salesOrderReturns.salesOrderId}
+            ), 0)
+        ) * COALESCE(sol.price_per_unit::numeric, 0) * (1 - LEAST(100, GREATEST(0, COALESCE(sol.discount_percentage::numeric, 0))) / 100),
+        2
+      )
+    ), 0)
+    FROM herobm_core.sales_order_return_lines rl
+    JOIN herobm_core.sales_order_lines sol ON sol.sales_order_line_id = rl.sales_order_line_id
+    WHERE rl.return_id = ${salesOrderReturns.returnId}
+      AND rl.resolution = 'refund'
+  ) > 0`;
 }

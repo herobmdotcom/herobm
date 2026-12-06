@@ -3,14 +3,16 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { SupplierGroupResponseDtoPdfTemplateOverrides } from './supplierGroupResponseDtoPdfTemplateOverrides';
 
 export interface SupplierGroupResponseDto {
   /** @nullable */
   earlyPaymentDiscount?: string | null;
   /** @nullable */
   earlyPaymentDiscountDays?: number | null;
+  pdfTemplateOverrides?: SupplierGroupResponseDtoPdfTemplateOverrides;
   supplierGroupId: string;
   groupCode: string;
   name: string;

@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import { SystemController } from './system.controller';
-
 import { AuthModule } from '../auth/auth.module';
+import { MetaController } from './meta.controller';
+import { SystemController } from './system.controller';
 
 @Module({
   imports: [AuthModule],
-  controllers: [SystemController],
+  controllers: [SystemController, MetaController],
 })
 export class SystemModule {}

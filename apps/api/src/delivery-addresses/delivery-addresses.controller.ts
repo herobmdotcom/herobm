@@ -1,5 +1,13 @@
 import { SystemResource } from '@herobm/shared';
-import { Body, Controller, Delete, Param, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import {
   ApiCreatedResponse,
   ApiOkResponse,
@@ -10,8 +18,8 @@ import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import { DeliveryAddressesService } from './delivery-addresses.service';
 import {
   CreateDeliveryAddressDto,
-  DeleteDeliveryAddressSuccessDto,
   DeliveryAddressResponseDto,
+  SuccessResponseDto,
   UpdateDeliveryAddressDto,
 } from './dto';
 
@@ -39,7 +47,7 @@ export class DeliveryAddressesController {
     return this.deliveryAddressesService.createDeliveryAddress(dto);
   }
 
-  @Put(':id')
+  @Patch(':id')
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Update an existing delivery address',
@@ -56,6 +64,25 @@ export class DeliveryAddressesController {
     return this.deliveryAddressesService.updateDeliveryAddress(id, dto);
   }
 
+  @Put(':id')
+  @CasbinAction('write')
+  @ApiOperation({
+    summary: 'Update an existing delivery address (Deprecated)',
+    description:
+      'Legacy PUT alias for updating a delivery address. Prefer PATCH /api/delivery-addresses/:id.',
+    deprecated: true,
+  })
+  @ApiOkResponse({
+    description: 'The updated delivery address',
+    type: DeliveryAddressResponseDto,
+  })
+  async updateLegacy(
+    @Param('id') id: string,
+    @Body() dto: UpdateDeliveryAddressDto,
+  ): Promise<DeliveryAddressResponseDto> {
+    return this.deliveryAddressesService.updateDeliveryAddress(id, dto);
+  }
+
   @Delete(':id')
   @CasbinAction('write')
   @ApiOperation({
@@ -64,11 +91,9 @@ export class DeliveryAddressesController {
   })
   @ApiOkResponse({
     description: 'Delivery address deleted',
-    type: DeleteDeliveryAddressSuccessDto,
+    type: SuccessResponseDto,
   })
-  async remove(
-    @Param('id') id: string,
-  ): Promise<DeleteDeliveryAddressSuccessDto> {
+  async remove(@Param('id') id: string): Promise<SuccessResponseDto> {
     return this.deliveryAddressesService.deleteDeliveryAddress(id);
   }
 }

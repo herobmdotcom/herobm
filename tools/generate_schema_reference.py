@@ -1,9 +1,8 @@
 """
 generate_schema_reference.py
 
-Generates the Database Schema Reference for both:
-1. Help Documentation: docs/user/database_schema.md
-2. Technical Documentation: docs/technical/schema_reference.md
+Generates the canonical Database Schema Reference:
+  docs/user/database_schema.md
 
 Usage:
     python tools/generate_schema_reference.py

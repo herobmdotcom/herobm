@@ -18,13 +18,13 @@ describe('API E2E — General Ledger', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
   }, 120_000);
 

@@ -3,11 +3,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -19,7 +20,6 @@ import {
 } from '@nestjs/swagger';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { Idempotent } from '../common/idempotency/idempotent.decorator';
 import { ApiPaginatedResponse } from '../common/pagination';
 import { AppConfigService } from '../settings/app-config.service';
@@ -33,7 +33,6 @@ import {
   CommitFxRevaluationDto,
   CreateAccountRequestDto,
   CreateJournalEntryDto,
-  EmptyBodyDto,
   FiscalPeriodResponseDto,
   FxRevalCandidatesResponseDto,
   FxRevalCommitResponseDto,
@@ -214,7 +213,6 @@ export class GlController {
     summary: 'Create Manual Entry',
     description: 'Post a new manual journal entry to the ledger.',
   })
-  @UseInterceptors(IdempotencyInterceptor)
   @Idempotent({
     queryKey: 'glJournalEntries',
     pkField: 'journalEntryId',
@@ -459,13 +457,14 @@ export class GlController {
   }
 
   @Post('fx-revaluation/commit')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Commit Period-End FX Revaluation',
     description:
       'Commits the user-approved FX Revaluation adjustments and automatically generates their corresponding reversing journals for the following day.',
   })
-  @ApiCreatedResponse({ type: FxRevalCommitResponseDto })
+  @ApiOkResponse({ type: FxRevalCommitResponseDto })
   @ApiBody({ type: CommitFxRevaluationDto })
   async commitFxRevaluation(
     @AuthUser() user: JwtUser,
@@ -475,13 +474,13 @@ export class GlController {
   }
 
   @Post('settings/reload')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Reload Settings',
     description: 'Force a reload of the application configuration cache.',
   })
-  @ApiCreatedResponse({ type: SuccessMessageResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
+  @ApiOkResponse({ type: SuccessMessageResponseDto })
   async reloadSettings() {
     await this.appConfig.reload();
     return { success: true, message: 'Settings cache reloaded successfully.' };
@@ -499,6 +498,7 @@ export class GlController {
   }
 
   @Post('seed')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: SeedRequestDto })
   @CasbinAction('write')
   @ApiOperation({
@@ -506,7 +506,7 @@ export class GlController {
     description:
       'Initialize the chart of accounts from a predefined template file or uploaded JSON data.',
   })
-  @ApiCreatedResponse({ type: SuccessMessageResponseDto })
+  @ApiOkResponse({ type: SuccessMessageResponseDto })
   async seedChartOfAccounts(@Body() body: SeedRequestDto) {
     if (
       body?.data &&
@@ -531,6 +531,7 @@ export class GlController {
   }
 
   @Post('seed-tax')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: SeedTaxRequestDto })
   @CasbinAction('write')
   @ApiOperation({
@@ -538,7 +539,7 @@ export class GlController {
     description:
       'Initialize tax rates and rules from a predefined template file.',
   })
-  @ApiCreatedResponse({ type: SuccessMessageResponseDto })
+  @ApiOkResponse({ type: SuccessMessageResponseDto })
   async seedTaxSettings(@Body() body: SeedTaxRequestDto) {
     return this.coaLoader.loadTaxSettingsFromFile(body.filename);
   }
@@ -567,6 +568,7 @@ export class GlController {
   }
 
   @Post('periods/generate')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: GenerateFiscalPeriodsDto })
   @CasbinResource(SystemResource.FISCAL_PERIODS)
   @CasbinAction('write')
@@ -575,7 +577,7 @@ export class GlController {
     description:
       'Auto-generate 12 monthly fiscal periods for the specified fiscal year.',
   })
-  @ApiCreatedResponse({ type: [FiscalPeriodResponseDto] })
+  @ApiOkResponse({ type: [FiscalPeriodResponseDto] })
   async generateFiscalPeriods(
     @Body() body: GenerateFiscalPeriodsDto,
     @AuthUser() user: JwtUser,
@@ -643,6 +645,7 @@ export class GlController {
   }
 
   @Post('integrity-audit/run')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: RunIntegrityAuditDto, required: false })
   @CasbinAction('read')
   @ApiOperation({

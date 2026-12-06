@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AddProductComponentDto,
@@ -15,7 +15,7 @@ import type {
   CopyProductDto,
   CreateProductDto,
   CreateProductGroupDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   LinkBinDto,
   ProductCostSummaryResponseDto,
   ProductGroupResponseDto,
@@ -28,7 +28,10 @@ import type {
   ProductsControllerFindAllParams,
   ProductsControllerFindOneParams,
   ProductsControllerGetComponents200,
+  ProductsControllerGetComponentsParams,
   ProductsControllerGetCostSummaryParams,
+  ProductsControllerGetServiceMembersParams,
+  ProductsControllerGetSettingsParams,
   ProductsControllerRemoveServiceMember200,
   ProductsControllerUploadImageBody,
   ServiceMemberResponseDto,
@@ -48,25 +51,77 @@ export type productsControllerGetSettingsResponse200 = {
   data: ProductSettingsResponseDto
   status: 200
 }
+
+export type productsControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerGetSettingsResponseSuccess = (productsControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type productsControllerGetSettingsResponseError = (productsControllerGetSettingsResponse400 | productsControllerGetSettingsResponse401 | productsControllerGetSettingsResponse403 | productsControllerGetSettingsResponse404 | productsControllerGetSettingsResponse409 | productsControllerGetSettingsResponse412 | productsControllerGetSettingsResponse422 | productsControllerGetSettingsResponse429 | productsControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type productsControllerGetSettingsResponse = (productsControllerGetSettingsResponseSuccess)
+export const getProductsControllerGetSettingsUrl = (params?: ProductsControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProductsControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/products/settings`
+  return stringifiedParams.length > 0 ? `/api/products/settings?${stringifiedParams}` : `/api/products/settings`
 }
 
-export const productsControllerGetSettings = async ( options?: RequestInit): Promise<productsControllerGetSettingsResponse> => {
+export const productsControllerGetSettings = async (params?: ProductsControllerGetSettingsParams, options?: RequestInit): Promise<productsControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<productsControllerGetSettingsResponse>(getProductsControllerGetSettingsUrl(),
+  return customFetch<productsControllerGetSettingsResponseSuccess>(getProductsControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -84,25 +139,70 @@ export type productsControllerUpdateSettingsResponse200 = {
   data: ProductSettingsResponseDto
   status: 200
 }
+
+export type productsControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerUpdateSettingsResponseSuccess = (productsControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerUpdateSettingsResponse = (productsControllerUpdateSettingsResponseSuccess)
+export type productsControllerUpdateSettingsResponseError = (productsControllerUpdateSettingsResponse400 | productsControllerUpdateSettingsResponse401 | productsControllerUpdateSettingsResponse403 | productsControllerUpdateSettingsResponse404 | productsControllerUpdateSettingsResponse409 | productsControllerUpdateSettingsResponse412 | productsControllerUpdateSettingsResponse422 | productsControllerUpdateSettingsResponse429 | productsControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/products/settings`
+  return `/api/products/settings`
 }
 
-export const productsControllerUpdateSettings = async (updateProductSettingsDto: UpdateProductSettingsDto, options?: RequestInit): Promise<productsControllerUpdateSettingsResponse> => {
+export const productsControllerUpdateSettings = async (updateProductSettingsDto: UpdateProductSettingsDto, options?: RequestInit): Promise<productsControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<productsControllerUpdateSettingsResponse>(getProductsControllerUpdateSettingsUrl(),
+  return customFetch<productsControllerUpdateSettingsResponseSuccess>(getProductsControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -121,25 +221,60 @@ export type productsControllerStreamImageResponse200 = {
   data: Blob
   status: 200
 }
+
+export type productsControllerStreamImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerStreamImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerStreamImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerStreamImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerStreamImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerStreamImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerStreamImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerStreamImageResponseSuccess = (productsControllerStreamImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerStreamImageResponse = (productsControllerStreamImageResponseSuccess)
+export type productsControllerStreamImageResponseError = (productsControllerStreamImageResponse400 | productsControllerStreamImageResponse404 | productsControllerStreamImageResponse409 | productsControllerStreamImageResponse412 | productsControllerStreamImageResponse422 | productsControllerStreamImageResponse429 | productsControllerStreamImageResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerStreamImageUrl = (path: string,) => {
 
 
   
 
-  return `/products/images/${path}`
+  return `/api/products/images/${path}`
 }
 
-export const productsControllerStreamImage = async (path: string, options?: RequestInit): Promise<productsControllerStreamImageResponse> => {
+export const productsControllerStreamImage = async (path: string, options?: RequestInit): Promise<productsControllerStreamImageResponseSuccess> => {
   
-  return customFetch<productsControllerStreamImageResponse>(getProductsControllerStreamImageUrl(path),
+  return customFetch<productsControllerStreamImageResponseSuccess>(getProductsControllerStreamImageUrl(path),
   {      
     ...options,
     method: 'GET'
@@ -157,13 +292,58 @@ export type productsControllerFindAllResponse200 = {
   data: ProductsControllerFindAll200
   status: 200
 }
+
+export type productsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerFindAllResponseSuccess = (productsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerFindAllResponse = (productsControllerFindAllResponseSuccess)
+export type productsControllerFindAllResponseError = (productsControllerFindAllResponse400 | productsControllerFindAllResponse401 | productsControllerFindAllResponse403 | productsControllerFindAllResponse404 | productsControllerFindAllResponse409 | productsControllerFindAllResponse412 | productsControllerFindAllResponse422 | productsControllerFindAllResponse429 | productsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerFindAllUrl = (params?: ProductsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -177,12 +357,12 @@ export const getProductsControllerFindAllUrl = (params?: ProductsControllerFindA
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/products?${stringifiedParams}` : `/products`
+  return stringifiedParams.length > 0 ? `/api/products?${stringifiedParams}` : `/api/products`
 }
 
-export const productsControllerFindAll = async (params?: ProductsControllerFindAllParams, options?: RequestInit): Promise<productsControllerFindAllResponse> => {
+export const productsControllerFindAll = async (params?: ProductsControllerFindAllParams, options?: RequestInit): Promise<productsControllerFindAllResponseSuccess> => {
   
-  return customFetch<productsControllerFindAllResponse>(getProductsControllerFindAllUrl(params),
+  return customFetch<productsControllerFindAllResponseSuccess>(getProductsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -200,25 +380,70 @@ export type productsControllerCreateResponse201 = {
   data: ProductResponseDto
   status: 201
 }
+
+export type productsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerCreateResponseSuccess = (productsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerCreateResponse = (productsControllerCreateResponseSuccess)
+export type productsControllerCreateResponseError = (productsControllerCreateResponse400 | productsControllerCreateResponse401 | productsControllerCreateResponse403 | productsControllerCreateResponse404 | productsControllerCreateResponse409 | productsControllerCreateResponse412 | productsControllerCreateResponse422 | productsControllerCreateResponse429 | productsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerCreateUrl = () => {
 
 
   
 
-  return `/products`
+  return `/api/products`
 }
 
-export const productsControllerCreate = async (createProductDto: CreateProductDto, options?: RequestInit): Promise<productsControllerCreateResponse> => {
+export const productsControllerCreate = async (createProductDto: CreateProductDto, options?: RequestInit): Promise<productsControllerCreateResponseSuccess> => {
   
-  return customFetch<productsControllerCreateResponse>(getProductsControllerCreateUrl(),
+  return customFetch<productsControllerCreateResponseSuccess>(getProductsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -237,13 +462,58 @@ export type productsControllerFindOneResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerFindOneResponseSuccess = (productsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerFindOneResponse = (productsControllerFindOneResponseSuccess)
+export type productsControllerFindOneResponseError = (productsControllerFindOneResponse400 | productsControllerFindOneResponse401 | productsControllerFindOneResponse403 | productsControllerFindOneResponse404 | productsControllerFindOneResponse409 | productsControllerFindOneResponse412 | productsControllerFindOneResponse422 | productsControllerFindOneResponse429 | productsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerFindOneUrl = (id: string,
     params?: ProductsControllerFindOneParams,) => {
@@ -258,13 +528,13 @@ export const getProductsControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/products/${id}?${stringifiedParams}` : `/products/${id}`
+  return stringifiedParams.length > 0 ? `/api/products/${id}?${stringifiedParams}` : `/api/products/${id}`
 }
 
 export const productsControllerFindOne = async (id: string,
-    params?: ProductsControllerFindOneParams, options?: RequestInit): Promise<productsControllerFindOneResponse> => {
+    params?: ProductsControllerFindOneParams, options?: RequestInit): Promise<productsControllerFindOneResponseSuccess> => {
   
-  return customFetch<productsControllerFindOneResponse>(getProductsControllerFindOneUrl(id,params),
+  return customFetch<productsControllerFindOneResponseSuccess>(getProductsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -282,26 +552,71 @@ export type productsControllerUpdateResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerUpdateResponseSuccess = (productsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerUpdateResponse = (productsControllerUpdateResponseSuccess)
+export type productsControllerUpdateResponseError = (productsControllerUpdateResponse400 | productsControllerUpdateResponse401 | productsControllerUpdateResponse403 | productsControllerUpdateResponse404 | productsControllerUpdateResponse409 | productsControllerUpdateResponse412 | productsControllerUpdateResponse422 | productsControllerUpdateResponse429 | productsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}`
+  return `/api/products/${id}`
 }
 
 export const productsControllerUpdate = async (id: string,
-    updateProductDto: UpdateProductDto, options?: RequestInit): Promise<productsControllerUpdateResponse> => {
+    updateProductDto: UpdateProductDto, options?: RequestInit): Promise<productsControllerUpdateResponseSuccess> => {
   
-  return customFetch<productsControllerUpdateResponse>(getProductsControllerUpdateUrl(id),
+  return customFetch<productsControllerUpdateResponseSuccess>(getProductsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -320,13 +635,58 @@ export type productsControllerGetCostSummaryResponse200 = {
   data: ProductCostSummaryResponseDto
   status: 200
 }
+
+export type productsControllerGetCostSummaryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerGetCostSummaryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerGetCostSummaryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerGetCostSummaryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerGetCostSummaryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerGetCostSummaryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerGetCostSummaryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerGetCostSummaryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerGetCostSummaryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerGetCostSummaryResponseSuccess = (productsControllerGetCostSummaryResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerGetCostSummaryResponse = (productsControllerGetCostSummaryResponseSuccess)
+export type productsControllerGetCostSummaryResponseError = (productsControllerGetCostSummaryResponse400 | productsControllerGetCostSummaryResponse401 | productsControllerGetCostSummaryResponse403 | productsControllerGetCostSummaryResponse404 | productsControllerGetCostSummaryResponse409 | productsControllerGetCostSummaryResponse412 | productsControllerGetCostSummaryResponse422 | productsControllerGetCostSummaryResponse429 | productsControllerGetCostSummaryResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerGetCostSummaryUrl = (id: string,
     params?: ProductsControllerGetCostSummaryParams,) => {
@@ -341,13 +701,13 @@ export const getProductsControllerGetCostSummaryUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/products/${id}/cost-summary?${stringifiedParams}` : `/products/${id}/cost-summary`
+  return stringifiedParams.length > 0 ? `/api/products/${id}/cost-summary?${stringifiedParams}` : `/api/products/${id}/cost-summary`
 }
 
 export const productsControllerGetCostSummary = async (id: string,
-    params?: ProductsControllerGetCostSummaryParams, options?: RequestInit): Promise<productsControllerGetCostSummaryResponse> => {
+    params?: ProductsControllerGetCostSummaryParams, options?: RequestInit): Promise<productsControllerGetCostSummaryResponseSuccess> => {
   
-  return customFetch<productsControllerGetCostSummaryResponse>(getProductsControllerGetCostSummaryUrl(id,params),
+  return customFetch<productsControllerGetCostSummaryResponseSuccess>(getProductsControllerGetCostSummaryUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -365,25 +725,70 @@ export type productsControllerBulkUpdateResponse200 = {
   data: BulkUpdateResponseDto
   status: 200
 }
+
+export type productsControllerBulkUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerBulkUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerBulkUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerBulkUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerBulkUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerBulkUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerBulkUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerBulkUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerBulkUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerBulkUpdateResponseSuccess = (productsControllerBulkUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerBulkUpdateResponse = (productsControllerBulkUpdateResponseSuccess)
+export type productsControllerBulkUpdateResponseError = (productsControllerBulkUpdateResponse400 | productsControllerBulkUpdateResponse401 | productsControllerBulkUpdateResponse403 | productsControllerBulkUpdateResponse404 | productsControllerBulkUpdateResponse409 | productsControllerBulkUpdateResponse412 | productsControllerBulkUpdateResponse422 | productsControllerBulkUpdateResponse429 | productsControllerBulkUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerBulkUpdateUrl = () => {
 
 
   
 
-  return `/products/bulk-update`
+  return `/api/products/bulk-update`
 }
 
-export const productsControllerBulkUpdate = async (bulkUpdateProductsDto: BulkUpdateProductsDto, options?: RequestInit): Promise<productsControllerBulkUpdateResponse> => {
+export const productsControllerBulkUpdate = async (bulkUpdateProductsDto: BulkUpdateProductsDto, options?: RequestInit): Promise<productsControllerBulkUpdateResponseSuccess> => {
   
-  return customFetch<productsControllerBulkUpdateResponse>(getProductsControllerBulkUpdateUrl(),
+  return customFetch<productsControllerBulkUpdateResponseSuccess>(getProductsControllerBulkUpdateUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -398,30 +803,75 @@ export const productsControllerBulkUpdate = async (bulkUpdateProductsDto: BulkUp
  * Create a new instance of an existing product with its configuration, UoMs, suppliers, and components.
  * @summary Copy Product
  */
-export type productsControllerCopyResponse201 = {
+export type productsControllerCopyResponse200 = {
   data: ProductResponseDto
-  status: 201
+  status: 200
+}
+
+export type productsControllerCopyResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerCopyResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerCopyResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerCopyResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerCopyResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerCopyResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerCopyResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerCopyResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerCopyResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type productsControllerCopyResponseSuccess = (productsControllerCopyResponse201) & {
+export type productsControllerCopyResponseSuccess = (productsControllerCopyResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerCopyResponse = (productsControllerCopyResponseSuccess)
+export type productsControllerCopyResponseError = (productsControllerCopyResponse400 | productsControllerCopyResponse401 | productsControllerCopyResponse403 | productsControllerCopyResponse404 | productsControllerCopyResponse409 | productsControllerCopyResponse412 | productsControllerCopyResponse422 | productsControllerCopyResponse429 | productsControllerCopyResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerCopyUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/copy`
+  return `/api/products/${id}/copy`
 }
 
 export const productsControllerCopy = async (id: string,
-    copyProductDto?: CopyProductDto, options?: RequestInit): Promise<productsControllerCopyResponse> => {
+    copyProductDto?: CopyProductDto, options?: RequestInit): Promise<productsControllerCopyResponseSuccess> => {
   
-  return customFetch<productsControllerCopyResponse>(getProductsControllerCopyUrl(id),
+  return customFetch<productsControllerCopyResponseSuccess>(getProductsControllerCopyUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -436,36 +886,79 @@ export const productsControllerCopy = async (id: string,
  * Mark a product as archived to prevent it from being used in new transactions.
  * @summary Archive Product
  */
-export type productsControllerArchiveResponse201 = {
+export type productsControllerArchiveResponse200 = {
   data: ProductResponseDto
-  status: 201
+  status: 200
+}
+
+export type productsControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type productsControllerArchiveResponseSuccess = (productsControllerArchiveResponse201) & {
+export type productsControllerArchiveResponseSuccess = (productsControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerArchiveResponse = (productsControllerArchiveResponseSuccess)
+export type productsControllerArchiveResponseError = (productsControllerArchiveResponse400 | productsControllerArchiveResponse401 | productsControllerArchiveResponse403 | productsControllerArchiveResponse404 | productsControllerArchiveResponse409 | productsControllerArchiveResponse412 | productsControllerArchiveResponse422 | productsControllerArchiveResponse429 | productsControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/archive`
+  return `/api/products/${id}/archive`
 }
 
-export const productsControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<productsControllerArchiveResponse> => {
+export const productsControllerArchive = async (id: string, options?: RequestInit): Promise<productsControllerArchiveResponseSuccess> => {
   
-  return customFetch<productsControllerArchiveResponse>(getProductsControllerArchiveUrl(id),
+  return customFetch<productsControllerArchiveResponseSuccess>(getProductsControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -474,36 +967,79 @@ export const productsControllerArchive = async (id: string,
  * Restore an archived product to active status.
  * @summary Unarchive Product
  */
-export type productsControllerUnarchiveResponse201 = {
+export type productsControllerUnarchiveResponse200 = {
   data: ProductResponseDto
-  status: 201
+  status: 200
+}
+
+export type productsControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type productsControllerUnarchiveResponseSuccess = (productsControllerUnarchiveResponse201) & {
+export type productsControllerUnarchiveResponseSuccess = (productsControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerUnarchiveResponse = (productsControllerUnarchiveResponseSuccess)
+export type productsControllerUnarchiveResponseError = (productsControllerUnarchiveResponse400 | productsControllerUnarchiveResponse401 | productsControllerUnarchiveResponse403 | productsControllerUnarchiveResponse404 | productsControllerUnarchiveResponse409 | productsControllerUnarchiveResponse412 | productsControllerUnarchiveResponse422 | productsControllerUnarchiveResponse429 | productsControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/unarchive`
+  return `/api/products/${id}/unarchive`
 }
 
-export const productsControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<productsControllerUnarchiveResponse> => {
+export const productsControllerUnarchive = async (id: string, options?: RequestInit): Promise<productsControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<productsControllerUnarchiveResponse>(getProductsControllerUnarchiveUrl(id),
+  return customFetch<productsControllerUnarchiveResponseSuccess>(getProductsControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -516,26 +1052,71 @@ export type productsControllerAddSupplierResponse201 = {
   data: ProductResponseDto
   status: 201
 }
+
+export type productsControllerAddSupplierResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerAddSupplierResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerAddSupplierResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerAddSupplierResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerAddSupplierResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerAddSupplierResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerAddSupplierResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerAddSupplierResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerAddSupplierResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerAddSupplierResponseSuccess = (productsControllerAddSupplierResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerAddSupplierResponse = (productsControllerAddSupplierResponseSuccess)
+export type productsControllerAddSupplierResponseError = (productsControllerAddSupplierResponse400 | productsControllerAddSupplierResponse401 | productsControllerAddSupplierResponse403 | productsControllerAddSupplierResponse404 | productsControllerAddSupplierResponse409 | productsControllerAddSupplierResponse412 | productsControllerAddSupplierResponse422 | productsControllerAddSupplierResponse429 | productsControllerAddSupplierResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerAddSupplierUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/suppliers`
+  return `/api/products/${id}/suppliers`
 }
 
 export const productsControllerAddSupplier = async (id: string,
-    addSupplierDto: AddSupplierDto, options?: RequestInit): Promise<productsControllerAddSupplierResponse> => {
+    addSupplierDto: AddSupplierDto, options?: RequestInit): Promise<productsControllerAddSupplierResponseSuccess> => {
   
-  return customFetch<productsControllerAddSupplierResponse>(getProductsControllerAddSupplierUrl(id),
+  return customFetch<productsControllerAddSupplierResponseSuccess>(getProductsControllerAddSupplierUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -554,13 +1135,58 @@ export type productsControllerRemoveSupplierResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerRemoveSupplierResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveSupplierResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveSupplierResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveSupplierResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveSupplierResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveSupplierResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveSupplierResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveSupplierResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveSupplierResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveSupplierResponseSuccess = (productsControllerRemoveSupplierResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveSupplierResponse = (productsControllerRemoveSupplierResponseSuccess)
+export type productsControllerRemoveSupplierResponseError = (productsControllerRemoveSupplierResponse400 | productsControllerRemoveSupplierResponse401 | productsControllerRemoveSupplierResponse403 | productsControllerRemoveSupplierResponse404 | productsControllerRemoveSupplierResponse409 | productsControllerRemoveSupplierResponse412 | productsControllerRemoveSupplierResponse422 | productsControllerRemoveSupplierResponse429 | productsControllerRemoveSupplierResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveSupplierUrl = (id: string,
     vendorId: string,) => {
@@ -568,13 +1194,13 @@ export const getProductsControllerRemoveSupplierUrl = (id: string,
 
   
 
-  return `/products/${id}/suppliers/${vendorId}`
+  return `/api/products/${id}/suppliers/${vendorId}`
 }
 
 export const productsControllerRemoveSupplier = async (id: string,
-    vendorId: string, options?: RequestInit): Promise<productsControllerRemoveSupplierResponse> => {
+    vendorId: string, options?: RequestInit): Promise<productsControllerRemoveSupplierResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveSupplierResponse>(getProductsControllerRemoveSupplierUrl(id,vendorId),
+  return customFetch<productsControllerRemoveSupplierResponseSuccess>(getProductsControllerRemoveSupplierUrl(id,vendorId),
   {      
     ...options,
     method: 'DELETE'
@@ -592,26 +1218,71 @@ export type productsControllerAddUomResponse201 = {
   data: ProductResponseDto
   status: 201
 }
+
+export type productsControllerAddUomResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerAddUomResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerAddUomResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerAddUomResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerAddUomResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerAddUomResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerAddUomResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerAddUomResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerAddUomResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerAddUomResponseSuccess = (productsControllerAddUomResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerAddUomResponse = (productsControllerAddUomResponseSuccess)
+export type productsControllerAddUomResponseError = (productsControllerAddUomResponse400 | productsControllerAddUomResponse401 | productsControllerAddUomResponse403 | productsControllerAddUomResponse404 | productsControllerAddUomResponse409 | productsControllerAddUomResponse412 | productsControllerAddUomResponse422 | productsControllerAddUomResponse429 | productsControllerAddUomResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerAddUomUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/uoms`
+  return `/api/products/${id}/uoms`
 }
 
 export const productsControllerAddUom = async (id: string,
-    addProductUomDto: AddProductUomDto, options?: RequestInit): Promise<productsControllerAddUomResponse> => {
+    addProductUomDto: AddProductUomDto, options?: RequestInit): Promise<productsControllerAddUomResponseSuccess> => {
   
-  return customFetch<productsControllerAddUomResponse>(getProductsControllerAddUomUrl(id),
+  return customFetch<productsControllerAddUomResponseSuccess>(getProductsControllerAddUomUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -630,13 +1301,58 @@ export type productsControllerRemoveUomResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerRemoveUomResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveUomResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveUomResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveUomResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveUomResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveUomResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveUomResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveUomResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveUomResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveUomResponseSuccess = (productsControllerRemoveUomResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveUomResponse = (productsControllerRemoveUomResponseSuccess)
+export type productsControllerRemoveUomResponseError = (productsControllerRemoveUomResponse400 | productsControllerRemoveUomResponse401 | productsControllerRemoveUomResponse403 | productsControllerRemoveUomResponse404 | productsControllerRemoveUomResponse409 | productsControllerRemoveUomResponse412 | productsControllerRemoveUomResponse422 | productsControllerRemoveUomResponse429 | productsControllerRemoveUomResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveUomUrl = (id: string,
     uomId: string,) => {
@@ -644,13 +1360,13 @@ export const getProductsControllerRemoveUomUrl = (id: string,
 
   
 
-  return `/products/${id}/uoms/${uomId}`
+  return `/api/products/${id}/uoms/${uomId}`
 }
 
 export const productsControllerRemoveUom = async (id: string,
-    uomId: string, options?: RequestInit): Promise<productsControllerRemoveUomResponse> => {
+    uomId: string, options?: RequestInit): Promise<productsControllerRemoveUomResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveUomResponse>(getProductsControllerRemoveUomUrl(id,uomId),
+  return customFetch<productsControllerRemoveUomResponseSuccess>(getProductsControllerRemoveUomUrl(id,uomId),
   {      
     ...options,
     method: 'DELETE'
@@ -668,26 +1384,71 @@ export type productsControllerLinkDefaultBinResponse201 = {
   data: ProductResponseDto
   status: 201
 }
+
+export type productsControllerLinkDefaultBinResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerLinkDefaultBinResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerLinkDefaultBinResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerLinkDefaultBinResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerLinkDefaultBinResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerLinkDefaultBinResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerLinkDefaultBinResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerLinkDefaultBinResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerLinkDefaultBinResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerLinkDefaultBinResponseSuccess = (productsControllerLinkDefaultBinResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerLinkDefaultBinResponse = (productsControllerLinkDefaultBinResponseSuccess)
+export type productsControllerLinkDefaultBinResponseError = (productsControllerLinkDefaultBinResponse400 | productsControllerLinkDefaultBinResponse401 | productsControllerLinkDefaultBinResponse403 | productsControllerLinkDefaultBinResponse404 | productsControllerLinkDefaultBinResponse409 | productsControllerLinkDefaultBinResponse412 | productsControllerLinkDefaultBinResponse422 | productsControllerLinkDefaultBinResponse429 | productsControllerLinkDefaultBinResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerLinkDefaultBinUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/default-bins`
+  return `/api/products/${id}/default-bins`
 }
 
 export const productsControllerLinkDefaultBin = async (id: string,
-    linkBinDto: LinkBinDto, options?: RequestInit): Promise<productsControllerLinkDefaultBinResponse> => {
+    linkBinDto: LinkBinDto, options?: RequestInit): Promise<productsControllerLinkDefaultBinResponseSuccess> => {
   
-  return customFetch<productsControllerLinkDefaultBinResponse>(getProductsControllerLinkDefaultBinUrl(id),
+  return customFetch<productsControllerLinkDefaultBinResponseSuccess>(getProductsControllerLinkDefaultBinUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -706,13 +1467,58 @@ export type productsControllerRemoveDefaultBinResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerRemoveDefaultBinResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveDefaultBinResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveDefaultBinResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveDefaultBinResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveDefaultBinResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveDefaultBinResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveDefaultBinResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveDefaultBinResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveDefaultBinResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveDefaultBinResponseSuccess = (productsControllerRemoveDefaultBinResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveDefaultBinResponse = (productsControllerRemoveDefaultBinResponseSuccess)
+export type productsControllerRemoveDefaultBinResponseError = (productsControllerRemoveDefaultBinResponse400 | productsControllerRemoveDefaultBinResponse401 | productsControllerRemoveDefaultBinResponse403 | productsControllerRemoveDefaultBinResponse404 | productsControllerRemoveDefaultBinResponse409 | productsControllerRemoveDefaultBinResponse412 | productsControllerRemoveDefaultBinResponse422 | productsControllerRemoveDefaultBinResponse429 | productsControllerRemoveDefaultBinResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveDefaultBinUrl = (id: string,
     binLinkId: string,) => {
@@ -720,13 +1526,13 @@ export const getProductsControllerRemoveDefaultBinUrl = (id: string,
 
   
 
-  return `/products/${id}/default-bins/${binLinkId}`
+  return `/api/products/${id}/default-bins/${binLinkId}`
 }
 
 export const productsControllerRemoveDefaultBin = async (id: string,
-    binLinkId: string, options?: RequestInit): Promise<productsControllerRemoveDefaultBinResponse> => {
+    binLinkId: string, options?: RequestInit): Promise<productsControllerRemoveDefaultBinResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveDefaultBinResponse>(getProductsControllerRemoveDefaultBinUrl(id,binLinkId),
+  return customFetch<productsControllerRemoveDefaultBinResponseSuccess>(getProductsControllerRemoveDefaultBinUrl(id,binLinkId),
   {      
     ...options,
     method: 'DELETE'
@@ -744,25 +1550,79 @@ export type productsControllerGetComponentsResponse200 = {
   data: ProductsControllerGetComponents200
   status: 200
 }
+
+export type productsControllerGetComponentsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerGetComponentsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerGetComponentsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerGetComponentsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerGetComponentsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerGetComponentsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerGetComponentsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerGetComponentsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerGetComponentsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerGetComponentsResponseSuccess = (productsControllerGetComponentsResponse200) & {
   headers: Headers;
 };
-;
+export type productsControllerGetComponentsResponseError = (productsControllerGetComponentsResponse400 | productsControllerGetComponentsResponse401 | productsControllerGetComponentsResponse403 | productsControllerGetComponentsResponse404 | productsControllerGetComponentsResponse409 | productsControllerGetComponentsResponse412 | productsControllerGetComponentsResponse422 | productsControllerGetComponentsResponse429 | productsControllerGetComponentsResponse500) & {
+  headers: Headers;
+};
 
-export type productsControllerGetComponentsResponse = (productsControllerGetComponentsResponseSuccess)
+export const getProductsControllerGetComponentsUrl = (id: string,
+    params?: ProductsControllerGetComponentsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProductsControllerGetComponentsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/products/${id}/components`
+  return stringifiedParams.length > 0 ? `/api/products/${id}/components?${stringifiedParams}` : `/api/products/${id}/components`
 }
 
-export const productsControllerGetComponents = async (id: string, options?: RequestInit): Promise<productsControllerGetComponentsResponse> => {
+export const productsControllerGetComponents = async (id: string,
+    params?: ProductsControllerGetComponentsParams, options?: RequestInit): Promise<productsControllerGetComponentsResponseSuccess> => {
   
-  return customFetch<productsControllerGetComponentsResponse>(getProductsControllerGetComponentsUrl(id),
+  return customFetch<productsControllerGetComponentsResponseSuccess>(getProductsControllerGetComponentsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -780,26 +1640,71 @@ export type productsControllerAddComponentResponse201 = {
   data: ProductResponseDto
   status: 201
 }
+
+export type productsControllerAddComponentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerAddComponentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerAddComponentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerAddComponentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerAddComponentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerAddComponentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerAddComponentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerAddComponentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerAddComponentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerAddComponentResponseSuccess = (productsControllerAddComponentResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerAddComponentResponse = (productsControllerAddComponentResponseSuccess)
+export type productsControllerAddComponentResponseError = (productsControllerAddComponentResponse400 | productsControllerAddComponentResponse401 | productsControllerAddComponentResponse403 | productsControllerAddComponentResponse404 | productsControllerAddComponentResponse409 | productsControllerAddComponentResponse412 | productsControllerAddComponentResponse422 | productsControllerAddComponentResponse429 | productsControllerAddComponentResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerAddComponentUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/components`
+  return `/api/products/${id}/components`
 }
 
 export const productsControllerAddComponent = async (id: string,
-    addProductComponentDto: AddProductComponentDto, options?: RequestInit): Promise<productsControllerAddComponentResponse> => {
+    addProductComponentDto: AddProductComponentDto, options?: RequestInit): Promise<productsControllerAddComponentResponseSuccess> => {
   
-  return customFetch<productsControllerAddComponentResponse>(getProductsControllerAddComponentUrl(id),
+  return customFetch<productsControllerAddComponentResponseSuccess>(getProductsControllerAddComponentUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -818,13 +1723,58 @@ export type productsControllerUpdateComponentResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerUpdateComponentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerUpdateComponentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerUpdateComponentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerUpdateComponentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerUpdateComponentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerUpdateComponentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerUpdateComponentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerUpdateComponentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerUpdateComponentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerUpdateComponentResponseSuccess = (productsControllerUpdateComponentResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerUpdateComponentResponse = (productsControllerUpdateComponentResponseSuccess)
+export type productsControllerUpdateComponentResponseError = (productsControllerUpdateComponentResponse400 | productsControllerUpdateComponentResponse401 | productsControllerUpdateComponentResponse403 | productsControllerUpdateComponentResponse404 | productsControllerUpdateComponentResponse409 | productsControllerUpdateComponentResponse412 | productsControllerUpdateComponentResponse422 | productsControllerUpdateComponentResponse429 | productsControllerUpdateComponentResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerUpdateComponentUrl = (id: string,
     componentId: string,) => {
@@ -832,14 +1782,14 @@ export const getProductsControllerUpdateComponentUrl = (id: string,
 
   
 
-  return `/products/${id}/components/${componentId}`
+  return `/api/products/${id}/components/${componentId}`
 }
 
 export const productsControllerUpdateComponent = async (id: string,
     componentId: string,
-    updateProductComponentDto: UpdateProductComponentDto, options?: RequestInit): Promise<productsControllerUpdateComponentResponse> => {
+    updateProductComponentDto: UpdateProductComponentDto, options?: RequestInit): Promise<productsControllerUpdateComponentResponseSuccess> => {
   
-  return customFetch<productsControllerUpdateComponentResponse>(getProductsControllerUpdateComponentUrl(id,componentId),
+  return customFetch<productsControllerUpdateComponentResponseSuccess>(getProductsControllerUpdateComponentUrl(id,componentId),
   {      
     ...options,
     method: 'PATCH',
@@ -858,13 +1808,58 @@ export type productsControllerRemoveComponentResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerRemoveComponentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveComponentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveComponentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveComponentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveComponentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveComponentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveComponentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveComponentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveComponentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveComponentResponseSuccess = (productsControllerRemoveComponentResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveComponentResponse = (productsControllerRemoveComponentResponseSuccess)
+export type productsControllerRemoveComponentResponseError = (productsControllerRemoveComponentResponse400 | productsControllerRemoveComponentResponse401 | productsControllerRemoveComponentResponse403 | productsControllerRemoveComponentResponse404 | productsControllerRemoveComponentResponse409 | productsControllerRemoveComponentResponse412 | productsControllerRemoveComponentResponse422 | productsControllerRemoveComponentResponse429 | productsControllerRemoveComponentResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveComponentUrl = (id: string,
     componentId: string,) => {
@@ -872,13 +1867,13 @@ export const getProductsControllerRemoveComponentUrl = (id: string,
 
   
 
-  return `/products/${id}/components/${componentId}`
+  return `/api/products/${id}/components/${componentId}`
 }
 
 export const productsControllerRemoveComponent = async (id: string,
-    componentId: string, options?: RequestInit): Promise<productsControllerRemoveComponentResponse> => {
+    componentId: string, options?: RequestInit): Promise<productsControllerRemoveComponentResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveComponentResponse>(getProductsControllerRemoveComponentUrl(id,componentId),
+  return customFetch<productsControllerRemoveComponentResponseSuccess>(getProductsControllerRemoveComponentUrl(id,componentId),
   {      
     ...options,
     method: 'DELETE'
@@ -896,28 +1891,73 @@ export type productsControllerUploadImageResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerUploadImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerUploadImageResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerUploadImageResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerUploadImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerUploadImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerUploadImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerUploadImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerUploadImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerUploadImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerUploadImageResponseSuccess = (productsControllerUploadImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerUploadImageResponse = (productsControllerUploadImageResponseSuccess)
+export type productsControllerUploadImageResponseError = (productsControllerUploadImageResponse400 | productsControllerUploadImageResponse401 | productsControllerUploadImageResponse403 | productsControllerUploadImageResponse404 | productsControllerUploadImageResponse409 | productsControllerUploadImageResponse412 | productsControllerUploadImageResponse422 | productsControllerUploadImageResponse429 | productsControllerUploadImageResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerUploadImageUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/image`
+  return `/api/products/${id}/image`
 }
 
 export const productsControllerUploadImage = async (id: string,
-    productsControllerUploadImageBody: ProductsControllerUploadImageBody, options?: RequestInit): Promise<productsControllerUploadImageResponse> => {
+    productsControllerUploadImageBody: ProductsControllerUploadImageBody, options?: RequestInit): Promise<productsControllerUploadImageResponseSuccess> => {
     const formData = new FormData();
 formData.append(`file`, productsControllerUploadImageBody.file)
 
-  return customFetch<productsControllerUploadImageResponse>(getProductsControllerUploadImageUrl(id),
+  return customFetch<productsControllerUploadImageResponseSuccess>(getProductsControllerUploadImageUrl(id),
   {      
     ...options,
     method: 'POST'
@@ -936,25 +1976,70 @@ export type productsControllerRemoveImageResponse200 = {
   data: ProductResponseDto
   status: 200
 }
+
+export type productsControllerRemoveImageResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveImageResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveImageResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveImageResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveImageResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveImageResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveImageResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveImageResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveImageResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveImageResponseSuccess = (productsControllerRemoveImageResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveImageResponse = (productsControllerRemoveImageResponseSuccess)
+export type productsControllerRemoveImageResponseError = (productsControllerRemoveImageResponse400 | productsControllerRemoveImageResponse401 | productsControllerRemoveImageResponse403 | productsControllerRemoveImageResponse404 | productsControllerRemoveImageResponse409 | productsControllerRemoveImageResponse412 | productsControllerRemoveImageResponse422 | productsControllerRemoveImageResponse429 | productsControllerRemoveImageResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveImageUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/image`
+  return `/api/products/${id}/image`
 }
 
-export const productsControllerRemoveImage = async (id: string, options?: RequestInit): Promise<productsControllerRemoveImageResponse> => {
+export const productsControllerRemoveImage = async (id: string, options?: RequestInit): Promise<productsControllerRemoveImageResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveImageResponse>(getProductsControllerRemoveImageUrl(id),
+  return customFetch<productsControllerRemoveImageResponseSuccess>(getProductsControllerRemoveImageUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -972,25 +2057,79 @@ export type productsControllerGetServiceMembersResponse200 = {
   data: ServiceMemberResponseDto[]
   status: 200
 }
+
+export type productsControllerGetServiceMembersResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerGetServiceMembersResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerGetServiceMembersResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerGetServiceMembersResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerGetServiceMembersResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerGetServiceMembersResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerGetServiceMembersResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerGetServiceMembersResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerGetServiceMembersResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerGetServiceMembersResponseSuccess = (productsControllerGetServiceMembersResponse200) & {
   headers: Headers;
 };
-;
+export type productsControllerGetServiceMembersResponseError = (productsControllerGetServiceMembersResponse400 | productsControllerGetServiceMembersResponse401 | productsControllerGetServiceMembersResponse403 | productsControllerGetServiceMembersResponse404 | productsControllerGetServiceMembersResponse409 | productsControllerGetServiceMembersResponse412 | productsControllerGetServiceMembersResponse422 | productsControllerGetServiceMembersResponse429 | productsControllerGetServiceMembersResponse500) & {
+  headers: Headers;
+};
 
-export type productsControllerGetServiceMembersResponse = (productsControllerGetServiceMembersResponseSuccess)
+export const getProductsControllerGetServiceMembersUrl = (id: string,
+    params?: ProductsControllerGetServiceMembersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getProductsControllerGetServiceMembersUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/products/${id}/members`
+  return stringifiedParams.length > 0 ? `/api/products/${id}/members?${stringifiedParams}` : `/api/products/${id}/members`
 }
 
-export const productsControllerGetServiceMembers = async (id: string, options?: RequestInit): Promise<productsControllerGetServiceMembersResponse> => {
+export const productsControllerGetServiceMembers = async (id: string,
+    params?: ProductsControllerGetServiceMembersParams, options?: RequestInit): Promise<productsControllerGetServiceMembersResponseSuccess> => {
   
-  return customFetch<productsControllerGetServiceMembersResponse>(getProductsControllerGetServiceMembersUrl(id),
+  return customFetch<productsControllerGetServiceMembersResponseSuccess>(getProductsControllerGetServiceMembersUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1008,26 +2147,71 @@ export type productsControllerAddServiceMemberResponse201 = {
   data: ServiceMemberResponseDto
   status: 201
 }
+
+export type productsControllerAddServiceMemberResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerAddServiceMemberResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerAddServiceMemberResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerAddServiceMemberResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerAddServiceMemberResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerAddServiceMemberResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerAddServiceMemberResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerAddServiceMemberResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerAddServiceMemberResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerAddServiceMemberResponseSuccess = (productsControllerAddServiceMemberResponse201) & {
   headers: Headers;
 };
-;
-
-export type productsControllerAddServiceMemberResponse = (productsControllerAddServiceMemberResponseSuccess)
+export type productsControllerAddServiceMemberResponseError = (productsControllerAddServiceMemberResponse400 | productsControllerAddServiceMemberResponse401 | productsControllerAddServiceMemberResponse403 | productsControllerAddServiceMemberResponse404 | productsControllerAddServiceMemberResponse409 | productsControllerAddServiceMemberResponse412 | productsControllerAddServiceMemberResponse422 | productsControllerAddServiceMemberResponse429 | productsControllerAddServiceMemberResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerAddServiceMemberUrl = (id: string,) => {
 
 
   
 
-  return `/products/${id}/members`
+  return `/api/products/${id}/members`
 }
 
 export const productsControllerAddServiceMember = async (id: string,
-    addServiceMemberDto: AddServiceMemberDto, options?: RequestInit): Promise<productsControllerAddServiceMemberResponse> => {
+    addServiceMemberDto: AddServiceMemberDto, options?: RequestInit): Promise<productsControllerAddServiceMemberResponseSuccess> => {
   
-  return customFetch<productsControllerAddServiceMemberResponse>(getProductsControllerAddServiceMemberUrl(id),
+  return customFetch<productsControllerAddServiceMemberResponseSuccess>(getProductsControllerAddServiceMemberUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -1046,13 +2230,58 @@ export type productsControllerRemoveServiceMemberResponse200 = {
   data: ProductsControllerRemoveServiceMember200
   status: 200
 }
+
+export type productsControllerRemoveServiceMemberResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productsControllerRemoveServiceMemberResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productsControllerRemoveServiceMemberResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productsControllerRemoveServiceMemberResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productsControllerRemoveServiceMemberResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productsControllerRemoveServiceMemberResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productsControllerRemoveServiceMemberResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productsControllerRemoveServiceMemberResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productsControllerRemoveServiceMemberResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productsControllerRemoveServiceMemberResponseSuccess = (productsControllerRemoveServiceMemberResponse200) & {
   headers: Headers;
 };
-;
-
-export type productsControllerRemoveServiceMemberResponse = (productsControllerRemoveServiceMemberResponseSuccess)
+export type productsControllerRemoveServiceMemberResponseError = (productsControllerRemoveServiceMemberResponse400 | productsControllerRemoveServiceMemberResponse401 | productsControllerRemoveServiceMemberResponse403 | productsControllerRemoveServiceMemberResponse404 | productsControllerRemoveServiceMemberResponse409 | productsControllerRemoveServiceMemberResponse412 | productsControllerRemoveServiceMemberResponse422 | productsControllerRemoveServiceMemberResponse429 | productsControllerRemoveServiceMemberResponse500) & {
+  headers: Headers;
+};
 
 export const getProductsControllerRemoveServiceMemberUrl = (id: string,
     resourceId: string,) => {
@@ -1060,13 +2289,13 @@ export const getProductsControllerRemoveServiceMemberUrl = (id: string,
 
   
 
-  return `/products/${id}/members/${resourceId}`
+  return `/api/products/${id}/members/${resourceId}`
 }
 
 export const productsControllerRemoveServiceMember = async (id: string,
-    resourceId: string, options?: RequestInit): Promise<productsControllerRemoveServiceMemberResponse> => {
+    resourceId: string, options?: RequestInit): Promise<productsControllerRemoveServiceMemberResponseSuccess> => {
   
-  return customFetch<productsControllerRemoveServiceMemberResponse>(getProductsControllerRemoveServiceMemberUrl(id,resourceId),
+  return customFetch<productsControllerRemoveServiceMemberResponseSuccess>(getProductsControllerRemoveServiceMemberUrl(id,resourceId),
   {      
     ...options,
     method: 'DELETE'
@@ -1084,13 +2313,58 @@ export type productGroupsControllerFindAllResponse200 = {
   data: ProductGroupsControllerFindAll200
   status: 200
 }
+
+export type productGroupsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productGroupsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productGroupsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productGroupsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productGroupsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productGroupsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productGroupsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productGroupsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productGroupsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productGroupsControllerFindAllResponseSuccess = (productGroupsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type productGroupsControllerFindAllResponse = (productGroupsControllerFindAllResponseSuccess)
+export type productGroupsControllerFindAllResponseError = (productGroupsControllerFindAllResponse400 | productGroupsControllerFindAllResponse401 | productGroupsControllerFindAllResponse403 | productGroupsControllerFindAllResponse404 | productGroupsControllerFindAllResponse409 | productGroupsControllerFindAllResponse412 | productGroupsControllerFindAllResponse422 | productGroupsControllerFindAllResponse429 | productGroupsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getProductGroupsControllerFindAllUrl = (params?: ProductGroupsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1104,12 +2378,12 @@ export const getProductGroupsControllerFindAllUrl = (params?: ProductGroupsContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/product-groups?${stringifiedParams}` : `/product-groups`
+  return stringifiedParams.length > 0 ? `/api/product-groups?${stringifiedParams}` : `/api/product-groups`
 }
 
-export const productGroupsControllerFindAll = async (params?: ProductGroupsControllerFindAllParams, options?: RequestInit): Promise<productGroupsControllerFindAllResponse> => {
+export const productGroupsControllerFindAll = async (params?: ProductGroupsControllerFindAllParams, options?: RequestInit): Promise<productGroupsControllerFindAllResponseSuccess> => {
   
-  return customFetch<productGroupsControllerFindAllResponse>(getProductGroupsControllerFindAllUrl(params),
+  return customFetch<productGroupsControllerFindAllResponseSuccess>(getProductGroupsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1127,25 +2401,70 @@ export type productGroupsControllerCreateResponse201 = {
   data: ProductGroupResponseDto
   status: 201
 }
+
+export type productGroupsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productGroupsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productGroupsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productGroupsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productGroupsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productGroupsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productGroupsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productGroupsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productGroupsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productGroupsControllerCreateResponseSuccess = (productGroupsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type productGroupsControllerCreateResponse = (productGroupsControllerCreateResponseSuccess)
+export type productGroupsControllerCreateResponseError = (productGroupsControllerCreateResponse400 | productGroupsControllerCreateResponse401 | productGroupsControllerCreateResponse403 | productGroupsControllerCreateResponse404 | productGroupsControllerCreateResponse409 | productGroupsControllerCreateResponse412 | productGroupsControllerCreateResponse422 | productGroupsControllerCreateResponse429 | productGroupsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getProductGroupsControllerCreateUrl = () => {
 
 
   
 
-  return `/product-groups`
+  return `/api/product-groups`
 }
 
-export const productGroupsControllerCreate = async (createProductGroupDto: CreateProductGroupDto, options?: RequestInit): Promise<productGroupsControllerCreateResponse> => {
+export const productGroupsControllerCreate = async (createProductGroupDto: CreateProductGroupDto, options?: RequestInit): Promise<productGroupsControllerCreateResponseSuccess> => {
   
-  return customFetch<productGroupsControllerCreateResponse>(getProductGroupsControllerCreateUrl(),
+  return customFetch<productGroupsControllerCreateResponseSuccess>(getProductGroupsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1164,13 +2483,58 @@ export type productGroupsControllerFindOneResponse200 = {
   data: ProductGroupResponseDto
   status: 200
 }
+
+export type productGroupsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productGroupsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productGroupsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productGroupsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productGroupsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productGroupsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productGroupsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productGroupsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productGroupsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productGroupsControllerFindOneResponseSuccess = (productGroupsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type productGroupsControllerFindOneResponse = (productGroupsControllerFindOneResponseSuccess)
+export type productGroupsControllerFindOneResponseError = (productGroupsControllerFindOneResponse400 | productGroupsControllerFindOneResponse401 | productGroupsControllerFindOneResponse403 | productGroupsControllerFindOneResponse404 | productGroupsControllerFindOneResponse409 | productGroupsControllerFindOneResponse412 | productGroupsControllerFindOneResponse422 | productGroupsControllerFindOneResponse429 | productGroupsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getProductGroupsControllerFindOneUrl = (id: string,
     params?: ProductGroupsControllerFindOneParams,) => {
@@ -1185,13 +2549,13 @@ export const getProductGroupsControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/product-groups/${id}?${stringifiedParams}` : `/product-groups/${id}`
+  return stringifiedParams.length > 0 ? `/api/product-groups/${id}?${stringifiedParams}` : `/api/product-groups/${id}`
 }
 
 export const productGroupsControllerFindOne = async (id: string,
-    params?: ProductGroupsControllerFindOneParams, options?: RequestInit): Promise<productGroupsControllerFindOneResponse> => {
+    params?: ProductGroupsControllerFindOneParams, options?: RequestInit): Promise<productGroupsControllerFindOneResponseSuccess> => {
   
-  return customFetch<productGroupsControllerFindOneResponse>(getProductGroupsControllerFindOneUrl(id,params),
+  return customFetch<productGroupsControllerFindOneResponseSuccess>(getProductGroupsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -1209,26 +2573,71 @@ export type productGroupsControllerUpdateResponse200 = {
   data: ProductGroupResponseDto
   status: 200
 }
+
+export type productGroupsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productGroupsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productGroupsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productGroupsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productGroupsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productGroupsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productGroupsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productGroupsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productGroupsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productGroupsControllerUpdateResponseSuccess = (productGroupsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type productGroupsControllerUpdateResponse = (productGroupsControllerUpdateResponseSuccess)
+export type productGroupsControllerUpdateResponseError = (productGroupsControllerUpdateResponse400 | productGroupsControllerUpdateResponse401 | productGroupsControllerUpdateResponse403 | productGroupsControllerUpdateResponse404 | productGroupsControllerUpdateResponse409 | productGroupsControllerUpdateResponse412 | productGroupsControllerUpdateResponse422 | productGroupsControllerUpdateResponse429 | productGroupsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getProductGroupsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/product-groups/${id}`
+  return `/api/product-groups/${id}`
 }
 
 export const productGroupsControllerUpdate = async (id: string,
-    updateProductGroupDto: UpdateProductGroupDto, options?: RequestInit): Promise<productGroupsControllerUpdateResponse> => {
+    updateProductGroupDto: UpdateProductGroupDto, options?: RequestInit): Promise<productGroupsControllerUpdateResponseSuccess> => {
   
-  return customFetch<productGroupsControllerUpdateResponse>(getProductGroupsControllerUpdateUrl(id),
+  return customFetch<productGroupsControllerUpdateResponseSuccess>(getProductGroupsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -1247,25 +2656,70 @@ export type productGroupsControllerRemoveResponse200 = {
   data: ProductGroupResponseDto
   status: 200
 }
+
+export type productGroupsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type productGroupsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type productGroupsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type productGroupsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type productGroupsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type productGroupsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type productGroupsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type productGroupsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type productGroupsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type productGroupsControllerRemoveResponseSuccess = (productGroupsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type productGroupsControllerRemoveResponse = (productGroupsControllerRemoveResponseSuccess)
+export type productGroupsControllerRemoveResponseError = (productGroupsControllerRemoveResponse400 | productGroupsControllerRemoveResponse401 | productGroupsControllerRemoveResponse403 | productGroupsControllerRemoveResponse404 | productGroupsControllerRemoveResponse409 | productGroupsControllerRemoveResponse412 | productGroupsControllerRemoveResponse422 | productGroupsControllerRemoveResponse429 | productGroupsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getProductGroupsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/product-groups/${id}`
+  return `/api/product-groups/${id}`
 }
 
-export const productGroupsControllerRemove = async (id: string, options?: RequestInit): Promise<productGroupsControllerRemoveResponse> => {
+export const productGroupsControllerRemove = async (id: string, options?: RequestInit): Promise<productGroupsControllerRemoveResponseSuccess> => {
   
-  return customFetch<productGroupsControllerRemoveResponse>(getProductGroupsControllerRemoveUrl(id),
+  return customFetch<productGroupsControllerRemoveResponseSuccess>(getProductGroupsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'

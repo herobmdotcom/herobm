@@ -317,7 +317,7 @@ describe('useOrder — mutations', () => {
         expect(mockSdkMutate).toHaveBeenCalledWith(
             'archive',
             'so-001',
-            { body: {} }
+
         );
 
         jest.restoreAllMocks();
@@ -345,7 +345,7 @@ describe('useOrder — mutations', () => {
         expect(mockSdkMutate).toHaveBeenCalledWith(
             'unarchive',
             'so-001',
-            { body: {} }
+
         );
     });
 
@@ -438,5 +438,51 @@ describe('useOrder — mutations', () => {
         await act(async () => { await result.current.saveHeader(); });
 
         expect(result.current.error).toBe('Network error');
+    });
+
+    it('updateLine opens discount override modal state and retries on confirm when canOverrideDiscount is true', async () => {
+        const { result } = renderHook(() => useOrder('so-001', { canOverrideDiscount: true }));
+        await waitFor(() => expect(result.current.order).toBeTruthy());
+        mockSdkMutate.mockClear();
+
+        mockSdkMutate
+            .mockRejectedValueOnce(new Error('Discount of 25% exceeds maximum allowed discount of 10% (Global limit).'))
+            .mockResolvedValueOnce({ data: {} });
+
+        await act(async () => {
+            await result.current.updateLine('line-1', 'discountPercentage', '25');
+        });
+
+        expect(result.current.pendingDiscountOverride?.message).toContain('exceeds maximum allowed discount');
+        expect(mockSdkMutate).toHaveBeenNthCalledWith(1, 'updateLine', 'so-001', 'line-1', { discountPercentage: '25' });
+
+        await act(async () => {
+            await result.current.confirmDiscountOverride('Approved by manager');
+        });
+
+        expect(result.current.pendingDiscountOverride).toBeNull();
+        expect(mockSdkMutate).toHaveBeenNthCalledWith(2, 'updateLine', 'so-001', 'line-1', {
+            discountPercentage: '25',
+            discountOverrideReason: 'Approved by manager',
+        });
+        expect(result.current.error).not.toContain('exceeds maximum allowed discount');
+    });
+
+    it('updateLine does not open override modal when canOverrideDiscount is false', async () => {
+        const { result } = renderHook(() => useOrder('so-001', { canOverrideDiscount: false }));
+        await waitFor(() => expect(result.current.order).toBeTruthy());
+        mockSdkMutate.mockClear();
+
+        mockSdkMutate.mockRejectedValueOnce(
+            new Error('Discount of 25% exceeds maximum allowed discount of 10% (Global limit).'),
+        );
+
+        await act(async () => {
+            await result.current.updateLine('line-1', 'discountPercentage', '25');
+        });
+
+        expect(result.current.pendingDiscountOverride).toBeNull();
+        expect(result.current.error).toContain('exceeds maximum allowed discount');
+
     });
 });

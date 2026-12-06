@@ -29,13 +29,21 @@ import {
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
-import { ContactResponseDto, CreateContactDto, UpdateContactDto } from './dto';
+import {
+  ContactListQueryDto,
+  ContactResponseDto,
+  CreateContactDto,
+  UpdateContactDto,
+} from './dto';
 
 @Injectable()
 export class ContactsService {
@@ -43,9 +51,14 @@ export class ContactsService {
 
   constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
 
-  async findAll(query?: PaginationQuery) {
-    const { page, limit, cursor, direction, searchTerm, includeArchived } =
-      parsePagination(query);
+  async findAll(query?: ContactListQueryDto) {
+    const { limit, cursor, direction, searchTerm, includeArchived } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      contactId: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -92,11 +105,7 @@ export class ContactsService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        name: string;
-        contactId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -142,7 +151,6 @@ export class ContactsService {
 
     return {
       data: enrichedData,
-      page,
       limit,
       total: Number(count),
       nextCursor,

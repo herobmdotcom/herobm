@@ -85,7 +85,7 @@ export class UomDictionaryService {
         .update(uomDictionary)
         .set({
           ...audit.changes,
-        } as typeof uomDictionary.$inferInsert)
+        })
         .where(eq(uomDictionary.uomCode, code))
         .returning();
 

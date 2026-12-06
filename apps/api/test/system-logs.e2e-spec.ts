@@ -1,7 +1,7 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { FileLoggerService } from '../src/common/file-logger.service';
-import { createE2eModule } from './utils/e2e-module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 import request from 'supertest';
 
@@ -21,22 +21,16 @@ describe('System Logs E2E Verification', () => {
     app = moduleFixture.createNestApplication({
       logger: fileLogger,
     });
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+    setupE2eApp(app);
+    await app.listen(0, '127.0.0.1');
 
     // Obtain auth token
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
 
-    if (loginRes.status !== 201) {
+    if (loginRes.status !== 200) {
       throw new Error(
         `${'loginRes'} login failed: ${loginRes.status} ${JSON.stringify(loginRes.body)}`,
       );

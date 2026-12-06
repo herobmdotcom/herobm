@@ -18,23 +18,38 @@ import EntityBanner from '@/components/shared/EntityBanner';
 import ActivityTimeline from '@/components/shared/ActivityTimeline';
 import { DataTable, DataTableColumn } from '@/components/shared/DataTable';
 import EmailDocumentDialog from '@/components/shared/EmailDocumentDialog';
+import CustomerPaymentSlideOver from '@/components/shared/CustomerPaymentSlideOver';
 import { Button } from '@/components/shared/Button';
 import { DynamicForm } from '@/components/DynamicForm';
 
 import * as api from '@herobm/sdk';
 import { reportError } from '@/lib/api';
-import { getErrorMessage, SALES_INVOICE_STATE, calculateEarlyPaymentDiscount } from '@herobm/shared';
+import {
+  getErrorMessage,
+  SALES_INVOICE_STATE,
+  calculateEarlyPaymentDiscount,
+  SystemResource,
+  hasPermission,
+} from '@herobm/shared';
 
 export default function InvoiceDetailContent({ id }: { id: string }) {
   const router = useRouter();
   const tCommon = useTranslations('common');
   const t = useTranslations('salesInvoices');
   const { permissions } = useAuth();
-  const canManageGL = permissions.some(p => p.resource === 'gl' && p.action === 'write');
-  const { invoice, loading, error } = useSalesInvoice(id as string);
+  const canManageGL = hasPermission(permissions, SystemResource.GL, 'write');
+  const canHandlePayments =
+    hasPermission(permissions, SystemResource.PAYMENTS, 'handle') ||
+    hasPermission(permissions, SystemResource.PAYMENTS, 'write');
+  const canAccessFinancePayments =
+    hasPermission(permissions, SystemResource.PAYMENTS, 'write') ||
+    (hasPermission(permissions, SystemResource.GL, 'read') &&
+      hasPermission(permissions, SystemResource.PAYMENTS, 'read'));
+  const { invoice, loading, error, reload } = useSalesInvoice(id as string);
   const [salesInvoiceMetadataSchema, setSalesInvoiceMetadataSchema] = React.useState<Record<string, unknown> | null>(null);
   const [cancelling, setCancelling] = React.useState(false);
   const [markingPaid, setMarkingPaid] = React.useState(false);
+  const [paymentSlideOverOpen, setPaymentSlideOverOpen] = React.useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = React.useState(false);
   const [emailDialogConfig, setEmailDialogConfig] = React.useState<{
     isOpen: boolean;
@@ -107,7 +122,7 @@ export default function InvoiceDetailContent({ id }: { id: string }) {
     if (!window.confirm('This will mark the invoice as paid without generating a GL entry. Proceed?')) return;
     setMarkingPaid(true);
     try {
-      await api.invoiceDetailControllerAdminMarkSalesInvoicePaid(id, {});
+      await api.invoiceDetailControllerAdminMarkSalesInvoicePaid(id);
       window.location.reload();
     } catch (err: unknown) {
       alert(getErrorMessage(err) || 'Failed to mark as paid');
@@ -202,11 +217,19 @@ export default function InvoiceDetailContent({ id }: { id: string }) {
       id: 'paymentNo',
       header: t('columns.paymentNo'),
       width: 250,
-      render: (alloc) => (
-        <span className="font-semibold cursor-pointer hover:underline text-[var(--accent)]" onClick={() => router.push(`/payments?paymentId=${alloc.paymentId}`)}>
-          {alloc.paymentNumber}
-        </span>
-      ),
+      render: (alloc) =>
+        canAccessFinancePayments ? (
+          <span
+            className="font-semibold cursor-pointer hover:underline text-[var(--accent)]"
+            onClick={() => router.push(`/payments?paymentId=${alloc.paymentId}`)}
+          >
+            {alloc.paymentNumber}
+          </span>
+        ) : (
+          <span className="font-semibold text-[var(--text-primary)]">
+            {alloc.paymentNumber}
+          </span>
+        ),
     },
     {
       id: 'date',
@@ -619,16 +642,32 @@ export default function InvoiceDetailContent({ id }: { id: string }) {
               <span className="material-symbols-outlined shrink-0">payments</span>
               <span>{t('paymentAllocations')}</span>
             </h3>
-            {invoice.stateCode !== SALES_INVOICE_STATE.PAID && invoice.stateCode !== SALES_INVOICE_STATE.CANCELLED && canManageGL && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleAdminMarkPaid}
-                disabled={markingPaid}
-              >
-                {markingPaid ? tCommon('loadingEllipsis') : tCommon('markPaid')}
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              {invoice.stateCode !== SALES_INVOICE_STATE.PAID &&
+                invoice.stateCode !== SALES_INVOICE_STATE.CANCELLED &&
+                Number(invoice.outstandingAmount) > 0 &&
+                canHandlePayments && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setPaymentSlideOverOpen(true)}
+                  >
+                    {t('recordPayment')}
+                  </Button>
+                )}
+              {invoice.stateCode !== SALES_INVOICE_STATE.PAID &&
+                invoice.stateCode !== SALES_INVOICE_STATE.CANCELLED &&
+                canManageGL && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleAdminMarkPaid}
+                    disabled={markingPaid}
+                  >
+                    {markingPaid ? tCommon('loadingEllipsis') : tCommon('markPaid')}
+                  </Button>
+                )}
+            </div>
           </div>
           <DataTable
             data={invoice.allocations || []}
@@ -638,9 +677,15 @@ export default function InvoiceDetailContent({ id }: { id: string }) {
             mobileCard={(alloc) => (
               <MobileLineItemCard
                 title={
-                  <span className="cursor-pointer hover:underline font-semibold text-[var(--accent)]" onClick={() => router.push(`/payments?paymentId=${alloc.paymentId}`)}>
-                    {alloc.paymentNumber}
-                  </span>
+                  canAccessFinancePayments ? (
+                    <span className="cursor-pointer hover:underline font-semibold text-[var(--accent)]" onClick={() => router.push(`/payments?paymentId=${alloc.paymentId}`)}>
+                      {alloc.paymentNumber}
+                    </span>
+                  ) : (
+                    <span className="font-semibold text-[var(--text-primary)]">
+                      {alloc.paymentNumber}
+                    </span>
+                  )
                 }
                 subtitle={formatLocalDate(alloc.paymentDate)}
                 details={[
@@ -714,6 +759,20 @@ export default function InvoiceDetailContent({ id }: { id: string }) {
           } catch (err: unknown) {
             alert(getErrorMessage(err) || 'Failed to preview PDF');
           }
+        }}
+      />
+      <CustomerPaymentSlideOver
+        open={paymentSlideOverOpen}
+        onClose={() => setPaymentSlideOverOpen(false)}
+        onSuccess={reload}
+        customerId={invoice.customerId}
+        customerName={invoice.customerName}
+        currencyCode={invoice.currencyCode}
+        initialInvoice={{
+          invoiceId: invoice.invoiceId,
+          invoiceNumber: invoice.invoiceNumber,
+          outstandingAmount: Number(invoice.outstandingAmount),
+          invoiceDate: invoice.invoiceDate,
         }}
       />
     </DetailsLayout>

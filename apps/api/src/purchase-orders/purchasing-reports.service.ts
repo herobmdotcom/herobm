@@ -52,7 +52,8 @@ export class PurchasingReportsService implements OnModuleInit {
     dateField: PgColumn | SQL = purchaseOrders.createdOn,
   ) {
     const conditions = [];
-    if (fromDate) conditions.push(sql`${dateField} >= ${fromDate}::timestamp`);
+    if (fromDate)
+      conditions.push(sql`${dateField} >= ${fromDate}::timestamptz`);
     if (toDate)
       conditions.push(sql`${dateField} < (${toDate}::date + interval '1 day')`);
     return conditions;

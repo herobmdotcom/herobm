@@ -21,7 +21,12 @@ jest.mock('next/navigation', () => ({
 }));
 
 jest.mock('@/components/AuthGate', () => ({
-    useAuth: () => ({ permissions: [{ resource: 'gl', action: 'write' }] }),
+    useAuth: () => ({
+        permissions: [
+            { resource: 'gl', action: 'write', effect: 'allow' },
+            { resource: 'payments', action: 'handle', effect: 'allow' },
+        ],
+    }),
 }));
 
 jest.mock('@/components/SettingsProvider', () => ({
@@ -124,7 +129,12 @@ describe('InvoiceDetailContent', () => {
         const markPaidBtn = screen.getByText('markPaid');
         await user.click(markPaidBtn);
 
-        expect(mockInvoiceDetailControllerAdminMarkSalesInvoicePaid).toHaveBeenCalledWith('inv-1', {});
+        expect(mockInvoiceDetailControllerAdminMarkSalesInvoicePaid).toHaveBeenCalledWith('inv-1');
+    });
+
+    it('shows Record Payment button when user has payments:handle permission', () => {
+        render(<InvoiceDetailContent id="inv-1" />);
+        expect(screen.getByText('recordPayment')).toBeInTheDocument();
     });
 
     it('allows printing invoice PDF via print dialog', async () => {

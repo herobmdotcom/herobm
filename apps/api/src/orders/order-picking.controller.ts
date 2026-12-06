@@ -4,13 +4,14 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Query,
 } from '@nestjs/common';
 import {
   ApiBody,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
@@ -31,7 +32,7 @@ import {
 } from './dto';
 import { PickingService } from './picking.service';
 
-@ApiTags('Warehouse')
+@ApiTags('Fulfillment & Shipments')
 @Controller('sales-orders')
 @CasbinResource(SystemResource.SALES_ORDERS)
 export class OrderPickingController {
@@ -73,8 +74,9 @@ export class OrderPickingController {
   }
 
   @Post(':id/picking/lines/:lineId')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: PickOrderLineDto })
-  @ApiCreatedResponse({ type: PickingSummaryPickDto })
+  @ApiOkResponse({ type: PickingSummaryPickDto })
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Pick Order Line',

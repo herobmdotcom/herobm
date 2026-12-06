@@ -12,6 +12,41 @@ import { getErrorMessage } from '@herobm/shared';
 
 export type Customer = api.CustomerResponseDto & { parentCustomerName?: string | null; childAccounts?: { customerId: string; name: string; customerNumber?: string }[] };
 
+function mapCustomerToUpdateDto(e: Customer): Required<api.UpdateCustomerDto> {
+  return {
+    stateCode: e.stateCode as api.UpdateCustomerDtoStateCode,
+    metadata: (e.metadata ?? undefined) as api.UpdateCustomerDtoMetadata,
+    organizationId: e.organizationId,
+    customerNumber: e.customerNumber,
+    name: e.name,
+    billingAddressLine1: e.billingAddressLine1,
+    billingAddressLine2: e.billingAddressLine2,
+    billingAddressCity: e.billingAddressCity,
+    billingAddressStateOrProvince: e.billingAddressStateOrProvince,
+    billingAddressPostalCode: e.billingAddressPostalCode,
+    billingAddressCountry: e.billingAddressCountry,
+    telephone1: e.telephone1,
+    fax: e.fax,
+    emailAddress1: e.emailAddress1,
+    customerGroupId: e.customerGroupId,
+    taxPositionId: e.taxPositionId,
+    currencyCode: e.currencyCode,
+    notes: e.notes,
+    bankAccountName: e.bankAccountName,
+    bankBsb: e.bankBsb,
+    bankAccountNumber: e.bankAccountNumber,
+    businessNumber: e.businessNumber,
+    isTaxRegistered: e.isTaxRegistered,
+    creditLimit: e.creditLimit,
+    isOnCreditHold: e.isOnCreditHold,
+    tradingTermsId: e.tradingTermsId,
+    overrideCreditHoldUntil: e.overrideCreditHoldUntil,
+    earlyPaymentDiscount: e.earlyPaymentDiscount,
+    earlyPaymentDiscountDays: e.earlyPaymentDiscountDays,
+    parentCustomerId: e.parentCustomerId,
+  } as Required<api.UpdateCustomerDto>;
+}
+
 /* ── Hook ────────────────────────────────────────────────────────── */
 
 export function useAccount(id: string) {
@@ -48,10 +83,11 @@ export function useAccount(id: string) {
     updateField,
     saveField,
     handleSave,
-  } = useAutoSaveEntity<Customer, Partial<Customer>>({
+  } = useAutoSaveEntity<Customer, api.UpdateCustomerDto>({
     id,
     fetchFn,
-    updateFn: (id, dto) => api.customersControllerUpdate(id, dto as api.UpdateCustomerDto),
+    updateFn: (id, dto) => api.customersControllerUpdate(id, dto),
+    mapEntityToDto: mapCustomerToUpdateDto,
   });
 
   const isEditable = customer?.stateCode !== CUSTOMER_STATE.ARCHIVED;
@@ -65,12 +101,12 @@ export function useAccount(id: string) {
     if (!confirm(t('confirm.archiveOrder'))) return;
     setIsArchiving(true);
     try {
-      await api.customersControllerArchive(id, {});
+      await api.customersControllerArchive(id);
       toast.success(t('toast.orderArchived'));
       const refreshedRes = await api.customersControllerFindOne(id);
       const refreshed = refreshedRes.data;
       setAccount(refreshed);
-      setDto(refreshed);
+      setDto(mapCustomerToUpdateDto(refreshed));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -81,12 +117,12 @@ export function useAccount(id: string) {
   const unarchiveAccount = async () => {
     setIsArchiving(true);
     try {
-      await api.customersControllerUnarchive(id, {});
+      await api.customersControllerUnarchive(id);
       toast.success(t('toast.orderUnarchived'));
       const refreshedRes = await api.customersControllerFindOne(id);
       const refreshed = refreshedRes.data;
       setAccount(refreshed);
-      setDto(refreshed);
+      setDto(mapCustomerToUpdateDto(refreshed));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
     } finally {
@@ -100,7 +136,7 @@ export function useAccount(id: string) {
     customer,
     loading,
     saving: saving || isSaving,
-    dto: dto as Partial<Customer>,
+    dto: dto as Partial<api.UpdateCustomerDto>,
     isDirty,
     isEditable,
     taxPositions,

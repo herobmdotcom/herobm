@@ -102,20 +102,24 @@ export function TaxSettingsSection({ appSettings, updateAppSetting }: TaxSetting
             if (!row.code || !row.title || !row.type || row.rate === undefined || row.rate === '') {
               throw new Error(tCommon('errors.typeAndDateRequired'));
             }
-            const payload = {
-              code: row.code.toUpperCase(),
-              title: row.title,
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required for dynamic typing
-              type: String(row.type) as any,
-              rate: String(row.rate),
-              exemptionReason: row.exemptionReason ? String(row.exemptionReason) : undefined
-            };
             try {
               if (isNew) {
-                await api.taxCategoriesControllerCreate(payload);
+                const createPayload: api.CreateTaxCategoryDto = {
+                  code: row.code.toUpperCase(),
+                  title: row.title,
+                  type: String(row.type) as unknown as api.CreateTaxCategoryDtoType,
+                  rate: String(row.rate),
+                };
+                await api.taxCategoriesControllerCreate(createPayload);
                 toast.success(tSettings('toasts.taxCreated') || 'Tax created');
               } else {
-                await api.taxCategoriesControllerUpdate(row.taxCategoryId, payload);
+                const updatePayload: api.UpdateTaxCategoryDto = {
+                  code: row.code.toUpperCase(),
+                  title: row.title,
+                  type: String(row.type) as unknown as api.UpdateTaxCategoryDtoType,
+                  rate: String(row.rate),
+                };
+                await api.taxCategoriesControllerUpdate(row.taxCategoryId, updatePayload);
                 toast.success(tSettings('toasts.taxUpdated') || 'Tax updated');
               }
               loadTax();
@@ -135,7 +139,7 @@ export function TaxSettingsSection({ appSettings, updateAppSetting }: TaxSetting
               throw err;
             }
           }}
-          onAdd={() => ({ code: '', title: '', type: 'percentage', rate: 0 } as unknown as TaxCategory)}
+          onAdd={() => ({ code: '', title: '', type: 'tax_applies', rate: 0 } as unknown as TaxCategory)}
           canEdit={() => true}
           canDelete={() => true}
           addLabel={tSettings('actions.create')}
@@ -160,9 +164,10 @@ export function TaxSettingsSection({ appSettings, updateAppSetting }: TaxSetting
               type: 'select',
               width: 140,
               options: [
-                { value: 'percentage', label: tSettings('tax.percentage') || 'Percentage' },
-                { value: 'fixed', label: tSettings('tax.fixed') || 'Fixed' },
-                { value: 'exempt', label: tSettings('tax.exempt') || 'Exempt' }
+                { value: 'tax_applies', label: tSettings('taxTypes.tax_applies') },
+                { value: 'zero_rated', label: tSettings('taxTypes.zero_rated') },
+                { value: 'exempt', label: tSettings('taxTypes.exempt') },
+                { value: 'not_relevant', label: tSettings('taxTypes.not_relevant') }
               ],
               render: (row: TaxCategory, isEditing: boolean) => {
                 if (isEditing) return null;

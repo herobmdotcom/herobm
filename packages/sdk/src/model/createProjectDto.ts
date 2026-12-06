@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { CreateProjectDtoBillingType } from './createProjectDtoBillingType';
 import type { CreateProjectDtoMetadata } from './createProjectDtoMetadata';
@@ -41,6 +41,8 @@ export interface CreateProjectDto {
   metadata?: CreateProjectDtoMetadata;
   /** Default project discount percentage */
   discountPercentage?: number;
+  /** Reason for overriding the configured maximum discount limit (requires settings:write permission). */
+  discountOverrideReason?: string;
   /** Trading / Payment terms ID override for the project */
   tradingTermsId?: string;
 }

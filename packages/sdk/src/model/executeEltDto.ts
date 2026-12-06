@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { ExecuteEltDtoGlCutoffMode } from './executeEltDtoGlCutoffMode';
 import type { ExecuteEltDtoGlImportMode } from './executeEltDtoGlImportMode';
@@ -11,6 +11,12 @@ import type { DbConfigDto } from './dbConfigDto';
 import type { ExecuteEltDtoSource } from './executeEltDtoSource';
 
 export interface ExecuteEltDto {
+  /**
+   * Month (1-12) the financial year starts (e.g. 1 for January, 4 for April, 7 for July).
+   * @minimum 1
+   * @maximum 12
+   */
+  fiscalYearStartMonth?: number;
   /** If provided, all legacy invoices (sales and purchase) with a due date before this date will be considered paid. */
   legacyInvoicesPaidBeforeDate?: string;
   /** Cut-off date mode for General Ledger opening balances take-on (start_of_month or current_date). */

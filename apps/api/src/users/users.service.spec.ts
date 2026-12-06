@@ -1,12 +1,15 @@
 import { userEvents, users, userTwoFactor } from '@herobm/db-schema';
+import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { RolesService } from '../roles/roles.service';
 import { setupPgliteSuite } from '../test-utils/pglite-suite';
 import { UsersService } from './users.service';
 
 describe('UsersService', () => {
   const pg = setupPgliteSuite({ skipSeeds: true });
   let service: UsersService;
+  let mockRoles: Set<string>;
 
   const user1Id = '00000000-0000-0000-0000-000000000001';
   const user2Id = '00000000-0000-0000-0000-000000000002';
@@ -49,12 +52,28 @@ describe('UsersService', () => {
       verifiedAt: new Date(),
     });
 
+    mockRoles = new Set([
+      'admin',
+      'viewer',
+      'sales',
+      'warehouse',
+      'procurement',
+      'finance',
+      'sales_all',
+    ]);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
         {
           provide: DRIZZLE,
           useValue: pg.db,
+        },
+        {
+          provide: RolesService,
+          useValue: {
+            roleExists: jest.fn(async (role: string) => mockRoles.has(role)),
+          },
         },
       ],
     }).compile();
@@ -155,5 +174,50 @@ describe('UsersService', () => {
     expect(userEventsList[1].eventType).toBe('status_changed');
     expect(userEventsList[2].eventType).toBe('created');
     expect(userEventsList[0].entityDisplayName).toBe('audit_target');
+  });
+
+  it('allows creating and updating a user with a custom Casbin role', async () => {
+    const created = await service.create(
+      {
+        username: 'ron_multi',
+        // eslint-disable-next-line no-restricted-syntax -- Mock password in test
+        password: '<REDACTED>',
+        role: 'sales_all',
+        displayName: 'Ron',
+      },
+      'admin',
+    );
+    expect(created.role).toBe('sales_all');
+
+    const updated = await service.update(
+      user1Id,
+      { role: 'sales_all' },
+      '00000000-0000-0000-0000-000000000099',
+      'admin',
+    );
+    expect(updated.role).toBe('sales_all');
+  });
+
+  it('rejects creating or updating a user with a non-existent role', async () => {
+    await expect(
+      service.create(
+        {
+          username: 'bad_role_user',
+          // eslint-disable-next-line no-restricted-syntax -- Mock password in test
+          password: '<REDACTED>',
+          role: 'does_not_exist',
+        },
+        'admin',
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.update(
+        user1Id,
+        { role: 'does_not_exist' },
+        '00000000-0000-0000-0000-000000000099',
+        'admin',
+      ),
+    ).rejects.toThrow(BadRequestException);
   });
 });

@@ -1,6 +1,18 @@
 {
   "allAllocations": "All Allocations",
   "allocate": "Allocate",
+  "applyReceipt": {
+    "allocateTitle": "Apply Customer Receipt",
+    "allocatedSuccess": "Customer receipt allocated successfully.",
+    "applyToInvoices": "Apply to Open Invoices",
+    "chequeDraftNotice": "Cheque payments are saved as Draft and will not be counted as received until Finance confirms clearance in the bank.",
+    "chequeRecordedSuccess": "Cheque recorded as Draft pending bank clearance.",
+    "noOpenInvoices": "No open invoices found for this customer.",
+    "paymentRecordedSuccess": "Customer payment recorded successfully.",
+    "recordButton": "Record Payment",
+    "recordTitle": "Accept Customer Payment",
+    "saveAllocationButton": "Apply Allocations"
+  },
   "confirmCount": "Confirm ({count})",
   "createEntry": "Create Entry",
   "customer": "Customer",
@@ -11,10 +23,12 @@
   "manager": {
     "buttons": {
       "addLine": "Add Line",
+      "autoAllocate": "Auto-Allocate (Oldest First)",
       "nextPayment": "Next Payment",
       "previousPayment": "Previous Payment",
       "reverse": "Reverse",
-      "saveAllocations": "Save Allocations"
+      "saveAllocations": "Save Allocations",
+      "saveAndSubmit": "Save & Submit"
     },
     "columns": {
       "allocate": "Allocate?",

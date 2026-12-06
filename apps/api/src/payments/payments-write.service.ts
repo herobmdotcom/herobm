@@ -103,6 +103,54 @@ export class PaymentsWriteService {
         }
       }
 
+      let resolvedGlAccountBank = dto.glAccountBank;
+      if (!resolvedGlAccountBank) {
+        if (dto.paymentType === PAYMENT_TYPE.CUSTOMER_RECEIPT) {
+          const settings = await this.glService.getSettings(
+            tx as unknown as DrizzleDB,
+          );
+          if (dto.modeOfPayment === 'Cash') {
+            resolvedGlAccountBank =
+              settings.defaultOtcCashAccountId ||
+              settings.defaultBankAccountId ||
+              undefined;
+            if (!resolvedGlAccountBank) {
+              throw new BadRequestException(
+                'Default OTC Cash Account (or Default Bank Account) is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+              );
+            }
+          } else if (dto.modeOfPayment === 'Credit Card') {
+            resolvedGlAccountBank =
+              settings.defaultOtcCardAccountId ||
+              settings.defaultBankAccountId ||
+              undefined;
+            if (!resolvedGlAccountBank) {
+              throw new BadRequestException(
+                'Default OTC Card / EFTPOS Account (or Default Bank Account) is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+              );
+            }
+          } else if (
+            dto.modeOfPayment === 'EFT' ||
+            dto.modeOfPayment === 'Cheque'
+          ) {
+            resolvedGlAccountBank =
+              settings.defaultBankAccountId ||
+              settings.defaultOtcCardAccountId ||
+              undefined;
+            if (!resolvedGlAccountBank) {
+              throw new BadRequestException(
+                'Default Bank Account is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+              );
+            }
+          }
+        }
+        if (!resolvedGlAccountBank) {
+          throw new BadRequestException(
+            'A bank / cash GL account (glAccountBank) is required for this payment.',
+          );
+        }
+      }
+
       const [payment] = await tx
         .insert(paymentEntries)
         .values({
@@ -116,7 +164,7 @@ export class PaymentsWriteService {
           unallocatedAmount: initialUnallocatedDec.toFixed(2),
           baseTotalAmount: baseAmountDec.toFixed(2),
           baseUnallocatedAmount: baseInitialUnallocatedDec.toFixed(2),
-          glAccountBank: dto.glAccountBank,
+          glAccountBank: resolvedGlAccountBank,
           referenceNumber: dto.referenceNumber,
           currencyCode: dto.currencyCode,
           exchangeRate: fxRateDec.toString(),

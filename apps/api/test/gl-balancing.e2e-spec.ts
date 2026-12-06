@@ -32,13 +32,13 @@ describe('API E2E — Runtime Ledger Balancing', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Fetch GL accounts to use for AP and AR
@@ -149,7 +149,7 @@ describe('API E2E — Runtime Ledger Balancing', () => {
 
       // Get AP balance before cancellation
       const tbResBefore = await request(app.getHttpServer())
-        .get(`/api/gl/trial-balance?startDate=2000-01-01&endDate=2099-12-31`)
+        .get(`/api/gl/trial-balance?periodStart=2000-01-01&asOfDate=2099-12-31`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -175,7 +175,7 @@ describe('API E2E — Runtime Ledger Balancing', () => {
 
       // Verify TB is zeroed out for this transaction
       const tbResAfter = await request(app.getHttpServer())
-        .get(`/api/gl/trial-balance?startDate=2000-01-01&endDate=2099-12-31`)
+        .get(`/api/gl/trial-balance?periodStart=2000-01-01&asOfDate=2099-12-31`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 

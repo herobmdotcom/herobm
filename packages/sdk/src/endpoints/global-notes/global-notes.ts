@@ -3,9 +3,10 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
+  ErrorResponseDto,
   GlobalNotesControllerFindAllParams,
   GlobalNotesListResponseDto
 } from '../../model';
@@ -20,13 +21,58 @@ export type globalNotesControllerFindAllResponse200 = {
   data: GlobalNotesListResponseDto
   status: 200
 }
+
+export type globalNotesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type globalNotesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type globalNotesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type globalNotesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type globalNotesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type globalNotesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type globalNotesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type globalNotesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type globalNotesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type globalNotesControllerFindAllResponseSuccess = (globalNotesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type globalNotesControllerFindAllResponse = (globalNotesControllerFindAllResponseSuccess)
+export type globalNotesControllerFindAllResponseError = (globalNotesControllerFindAllResponse400 | globalNotesControllerFindAllResponse401 | globalNotesControllerFindAllResponse403 | globalNotesControllerFindAllResponse404 | globalNotesControllerFindAllResponse409 | globalNotesControllerFindAllResponse412 | globalNotesControllerFindAllResponse422 | globalNotesControllerFindAllResponse429 | globalNotesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getGlobalNotesControllerFindAllUrl = (params?: GlobalNotesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -40,12 +86,12 @@ export const getGlobalNotesControllerFindAllUrl = (params?: GlobalNotesControlle
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/global-notes?${stringifiedParams}` : `/global-notes`
+  return stringifiedParams.length > 0 ? `/api/global-notes?${stringifiedParams}` : `/api/global-notes`
 }
 
-export const globalNotesControllerFindAll = async (params?: GlobalNotesControllerFindAllParams, options?: RequestInit): Promise<globalNotesControllerFindAllResponse> => {
+export const globalNotesControllerFindAll = async (params?: GlobalNotesControllerFindAllParams, options?: RequestInit): Promise<globalNotesControllerFindAllResponseSuccess> => {
   
-  return customFetch<globalNotesControllerFindAllResponse>(getGlobalNotesControllerFindAllUrl(params),
+  return customFetch<globalNotesControllerFindAllResponseSuccess>(getGlobalNotesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'

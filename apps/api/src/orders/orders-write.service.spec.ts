@@ -88,6 +88,7 @@ import {
   productComponents,
   salesOrderLineItems,
   salesOrders,
+  salesSettings,
 } from '@herobm/db-schema';
 import { eq } from 'drizzle-orm';
 import {
@@ -725,6 +726,49 @@ describe('OrdersWriteService', () => {
           'admin',
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should block confirmation when required custom fields are missing and allow once populated (BL-071)', async () => {
+      const { order } = await setupWithState(SALES_ORDER_STATE.QUOTED);
+      const schema = {
+        type: 'object',
+        properties: {
+          customerPoRef: { type: 'string', title: 'Customer PO Reference' },
+        },
+        required: ['customerPoRef'],
+      };
+
+      await pg.db.delete(salesSettings);
+      await pg.db.insert(salesSettings).values({
+        salesOrderMetadataSchema: schema,
+      });
+
+      try {
+        await expect(
+          service.changeSalesOrderState(
+            order.salesOrderId,
+            SALES_ORDER_STATE.CONFIRMED,
+            'admin',
+          ),
+        ).rejects.toThrow(
+          'Missing required custom fields: Customer PO Reference',
+        );
+
+        await service.update(
+          order.salesOrderId,
+          { metadata: { customerPoRef: 'PO-42' } },
+          'admin',
+        );
+
+        const confirmed = await service.changeSalesOrderState(
+          order.salesOrderId,
+          SALES_ORDER_STATE.CONFIRMED,
+          'admin',
+        );
+        expect(confirmed.stateCode).toBe(SALES_ORDER_STATE.CONFIRMED);
+      } finally {
+        await pg.db.delete(salesSettings);
+      }
     });
 
     // ── Inventory integration tests ──

@@ -1,6 +1,6 @@
 import { STOCKTAKE_STATE, type StocktakeState } from '@herobm/shared';
-import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
@@ -12,6 +12,89 @@ import {
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../../common/pagination.dto';
+
+export const STOCKTAKE_LINE_FILTER_STATES = [
+  'uncounted',
+  'counted',
+  'discrepancies',
+  'match',
+  'surplus',
+  'shortage',
+] as const;
+
+export class StocktakeListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by warehouse location ID' })
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
+
+  @ApiPropertyOptional({
+    enum: Object.values(STOCKTAKE_STATE),
+    description: 'Filter by stocktake state code',
+  })
+  @IsOptional()
+  @IsIn(Object.values(STOCKTAKE_STATE))
+  stateCode?: StocktakeState;
+}
+
+export class StocktakeLinesQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    enum: STOCKTAKE_LINE_FILTER_STATES,
+    description: 'Filter lines by count state',
+  })
+  @IsOptional()
+  @IsIn([...STOCKTAKE_LINE_FILTER_STATES, 'all'])
+  state?: string;
+
+  @ApiPropertyOptional({
+    enum: STOCKTAKE_LINE_FILTER_STATES,
+    deprecated: true,
+    description: 'Deprecated alias for state',
+  })
+  @IsOptional()
+  @IsIn([...STOCKTAKE_LINE_FILTER_STATES, 'all'])
+  status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by unlisted flag',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  isUnlisted?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filter by bin ID' })
+  @IsOptional()
+  @IsString()
+  binId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by zone code' })
+  @IsOptional()
+  @IsString()
+  zoneCode?: string;
+}
+
+export class StocktakeCountsQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by bin ID' })
+  @IsOptional()
+  @IsUUID()
+  binId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by stocktake line ID' })
+  @IsOptional()
+  @IsUUID()
+  lineId?: string;
+}
 
 export class CreateStocktakeDto {
   @ApiProperty({ description: 'Descriptive title for this stocktake' })

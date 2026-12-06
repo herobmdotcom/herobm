@@ -28,7 +28,7 @@ export interface ContactLinkWithDetails {
 
 interface ContactListTabProps {
   entityId: string;
-  entityType: 'actor' | 'organization' | 'customer' | 'supplier' | 'opportunity';
+  entityType: 'organization' | 'customer' | 'supplier' | 'opportunity';
   contacts: ContactLinkWithDetails[];
   onContactAdded: () => void;
 }

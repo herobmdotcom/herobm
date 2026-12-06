@@ -14,6 +14,8 @@ export const EXCLUDED_TABLES = new Set<string>([
   '_pipeline_jobs',
   'outbox',
   'email_outbox',
+  'webhook_deliveries',
+  'idempotency_keys',
 
   // Security, credentials, and access control policies
   'user_two_factor',
@@ -38,6 +40,27 @@ export const EXCLUDED_TABLES = new Set<string>([
   'gl_match_groups',
   'csv_mapping_profiles',
   'user_settings',
+  'customer_group_pdf_hooks',
+  'supplier_group_pdf_hooks',
+
+  // ADV-263: Immutable financial ledgers, subledgers, and accounting documents
+  'gl_journal_entries',
+  'gl_journal_lines',
+  'gl_reconciliations',
+  'gl_fiscal_periods',
+  'inventory_ledger',
+  'inventory_entries',
+  'sales_invoices',
+  'sales_invoice_lines',
+  'sales_credit_notes',
+  'sales_credit_note_lines',
+  'purchase_invoices',
+  'purchase_invoice_lines',
+  'purchase_debit_notes',
+  'purchase_debit_note_lines',
+  'payment_entries',
+  'payment_lines',
+  'payment_allocations',
 ]);
 
 const ACRONYMS: Record<string, string> = {

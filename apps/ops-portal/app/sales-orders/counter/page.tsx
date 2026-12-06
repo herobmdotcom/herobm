@@ -17,9 +17,11 @@ import CustomerSelect, { Customer } from '@/components/shared/CustomerSelect';
 import ProductQuickAddBar from '@/components/shared/ProductQuickAddBar';
 import type { Product } from '@/components/shared/ProductSearchInput';
 import { OrderLinesTable } from '@/components/shared/OrderLinesTable';
+import OverrideDiscountLimitModal from '@/components/shared/OverrideDiscountLimitModal';
 import { formatAmount } from '@/lib/currency';
 import { reportError } from '@/lib/api';
 import { useSettings } from '@/components/SettingsProvider';
+import { useAuth } from '@/components/shared/AuthGate';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import {
   getErrorMessage,
@@ -35,10 +37,11 @@ import {
   LineType,
   getTaxLabel,
   DATA_SOURCE_CONTEXT,
-  PAYMENT_TYPE,
   SYSTEM_WALK_IN_CUSTOMER_ID,
   SYSTEM_WALK_IN_CUSTOMER_NUMBER,
   SYSTEM_WALK_IN_CUSTOMER_NAME,
+  SystemResource,
+  hasPermission,
 } from '@herobm/shared';
 
 interface CounterProduct {
@@ -92,10 +95,14 @@ export default function CounterSalesPage() {
   const { baseCurrency } = useSettings();
 
   // State
+  const { permissions } = useAuth();
+  const canReadGl = hasPermission(permissions, SystemResource.GL, 'read');
+  const canAccessFinancePayments =
+    hasPermission(permissions, SystemResource.PAYMENTS, 'write') ||
+    (canReadGl && hasPermission(permissions, SystemResource.PAYMENTS, 'read'));
   const [locations, setLocations] = useState<api.LocationResponseDto[]>([]);
   const [selectedLocationId, setSelectedLocationId] = useState<string>('');
   const [taxCategories, setTaxCategories] = useState<api.TaxCategoryResponseDto[]>([]);
-  const [bankAccounts, setBankAccounts] = useState<{ glAccountId: string; accountCode: string; name: string; accountType?: string }[]>([]);
   const [glSettings, setGlSettings] = useState<api.SettingsResponseDto | null>(null);
   const [defaultCustomerId, setDefaultCustomerId] = useState<string>('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
@@ -109,7 +116,7 @@ export default function CounterSalesPage() {
   const [feedback, setFeedback] = useState<BarcodeScannerFeedback | null>(null);
 
   // Tender & Checkout State
-  const [tenderType, setTenderType] = useState<'cash' | 'card' | 'account' | 'direct_deposit'>('cash');
+  const [tenderType, setTenderType] = useState<'cash' | 'card' | 'account' | 'direct_deposit' | 'cheque'>('cash');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [submissionStep, setSubmissionStep] = useState<string>('');
 
@@ -177,12 +184,13 @@ export default function CounterSalesPage() {
   useEffect(() => {
     async function initData() {
       try {
-        const [locRes, custRes, taxRes, bankRes, glSettingsRes] = await Promise.all([
+        const [locRes, custRes, taxRes, glSettingsRes] = await Promise.all([
           api.inventoryControllerFindAllLocations(),
           api.customersControllerFindAll({ limit: 100 } as api.CustomersControllerFindAllParams),
           api.taxCategoriesControllerFindAll(),
-          api.glControllerGetAccounts({ isBankAccount: 'true' } as Parameters<typeof api.glControllerGetAccounts>[0]),
-          api.glControllerGetSettings(),
+          canReadGl
+            ? api.glControllerGetSettings().catch(() => ({ data: null }))
+            : Promise.resolve({ data: null }),
         ]);
 
         const locList = (Array.isArray(locRes.data) ? locRes.data : ((locRes.data as unknown as { data: api.LocationResponseDto[] })?.data || [])) as api.LocationResponseDto[];
@@ -194,10 +202,7 @@ export default function CounterSalesPage() {
         const taxes = (Array.isArray(taxRes.data) ? taxRes.data : ((taxRes.data as unknown as { data: api.TaxCategoryResponseDto[] })?.data || [])) as api.TaxCategoryResponseDto[];
         setTaxCategories(taxes);
 
-        const rawBanks = (Array.isArray(bankRes.data) ? bankRes.data : ((bankRes.data as unknown as { data: { glAccountId: string; accountCode: string; name: string; accountType?: string }[] })?.data || [])) as { glAccountId: string; accountCode: string; name: string; accountType?: string }[];
-        setBankAccounts(rawBanks);
-
-        const settingsData = glSettingsRes.data as api.SettingsResponseDto;
+        const settingsData = (glSettingsRes.data || null) as api.SettingsResponseDto | null;
         setGlSettings(settingsData);
 
         const rawCust = custRes.data as unknown as { data?: Customer[] } | Customer[];
@@ -232,7 +237,7 @@ export default function CounterSalesPage() {
     }
 
     initData();
-  }, [baseCurrency]);
+  }, [baseCurrency, canReadGl]);
 
   // Fetch stock on hand for a product at the selected location
   const fetchStockOnHand = useCallback(
@@ -590,8 +595,10 @@ export default function CounterSalesPage() {
     [],
   );
 
+  const [pendingDiscountOverride, setPendingDiscountOverride] = useState<{ message: string } | null>(null);
+
   // Execute 3-Step Counter Sale: Order -> OTC Fulfill -> Invoice -> (Payment)
-  const handleCompleteSale = async () => {
+  const executeCompleteSale = async (overrideReason?: string) => {
     if (!selectedCustomer?.customerId) {
       toast.error('Please select a customer.');
       return;
@@ -604,15 +611,21 @@ export default function CounterSalesPage() {
       toast.error('Please add at least one product line.');
       return;
     }
-    if (tenderType === 'cash' && !glSettings?.defaultOtcCashAccountId) {
+    if (glSettings !== null && tenderType === 'cash' && !(glSettings.defaultOtcCashAccountId || glSettings.defaultBankAccountId)) {
       toast.error(
-        'Cannot process counter sale: Default OTC Cash Account is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+        'Cannot process counter sale: Default OTC Cash Account (or Default Bank Account) is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
       );
       return;
     }
-    if ((tenderType === 'card' || tenderType === 'direct_deposit') && !glSettings?.defaultOtcCardAccountId) {
+    if (glSettings !== null && tenderType === 'card' && !(glSettings.defaultOtcCardAccountId || glSettings.defaultBankAccountId)) {
       toast.error(
-        'Cannot process counter sale: Default OTC Card / EFTPOS Account is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+        'Cannot process counter sale: Default OTC Card / EFTPOS Account (or Default Bank Account) is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
+      );
+      return;
+    }
+    if (glSettings !== null && (tenderType === 'direct_deposit' || tenderType === 'cheque') && !(glSettings.defaultBankAccountId || glSettings.defaultOtcCardAccountId)) {
+      toast.error(
+        'Cannot process counter sale: Default Bank Account is not configured in GL Settings. Please configure it in Admin → Settings → Financial.',
       );
       return;
     }
@@ -647,9 +660,25 @@ export default function CounterSalesPage() {
           unitOfMeasure: l.unitOfMeasure,
           fulfillmentLocationId: selectedLocationId,
         })),
+        ...(overrideReason ? { discountOverrideReason: overrideReason } : {}),
       };
 
-      const createOrderRes = await api.ordersControllerCreate(orderPayload);
+      let createOrderRes;
+      try {
+        createOrderRes = await api.ordersControllerCreate(orderPayload);
+      } catch (createErr) {
+        const msg = createErr instanceof Error ? createErr.message : String(createErr);
+        const body = (createErr as { body?: { errorCode?: string } } | null)?.body;
+        const canOverrideDiscount = hasPermission(permissions, SystemResource.SETTINGS, 'write');
+        const isLimitExceeded =
+          body?.errorCode === 'DISCOUNT_LIMIT_EXCEEDED' ||
+          msg.includes('exceeds maximum allowed discount');
+        if (canOverrideDiscount && !overrideReason && isLimitExceeded) {
+          setPendingDiscountOverride({ message: msg });
+          return;
+        }
+        throw createErr;
+      }
       const createdOrder = createOrderRes.data as unknown as { salesOrderId?: string; id?: string; orderNumber: string };
       const orderId = (createdOrder.salesOrderId || createdOrder.id) as string;
       const orderNumber = createdOrder.orderNumber;
@@ -683,35 +712,31 @@ export default function CounterSalesPage() {
       let paymentId: string | undefined;
       let paymentNumber: string | undefined;
       let paymentFailed = false;
-      if (tenderType === 'cash' || tenderType === 'card' || tenderType === 'direct_deposit') {
+      if (
+        tenderType === 'cash' ||
+        tenderType === 'card' ||
+        tenderType === 'direct_deposit' ||
+        tenderType === 'cheque'
+      ) {
         setSubmissionStep('Recording payment...');
         try {
-          let targetGlAccountId: string | undefined;
-
-          if (tenderType === 'cash') {
-            targetGlAccountId = glSettings?.defaultOtcCashAccountId || undefined;
-          } else if (tenderType === 'card' || tenderType === 'direct_deposit') {
-            targetGlAccountId = glSettings?.defaultOtcCardAccountId || undefined;
-          }
-
-          const modeOfPaymentMap: Record<string, 'Cash' | 'Credit Card' | 'EFT'> = {
+          const modeOfPaymentMap: Record<string, 'Cash' | 'Credit Card' | 'EFT' | 'Cheque'> = {
             cash: 'Cash',
             card: 'Credit Card',
             direct_deposit: 'EFT',
+            cheque: 'Cheque',
           };
 
           const newPaymentId = crypto.randomUUID();
           const paymentPayload = {
             paymentId: newPaymentId,
-            paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
             partyId: selectedCustomer.customerId,
             paymentDate: new Date().toISOString(),
             modeOfPayment: modeOfPaymentMap[tenderType] || 'Cash',
             totalAmount: parseFloat(grandTotal.toFixed(2)),
-            glAccountBank: targetGlAccountId,
             currencyCode: baseCurrency || 'AUD',
             referenceNumber: `OTC-${orderNumber}`,
-            submitImmediately: true,
+            submitImmediately: tenderType !== 'cheque',
             allocations: [
               {
                 referenceType: 'sales_invoice',
@@ -721,8 +746,8 @@ export default function CounterSalesPage() {
             ],
           };
 
-          const paymentRes = await api.paymentsControllerCreate(
-            paymentPayload as unknown as api.CreatePaymentDto,
+          const paymentRes = await api.paymentsControllerCreateCustomerReceipt(
+            paymentPayload as unknown as api.CreateCustomerReceiptDto,
           );
           const pmtData = paymentRes.data as unknown as { paymentId?: string; paymentNumber?: string };
           paymentId = pmtData?.paymentId || newPaymentId;
@@ -809,7 +834,7 @@ export default function CounterSalesPage() {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={handleCompleteSale}
+                onClick={() => executeCompleteSale()}
                 disabled={isSubmitting || lines.length === 0 || !selectedCustomer}
                 className="font-bold"
               >
@@ -1006,7 +1031,22 @@ export default function CounterSalesPage() {
               <span className="material-symbols-outlined text-[16px]">account_balance_wallet</span>
               {t('tender.directDeposit')}
             </Button>
+
+            <Button
+              variant={tenderType === 'cheque' ? 'primary' : 'secondary'}
+              size="sm"
+              onClick={() => setTenderType('cheque')}
+              className="flex items-center gap-1"
+            >
+              <span className="material-symbols-outlined text-[16px]">receipt_long</span>
+              {t('tender.cheque')}
+            </Button>
           </div>
+          {tenderType === 'cheque' && (
+            <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
+              {t('tender.chequeDraftNotice')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -1116,14 +1156,20 @@ export default function CounterSalesPage() {
                     {t('receiptModal.paymentReference')}:
                   </span>
                   <div className="flex items-center gap-2">
-                    <Link
-                      href={`/payments?payment=${completedSale.paymentId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline"
-                    >
-                      {completedSale.paymentNumber || t('receiptModal.paymentReference')}
-                    </Link>
+                    {canAccessFinancePayments ? (
+                      <Link
+                        href={`/payments?payment=${completedSale.paymentId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-bold text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline"
+                      >
+                        {completedSale.paymentNumber || t('receiptModal.paymentReference')}
+                      </Link>
+                    ) : (
+                      <span className="font-bold text-[var(--text-primary)]">
+                        {completedSale.paymentNumber || t('receiptModal.paymentReference')}
+                      </span>
+                    )}
                     <Button
                       type="button"
                       variant="secondary"
@@ -1173,6 +1219,16 @@ export default function CounterSalesPage() {
           </div>
         </div>
       )}
+
+      <OverrideDiscountLimitModal
+        isOpen={Boolean(pendingDiscountOverride)}
+        violationMessage={pendingDiscountOverride?.message}
+        onClose={() => setPendingDiscountOverride(null)}
+        onConfirm={async (reason) => {
+          setPendingDiscountOverride(null);
+          await executeCompleteSale(reason);
+        }}
+      />
     </DetailsLayout>
   );
 }

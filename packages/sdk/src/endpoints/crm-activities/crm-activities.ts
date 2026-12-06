@@ -3,15 +3,16 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateCrmActivityDto,
   CrmActivitiesControllerFindAll200,
   CrmActivitiesControllerFindAllParams,
+  CrmActivitiesControllerFindOneParams,
   CrmActivitiesControllerRemove200,
   CrmActivityResponseDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   UpdateCrmActivityDto
 } from '../../model';
 
@@ -25,25 +26,70 @@ export type crmActivitiesControllerCreateResponse201 = {
   data: CrmActivityResponseDto
   status: 201
 }
+
+export type crmActivitiesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerCreateResponseSuccess = (crmActivitiesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerCreateResponse = (crmActivitiesControllerCreateResponseSuccess)
+export type crmActivitiesControllerCreateResponseError = (crmActivitiesControllerCreateResponse400 | crmActivitiesControllerCreateResponse401 | crmActivitiesControllerCreateResponse403 | crmActivitiesControllerCreateResponse404 | crmActivitiesControllerCreateResponse409 | crmActivitiesControllerCreateResponse412 | crmActivitiesControllerCreateResponse422 | crmActivitiesControllerCreateResponse429 | crmActivitiesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerCreateUrl = () => {
 
 
   
 
-  return `/crm-activities`
+  return `/api/crm-activities`
 }
 
-export const crmActivitiesControllerCreate = async (createCrmActivityDto: CreateCrmActivityDto, options?: RequestInit): Promise<crmActivitiesControllerCreateResponse> => {
+export const crmActivitiesControllerCreate = async (createCrmActivityDto: CreateCrmActivityDto, options?: RequestInit): Promise<crmActivitiesControllerCreateResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerCreateResponse>(getCrmActivitiesControllerCreateUrl(),
+  return customFetch<crmActivitiesControllerCreateResponseSuccess>(getCrmActivitiesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -62,13 +108,58 @@ export type crmActivitiesControllerFindAllResponse200 = {
   data: CrmActivitiesControllerFindAll200
   status: 200
 }
+
+export type crmActivitiesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerFindAllResponseSuccess = (crmActivitiesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerFindAllResponse = (crmActivitiesControllerFindAllResponseSuccess)
+export type crmActivitiesControllerFindAllResponseError = (crmActivitiesControllerFindAllResponse400 | crmActivitiesControllerFindAllResponse401 | crmActivitiesControllerFindAllResponse403 | crmActivitiesControllerFindAllResponse404 | crmActivitiesControllerFindAllResponse409 | crmActivitiesControllerFindAllResponse412 | crmActivitiesControllerFindAllResponse422 | crmActivitiesControllerFindAllResponse429 | crmActivitiesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerFindAllUrl = (params?: CrmActivitiesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -82,12 +173,12 @@ export const getCrmActivitiesControllerFindAllUrl = (params?: CrmActivitiesContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/crm-activities?${stringifiedParams}` : `/crm-activities`
+  return stringifiedParams.length > 0 ? `/api/crm-activities?${stringifiedParams}` : `/api/crm-activities`
 }
 
-export const crmActivitiesControllerFindAll = async (params?: CrmActivitiesControllerFindAllParams, options?: RequestInit): Promise<crmActivitiesControllerFindAllResponse> => {
+export const crmActivitiesControllerFindAll = async (params?: CrmActivitiesControllerFindAllParams, options?: RequestInit): Promise<crmActivitiesControllerFindAllResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerFindAllResponse>(getCrmActivitiesControllerFindAllUrl(params),
+  return customFetch<crmActivitiesControllerFindAllResponseSuccess>(getCrmActivitiesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -105,25 +196,79 @@ export type crmActivitiesControllerFindOneResponse200 = {
   data: CrmActivityResponseDto
   status: 200
 }
+
+export type crmActivitiesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerFindOneResponseSuccess = (crmActivitiesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type crmActivitiesControllerFindOneResponseError = (crmActivitiesControllerFindOneResponse400 | crmActivitiesControllerFindOneResponse401 | crmActivitiesControllerFindOneResponse403 | crmActivitiesControllerFindOneResponse404 | crmActivitiesControllerFindOneResponse409 | crmActivitiesControllerFindOneResponse412 | crmActivitiesControllerFindOneResponse422 | crmActivitiesControllerFindOneResponse429 | crmActivitiesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type crmActivitiesControllerFindOneResponse = (crmActivitiesControllerFindOneResponseSuccess)
+export const getCrmActivitiesControllerFindOneUrl = (id: string,
+    params?: CrmActivitiesControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getCrmActivitiesControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/crm-activities/${id}`
+  return stringifiedParams.length > 0 ? `/api/crm-activities/${id}?${stringifiedParams}` : `/api/crm-activities/${id}`
 }
 
-export const crmActivitiesControllerFindOne = async (id: string, options?: RequestInit): Promise<crmActivitiesControllerFindOneResponse> => {
+export const crmActivitiesControllerFindOne = async (id: string,
+    params?: CrmActivitiesControllerFindOneParams, options?: RequestInit): Promise<crmActivitiesControllerFindOneResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerFindOneResponse>(getCrmActivitiesControllerFindOneUrl(id),
+  return customFetch<crmActivitiesControllerFindOneResponseSuccess>(getCrmActivitiesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -141,26 +286,71 @@ export type crmActivitiesControllerUpdateResponse200 = {
   data: CrmActivityResponseDto
   status: 200
 }
+
+export type crmActivitiesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerUpdateResponseSuccess = (crmActivitiesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerUpdateResponse = (crmActivitiesControllerUpdateResponseSuccess)
+export type crmActivitiesControllerUpdateResponseError = (crmActivitiesControllerUpdateResponse400 | crmActivitiesControllerUpdateResponse401 | crmActivitiesControllerUpdateResponse403 | crmActivitiesControllerUpdateResponse404 | crmActivitiesControllerUpdateResponse409 | crmActivitiesControllerUpdateResponse412 | crmActivitiesControllerUpdateResponse422 | crmActivitiesControllerUpdateResponse429 | crmActivitiesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/crm-activities/${id}`
+  return `/api/crm-activities/${id}`
 }
 
 export const crmActivitiesControllerUpdate = async (id: string,
-    updateCrmActivityDto: UpdateCrmActivityDto, options?: RequestInit): Promise<crmActivitiesControllerUpdateResponse> => {
+    updateCrmActivityDto: UpdateCrmActivityDto, options?: RequestInit): Promise<crmActivitiesControllerUpdateResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerUpdateResponse>(getCrmActivitiesControllerUpdateUrl(id),
+  return customFetch<crmActivitiesControllerUpdateResponseSuccess>(getCrmActivitiesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -179,25 +369,70 @@ export type crmActivitiesControllerRemoveResponse200 = {
   data: CrmActivitiesControllerRemove200
   status: 200
 }
+
+export type crmActivitiesControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerRemoveResponseSuccess = (crmActivitiesControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerRemoveResponse = (crmActivitiesControllerRemoveResponseSuccess)
+export type crmActivitiesControllerRemoveResponseError = (crmActivitiesControllerRemoveResponse400 | crmActivitiesControllerRemoveResponse401 | crmActivitiesControllerRemoveResponse403 | crmActivitiesControllerRemoveResponse404 | crmActivitiesControllerRemoveResponse409 | crmActivitiesControllerRemoveResponse412 | crmActivitiesControllerRemoveResponse422 | crmActivitiesControllerRemoveResponse429 | crmActivitiesControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/crm-activities/${id}`
+  return `/api/crm-activities/${id}`
 }
 
-export const crmActivitiesControllerRemove = async (id: string, options?: RequestInit): Promise<crmActivitiesControllerRemoveResponse> => {
+export const crmActivitiesControllerRemove = async (id: string, options?: RequestInit): Promise<crmActivitiesControllerRemoveResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerRemoveResponse>(getCrmActivitiesControllerRemoveUrl(id),
+  return customFetch<crmActivitiesControllerRemoveResponseSuccess>(getCrmActivitiesControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -215,32 +450,75 @@ export type crmActivitiesControllerCompleteResponse200 = {
   data: CrmActivityResponseDto
   status: 200
 }
+
+export type crmActivitiesControllerCompleteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerCompleteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerCompleteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerCompleteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerCompleteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerCompleteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerCompleteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerCompleteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerCompleteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerCompleteResponseSuccess = (crmActivitiesControllerCompleteResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerCompleteResponse = (crmActivitiesControllerCompleteResponseSuccess)
+export type crmActivitiesControllerCompleteResponseError = (crmActivitiesControllerCompleteResponse400 | crmActivitiesControllerCompleteResponse401 | crmActivitiesControllerCompleteResponse403 | crmActivitiesControllerCompleteResponse404 | crmActivitiesControllerCompleteResponse409 | crmActivitiesControllerCompleteResponse412 | crmActivitiesControllerCompleteResponse422 | crmActivitiesControllerCompleteResponse429 | crmActivitiesControllerCompleteResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerCompleteUrl = (id: string,) => {
 
 
   
 
-  return `/crm-activities/${id}/complete`
+  return `/api/crm-activities/${id}/complete`
 }
 
-export const crmActivitiesControllerComplete = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<crmActivitiesControllerCompleteResponse> => {
+export const crmActivitiesControllerComplete = async (id: string, options?: RequestInit): Promise<crmActivitiesControllerCompleteResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerCompleteResponse>(getCrmActivitiesControllerCompleteUrl(id),
+  return customFetch<crmActivitiesControllerCompleteResponseSuccess>(getCrmActivitiesControllerCompleteUrl(id),
   {      
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'PATCH'
+    
+    
   }
 );}
 
@@ -253,32 +531,75 @@ export type crmActivitiesControllerReopenResponse200 = {
   data: CrmActivityResponseDto
   status: 200
 }
+
+export type crmActivitiesControllerReopenResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type crmActivitiesControllerReopenResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type crmActivitiesControllerReopenResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type crmActivitiesControllerReopenResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type crmActivitiesControllerReopenResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type crmActivitiesControllerReopenResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type crmActivitiesControllerReopenResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type crmActivitiesControllerReopenResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type crmActivitiesControllerReopenResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type crmActivitiesControllerReopenResponseSuccess = (crmActivitiesControllerReopenResponse200) & {
   headers: Headers;
 };
-;
-
-export type crmActivitiesControllerReopenResponse = (crmActivitiesControllerReopenResponseSuccess)
+export type crmActivitiesControllerReopenResponseError = (crmActivitiesControllerReopenResponse400 | crmActivitiesControllerReopenResponse401 | crmActivitiesControllerReopenResponse403 | crmActivitiesControllerReopenResponse404 | crmActivitiesControllerReopenResponse409 | crmActivitiesControllerReopenResponse412 | crmActivitiesControllerReopenResponse422 | crmActivitiesControllerReopenResponse429 | crmActivitiesControllerReopenResponse500) & {
+  headers: Headers;
+};
 
 export const getCrmActivitiesControllerReopenUrl = (id: string,) => {
 
 
   
 
-  return `/crm-activities/${id}/reopen`
+  return `/api/crm-activities/${id}/reopen`
 }
 
-export const crmActivitiesControllerReopen = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<crmActivitiesControllerReopenResponse> => {
+export const crmActivitiesControllerReopen = async (id: string, options?: RequestInit): Promise<crmActivitiesControllerReopenResponseSuccess> => {
   
-  return customFetch<crmActivitiesControllerReopenResponse>(getCrmActivitiesControllerReopenUrl(id),
+  return customFetch<crmActivitiesControllerReopenResponseSuccess>(getCrmActivitiesControllerReopenUrl(id),
   {      
     ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'PATCH'
+    
+    
   }
 );}
 

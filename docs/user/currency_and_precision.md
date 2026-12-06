@@ -4,7 +4,7 @@ title: "Currency, Pricing & Rounding Rules"
 description: "How HeroBM handles multi-currency transactions, exchange rate precision, line-item rounding, payment proration, and statutory tax return schedules."
 category: "Finance"
 order: 24
-resource: "finance"
+resource: "gl"
 action: "read"
 routes:
   - "/admin/settings/financial"

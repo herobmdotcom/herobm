@@ -3,9 +3,9 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { PurchaseDebitNoteLineResponseDtoShipmentAllocationsItem } from './purchaseDebitNoteLineResponseDtoShipmentAllocationsItem';
+import type { DebitNoteShipmentAllocationResponseDto } from './debitNoteShipmentAllocationResponseDto';
 
 export interface PurchaseDebitNoteLineResponseDto {
   debitNoteLineId: string;
@@ -16,5 +16,5 @@ export interface PurchaseDebitNoteLineResponseDto {
   amount: string;
   /** @nullable */
   taxAmount?: string | null;
-  shipmentAllocations?: PurchaseDebitNoteLineResponseDtoShipmentAllocationsItem[];
+  shipmentAllocations?: DebitNoteShipmentAllocationResponseDto[];
 }

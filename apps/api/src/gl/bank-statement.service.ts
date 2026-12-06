@@ -14,13 +14,23 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { and, desc, eq, inArray, SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql, SQL } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import {
+  assertValidDateOnly,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
-import { CreateBankStatementLineDto } from './dto/bank-statement.dto';
+import {
+  BankStatementLinesQueryDto,
+  CreateBankStatementLineDto,
+} from './dto/bank-statement.dto';
 import { GlService } from './gl.service';
 
 @Injectable()
@@ -30,19 +40,44 @@ export class BankStatementService {
     private readonly glService: GlService,
   ) {}
 
-  async getLines(glAccountId: string, isReconciled?: boolean) {
-    let conditions: SQL<unknown> | undefined = eq(
-      bankStatementLines.glAccountId,
-      glAccountId,
-    );
-    if (isReconciled !== undefined) {
-      conditions = and(
-        conditions,
-        eq(bankStatementLines.isReconciled, isReconciled),
+  async getLines(
+    queryOrAccountId?: BankStatementLinesQueryDto | string,
+    isReconciledArg?: boolean,
+  ) {
+    const queryObj: BankStatementLinesQueryDto =
+      typeof queryOrAccountId === 'string'
+        ? { glAccountId: queryOrAccountId, isReconciled: isReconciledArg }
+        : queryOrAccountId || {};
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      date: assertValidDateOnly,
+      lineId: assertValidUuid,
+    });
+
+    const conditions: SQL<unknown>[] = [];
+    if (queryObj.glAccountId) {
+      conditions.push(eq(bankStatementLines.glAccountId, queryObj.glAccountId));
+    }
+    if (queryObj.isReconciled !== undefined) {
+      conditions.push(
+        eq(bankStatementLines.isReconciled, queryObj.isReconciled),
+      );
+    }
+    if (searchTerm) {
+      const rawSearch = searchTerm.replace(/^%+|%+$/g, '');
+      const pattern = `%${rawSearch}%`;
+      conditions.push(
+        or(
+          ilike(bankStatementLines.description, pattern),
+          ilike(bankStatementLines.reference, pattern),
+        )!,
       );
     }
 
-    const lines = await this.db
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    let qb = this.db
       .select({
         lineId: bankStatementLines.lineId,
         date: bankStatementLines.date,
@@ -72,10 +107,66 @@ export class BankStatementService {
         glJournalEntries,
         eq(glJournalLines.journalEntryId, glJournalEntries.journalEntryId),
       )
-      .where(conditions)
-      .orderBy(desc(bankStatementLines.date));
+      .$dynamic();
 
-    return lines;
+    if (whereClause) {
+      qb = qb.where(whereClause);
+    }
+
+    let countQb = this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(bankStatementLines)
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
+    }
+    const [{ count }] = await countQb;
+
+    const { data, nextCursor, prevCursor } = await withCursorPagination({
+      qb,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const cursorDate = sql`${c.date}::date`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${bankStatementLines.date} < ${cursorDate}`,
+                and(
+                  sql`${bankStatementLines.date} = ${cursorDate}`,
+                  sql`${bankStatementLines.lineId} < ${c.lineId}`,
+                ),
+              )
+            : or(
+                sql`${bankStatementLines.date} > ${cursorDate}`,
+                and(
+                  sql`${bankStatementLines.date} = ${cursorDate}`,
+                  sql`${bankStatementLines.lineId} > ${c.lineId}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
+      },
+      applyOrderBy: (q, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          orderFn(bankStatementLines.date),
+          orderFn(bankStatementLines.lineId),
+        );
+      },
+      encodeRow: (row) => ({
+        date: String(row.date).slice(0, 10),
+        lineId: row.lineId,
+      }),
+    });
+
+    return {
+      data,
+      limit,
+      total: Number(count || 0),
+      nextCursor,
+      prevCursor,
+    };
   }
 
   async confirmMatch(lineId: string, actor: string, reconciliationId?: string) {

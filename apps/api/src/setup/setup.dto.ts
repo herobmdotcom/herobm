@@ -11,6 +11,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { parseOptionalBoolean } from '../common/pagination.dto';
 
 export class ExportCsvQueryDto {
   @ApiProperty({
@@ -18,7 +19,7 @@ export class ExportCsvQueryDto {
     description: 'Whether to include archived/inactive records',
   })
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(({ value }) => parseOptionalBoolean(value))
   @IsBoolean()
   includeArchived?: boolean;
 
@@ -129,6 +130,19 @@ export class ExecuteEltDto {
   @IsOptional()
   @IsString()
   baseCurrency?: string;
+
+  @ApiProperty({
+    description:
+      'Month (1-12) the financial year starts (e.g. 1 for January, 4 for April, 7 for July).',
+    minimum: 1,
+    maximum: 12,
+    required: false,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(12)
+  fiscalYearStartMonth?: number;
 
   @IsOptional()
   @IsString()
@@ -356,8 +370,8 @@ export class ExecuteCsvDto {
 }
 
 export class JobProgressDto {
-  @ApiProperty()
-  @IsString()
+  @ApiProperty({ enum: ['running', 'done', 'failed', 'cancelling', 'pending'] })
+  @IsIn(['running', 'done', 'failed', 'cancelling', 'pending'])
   status: string;
 
   @ApiProperty({ type: [Object], required: false })
@@ -370,8 +384,8 @@ export class JobProgressDto {
 }
 
 export class SetupValidationDto {
-  @ApiProperty()
-  @IsString()
+  @ApiProperty({ enum: ['pass', 'needs_setup'] })
+  @IsIn(['pass', 'needs_setup'])
   status: string;
 
   @ApiProperty({ type: Object, required: false })

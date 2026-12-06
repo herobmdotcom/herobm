@@ -4,7 +4,7 @@ title: "Database Backup & Recovery"
 description: "Configure automated recurring database backups, cloud storage synchronization with rclone, on-demand backups, and disaster recovery restoration procedures."
 category: "Developer"
 order: 32
-resource: "system"
+resource: "system_logs"
 action: "read"
 routes:
   - "/admin/developers"

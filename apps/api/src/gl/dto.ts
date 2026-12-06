@@ -9,12 +9,14 @@ import {
   IsBoolean,
   IsEnum,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsObject,
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -306,6 +308,9 @@ export class SettingsResponseDto {
   defaultDiscountsGivenAccountId?: string | null;
 
   @ApiPropertyOptional()
+  defaultBankAccountId?: string | null;
+
+  @ApiPropertyOptional()
   defaultOtcCashAccountId?: string | null;
 
   @ApiPropertyOptional()
@@ -353,9 +358,11 @@ export class UpdateGlSettingsDto {
   @IsOptional()
   accountMetadataSchema?: Record<string, unknown> | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ minimum: 1, maximum: 12 })
   @IsOptional()
-  @IsNumber()
+  @IsInt()
+  @Min(1)
+  @Max(12)
   fiscalYearStartMonth?: number;
 
   @ApiPropertyOptional()
@@ -432,6 +439,11 @@ export class UpdateGlSettingsDto {
   @IsOptional()
   @IsString()
   defaultDiscountsGivenAccountId?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  defaultBankAccountId?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -602,12 +614,7 @@ export class SeedRequestDto {
   @IsObject()
   data?: Record<string, unknown>;
 }
-export class EmptyBodyDto {}
-
-export class MatchConfirmedResponseDto {
-  @ApiProperty({ description: 'Whether the match was successful' })
-  success: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class RunFxRevaluationDto {
   @IsString()

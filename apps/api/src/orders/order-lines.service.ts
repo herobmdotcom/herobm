@@ -10,6 +10,7 @@ import {
   Inject,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import Decimal from 'decimal.js';
@@ -37,9 +38,17 @@ import { CustomersService } from '../customers/customers.service';
 import { EmailService } from '../email/email.service';
 import { EnrichmentService } from '../enrichment/enrichment.service';
 import { PdfTemplatesService } from '../pdf-templates/pdf-templates.service';
+import type { JwtUser } from '../auth/auth-user.decorator';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import { ProductsService } from '../products/products.service';
 import { TaxCategoriesService } from '../tax/tax-categories.service';
 import { OrdersCoreService } from './orders-core.service';
+import {
+  buildOrderDiscountOverridePayload,
+  buildOrderDiscountOverrideSet,
+  checkOrderLineDiscountLimit,
+  validateNewOrderLineContext,
+} from './order-lines-discount.helper';
 import {
   reorderSalesOrderLines,
   shiftOrderLinesForInsert,
@@ -69,6 +78,8 @@ export class OrderLinesService {
     private readonly emailService: EmailService,
     private readonly coreService: OrdersCoreService,
     private readonly ordersQueryService: OrdersQueryService,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
   ) {}
 
   private readonly logger = new Logger(OrderLinesService.name);
@@ -80,7 +91,12 @@ export class OrderLinesService {
   /**
    * Add a line item to an existing order.
    */
-  async addLine(orderId: string, dto: AddLineDto, actor: string) {
+  async addLine(
+    orderId: string,
+    dto: AddLineDto,
+    actor: string,
+    user?: JwtUser,
+  ) {
     const order = await this.ordersQueryService.findOrder(orderId);
 
     if (
@@ -93,53 +109,22 @@ export class OrderLinesService {
       );
     }
 
-    const isComment = dto.lineType === LineType.COMMENT;
-    const CUSTOM_LINE_ID = '00000000-0000-4000-8000-000000000000';
-
-    let taxCategoryId: string | null = null;
-    let taxRate = 0;
-    let isExternalTax = false;
-    const lineDiscount = dto.discountPercentage ?? '0';
-
-    if (!isComment) {
-      if (dto.productId) {
-        await this.coreService.validateProduct(dto.productId);
-
-        // Check if product already exists in this order (exempting Custom Lines)
-        if (dto.productId !== CUSTOM_LINE_ID) {
-          const existingLine = await this.db
-            .select({ id: salesOrderLineItems.salesOrderLineId })
-            .from(salesOrderLineItems)
-            .where(
-              sql`${salesOrderLineItems.salesOrderId} = ${orderId} AND ${salesOrderLineItems.productId} = ${dto.productId}`,
-            )
-            .limit(1);
-
-          if (existingLine.length > 0) {
-            throw new BadRequestException(
-              `Product '${dto.productId}' is already present in this order.`,
-            );
-          }
-        }
-      }
-
-      // Resolve GST: product × customer intersection, with per-line override
-      const lineTax = await this.coreService.resolveTaxForLine(
-        order.customerId ?? '',
-        dto.productId,
-        dto.taxCategoryId,
-      );
-      taxCategoryId = lineTax.taxCategoryId;
-      isExternalTax = lineTax.taxProvider !== 'internal';
-      taxRate = isExternalTax ? 0 : lineTax.rate;
-
-      const parsedDiscount = parseFloat(lineDiscount);
-      if (isNaN(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > 100) {
-        throw new BadRequestException(
-          'Discount percentage must be between 0 and 100',
-        );
-      }
-    }
+    const {
+      isComment,
+      taxCategoryId,
+      taxRate,
+      isExternalTax,
+      lineDiscount,
+      discountCheck,
+    } = await validateNewOrderLineContext(
+      this.db,
+      this.coreService,
+      this.discountControlService,
+      orderId,
+      order.customerId ?? null,
+      dto,
+      user,
+    );
 
     const result = await this.db.transaction(async (tx: DrizzleDB) => {
       // 1. Lock the order to prevent concurrent addLine races
@@ -331,7 +316,7 @@ export class OrderLinesService {
 
       await tx
         .update(salesOrders)
-        .set({ modifiedOn: new Date() })
+        .set(buildOrderDiscountOverrideSet(discountCheck, actor))
         .where(eq(salesOrders.salesOrderId, orderId));
 
       await this.coreService.setTaxIsStale(orderId, isExternalTax, tx);
@@ -363,6 +348,7 @@ export class OrderLinesService {
           quantity: dto.quantity,
           taxCategoryId,
           taxCategoryName: taxCategory?.title,
+          ...buildOrderDiscountOverridePayload(discountCheck),
         },
         actor,
       });
@@ -380,6 +366,7 @@ export class OrderLinesService {
     orderId: string,
     dto: AddLineDto,
     actor: string,
+    user?: JwtUser,
   ) {
     const order = await this.ordersQueryService.findOrder(orderId);
 
@@ -392,53 +379,22 @@ export class OrderLinesService {
       );
     }
 
-    const isComment = dto.lineType === LineType.COMMENT;
-    const CUSTOM_LINE_ID = '00000000-0000-4000-8000-000000000000';
-
-    let taxCategoryId: string | null = null;
-    let taxRate = 0;
-    let isExternalTax = false;
-    const lineDiscount = dto.discountPercentage ?? '0';
-
-    if (!isComment) {
-      if (dto.productId) {
-        await this.coreService.validateProduct(dto.productId);
-
-        // Check if product already exists in this order (exempting Custom Lines)
-        if (dto.productId !== CUSTOM_LINE_ID) {
-          const existingLine = await this.db
-            .select({ id: salesOrderLineItems.salesOrderLineId })
-            .from(salesOrderLineItems)
-            .where(
-              sql`${salesOrderLineItems.salesOrderId} = ${orderId} AND ${salesOrderLineItems.productId} = ${dto.productId}`,
-            )
-            .limit(1);
-
-          if (existingLine.length > 0) {
-            throw new BadRequestException(
-              `Product '${dto.productId}' is already present in this order.`,
-            );
-          }
-        }
-      }
-
-      // Resolve GST: product × customer intersection, with per-line override
-      const lineTax = await this.coreService.resolveTaxForLine(
-        order.customerId ?? '',
-        dto.productId,
-        dto.taxCategoryId,
-      );
-      taxCategoryId = lineTax.taxCategoryId;
-      isExternalTax = lineTax.taxProvider !== 'internal';
-      taxRate = isExternalTax ? 0 : lineTax.rate;
-
-      const parsedDiscount = parseFloat(lineDiscount);
-      if (isNaN(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > 100) {
-        throw new BadRequestException(
-          'Discount percentage must be between 0 and 100',
-        );
-      }
-    }
+    const {
+      isComment,
+      taxCategoryId,
+      taxRate,
+      isExternalTax,
+      lineDiscount,
+      discountCheck,
+    } = await validateNewOrderLineContext(
+      this.db,
+      this.coreService,
+      this.discountControlService,
+      orderId,
+      order.customerId ?? null,
+      dto,
+      user,
+    );
 
     // Get next line number
     const maxLine = await this.db
@@ -613,7 +569,7 @@ export class OrderLinesService {
 
       await tx
         .update(salesOrders)
-        .set({ modifiedOn: new Date() })
+        .set(buildOrderDiscountOverrideSet(discountCheck, actor))
         .where(eq(salesOrders.salesOrderId, orderId));
 
       await this.coreService.setTaxIsStale(orderId, isExternalTax, tx);
@@ -646,6 +602,7 @@ export class OrderLinesService {
           taxCategoryId,
           taxCategoryName: taxCategory?.title,
           pricePerUnit: dto.pricePerUnit,
+          ...buildOrderDiscountOverridePayload(discountCheck),
         },
         actor,
       });
@@ -664,6 +621,7 @@ export class OrderLinesService {
     lineId: string,
     dto: UpdateLineDto,
     actor: string,
+    user?: JwtUser,
   ) {
     const order = await this.ordersQueryService.findOrder(orderId);
     const existingLine = await this.ordersQueryService.findLine(
@@ -725,6 +683,19 @@ export class OrderLinesService {
       }
     }
 
+    const discountCheck = await checkOrderLineDiscountLimit(
+      this.discountControlService,
+      {
+        isComment,
+        customerId: order.customerId ?? null,
+        productId: existingLine.productId ?? null,
+        requestedDiscount: discountPercentage,
+        existingDiscount: existingLine.discountPercentage ?? '0',
+        overrideReason: dto.discountOverrideReason,
+        user,
+      },
+    );
+
     const computed = isComment
       ? { amount: '0', tax: '0', totalAmount: '0' }
       : this.coreService.computeLineAmount(
@@ -734,8 +705,13 @@ export class OrderLinesService {
           taxRate,
         );
 
+    const { discountOverrideReason: _overrideReason, ...lineUpdateDto } = dto;
     const result = await this.db.transaction(async (tx: DrizzleDB) => {
-      const audit = calculateAuditTrail(dto, existingLine, AuditMode.DIFF);
+      const audit = calculateAuditTrail(
+        lineUpdateDto,
+        existingLine,
+        AuditMode.DIFF,
+      );
 
       const [updated] = await tx
         .update(salesOrderLineItems)
@@ -810,7 +786,7 @@ export class OrderLinesService {
 
       await tx
         .update(salesOrders)
-        .set({ modifiedOn: new Date() })
+        .set(buildOrderDiscountOverrideSet(discountCheck, actor))
         .where(eq(salesOrders.salesOrderId, orderId));
 
       await this.coreService.setTaxIsStale(orderId, isExternalTax, tx);
@@ -825,6 +801,12 @@ export class OrderLinesService {
             lineId,
             changes: audit.changes,
             previousValues: audit.previousValues,
+            ...(discountCheck.overridden
+              ? {
+                  discountLimitOverrideReason: discountCheck.overrideReason,
+                  discountLimitOverrideViolations: discountCheck.violations,
+                }
+              : {}),
           },
           actor,
         });

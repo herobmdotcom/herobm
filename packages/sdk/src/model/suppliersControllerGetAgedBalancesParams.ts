@@ -3,29 +3,50 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { Object } from './object';
+import type { SuppliersControllerGetAgedBalancesSortDirection } from './suppliersControllerGetAgedBalancesSortDirection';
 import type { SuppliersControllerGetAgedBalancesAgingBasis } from './suppliersControllerGetAgedBalancesAgingBasis';
 
 export type SuppliersControllerGetAgedBalancesParams = {
+/**
+ * Full-text search term
+ * @maxLength 200
+ */
 q?: string;
+/**
+ * 1-based page number (default: 1)
+ * @minimum 1
+ */
 page?: number;
-cursor?: string;
-direction?: Object;
+/**
+ * Maximum results per page (default: 50, max: 2000)
+ * @minimum 1
+ * @maximum 2000
+ */
 limit?: number;
-state?: string;
-includeArchived?: boolean;
-customerId?: string;
-vendorId?: string;
-days?: Object;
-purchaseOrderId?: string;
-productId?: string;
-productType?: string;
-opportunityId?: string;
-projectId?: string;
+/**
+ * Field to sort by
+ */
 sort?: string;
-sortDirection?: Object;
+/**
+ * Sort direction
+ */
+sortDirection?: SuppliersControllerGetAgedBalancesSortDirection;
+/**
+ * Date basis for aging buckets
+ */
 agingBasis?: SuppliersControllerGetAgedBalancesAgingBasis;
+/**
+ * Quick filter preset (e.g. discrepancy, overdue, blocked)
+ */
 quickFilter?: string;
+/**
+ * Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")
+ */
+fields?: string;
+/**
+ * When true, returns 400 INVALID_FIELD_MASK if any requested top-level field does not exist on the response record
+ */
+strictFields?: boolean;
 };

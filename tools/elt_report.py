@@ -105,6 +105,7 @@ def get_dbt_results(source):
     }
 
 def generate_markdown_report(profile, source, metrics, dbt_res, audit_stdout, report_time):
+    duration_str = f"{float(metrics['duration']):.1f}s" if metrics and metrics.get('duration') not in (None, '', 'None') else 'N/A'
     report_md = f"""# ELT Reconciliation & Data Quality Summary Report
 
 **Generated At**: `{report_time}`  
@@ -117,7 +118,7 @@ def generate_markdown_report(profile, source, metrics, dbt_res, audit_stdout, re
 
 | Pipeline Phase | Status | Details | Duration |
 | :--- | :--- | :--- | :--- |
-| **Extraction (`dlt`)** | `{(metrics['status'] if metrics else 'UNKNOWN')}` | `{metrics['tables'] if metrics else 'N/A'} tables synced` | `{float(metrics['duration']):.1f}s` if metrics else 'N/A' |
+| **Extraction (`dlt`)** | `{(metrics['status'] if metrics else 'UNKNOWN')}` | `{metrics['tables'] if metrics else 'N/A'} tables synced` | `{duration_str}` |
 | **Transformation (`dbt`)** | `{('SUCCESS' if dbt_res and dbt_res['errors'] == 0 else 'FAILURE') if dbt_res else 'UNKNOWN'}` | `{dbt_res['project_total_models'] if dbt_res else 'N/A'} models enabled` | N/A |
 
 ---
@@ -206,6 +207,7 @@ def main():
         print("  Status    : Unknown / No run_results.json found.")
         
     audit_output = io.StringIO()
+    failed = False
     if test_data_counts:
         # Capture stdout from test_data_counts while printing live
         class TeeOutput(object):
@@ -221,7 +223,6 @@ def main():
 
         old_stdout = sys.stdout
         sys.stdout = TeeOutput(old_stdout, audit_output)
-        failed = False
         try:
             test_data_counts.main(active_profile, source=args.source)
         except SystemExit as e:
@@ -256,6 +257,9 @@ def main():
         print(f"  -> {profile_report_path}\n")
     except Exception as e:
         print(f"\n[!] Failed to save markdown report: {e}")
+
+    if failed:
+        sys.exit(1)
 
 if __name__ == "__main__":
     main()

@@ -1,13 +1,5 @@
 import { SystemResource } from '@herobm/shared';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -15,7 +7,6 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   CreateTaxPositionMappingDto,
@@ -25,7 +16,6 @@ import { TaxPositionsService } from './tax-positions.service';
 
 @ApiTags('Tax')
 @ApiBearerAuth()
-@UseGuards(ThrottlerGuard)
 @CasbinResource(SystemResource.SETTINGS)
 @Controller('tax-positions')
 export class TaxPositionMappingsController {

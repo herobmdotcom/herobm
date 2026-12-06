@@ -4,7 +4,7 @@ title: "Platform & Database Architecture"
 description: "Foundational architecture: Multi-layer PostgreSQL pipeline design, dbt data transformations, Drizzle ORM single source of truth, migration ledger, and system seeds."
 category: "Architecture & Engineering"
 order: 1
-resource: "system"
+resource: "system_logs"
 action: "read"
 routes:
   - "/admin/settings"
@@ -26,9 +26,8 @@ flowchart TD
     end
 
     subgraph "2. Transformation Pipeline (dbt)"
-        Raw -- "staging views" --> Staging[(staging)]
-        Staging -- "business transforms" --> Intermediate[(intermediate)]
-        Intermediate -- "incremental materialization" --> Import[(import models)]
+        Raw -- "staging views" --> Staging[(abm_staging / odoo_staging)]
+        Staging -- "incremental materialization" --> Import[(import models)]
     end
 
     subgraph "3. Operational Core Layer (Drizzle ORM)"
@@ -39,11 +38,9 @@ flowchart TD
     end
     
     classDef staging fill:#f3e5f5,stroke:#8e24aa
-    classDef intermediate fill:#fff3e0,stroke:#f57c00
     classDef core fill:#e3f2fd,stroke:#1e88e5
     
     Staging class staging
-    Intermediate class intermediate
     Core class core
 ```
 
@@ -51,10 +48,9 @@ flowchart TD
 
 | Schema / Layer | Owner / Tool | Purpose | Strict Access Boundary |
 | :--- | :--- | :--- | :--- |
-| **`raw_abm`** (or raw landing) | `dlt` / ODBC extractors | Landing zone for raw legacy ERP data. | Raw mirror of external sources. No manual mutations. |
-| **`staging`** | `dbt` (`pipelines/abm_transform/models/staging/`) | Cleanses column names to `snake_case`, coalesces NULLs, and safely casts numeric fields. | Materialized as views in the `staging` schema. No business joins. |
-| **`intermediate`** | `dbt` (`pipelines/abm_transform/models/intermediate/`) | Normalizes and combines legacy data structures across domains (orders, customers, products). | Intermediate schema transformation models. |
-| **`import`** (into **`herobm_core`**) | `dbt` (`pipelines/abm_transform/models/import/`) | Materializes cleaned, typed operational entities directly into `herobm_core` (`+schema: herobm_core`, incremental). | Populates initial and synced entities directly into core tables. |
+| **`raw_abm` / `raw_odoo`** | `dlt` extractors (`pipelines/<source>_extract/`) | Landing zone for raw legacy ERP data. | Raw mirror of external sources. No manual mutations. |
+| **`abm_staging` / `odoo_staging`** | `dbt` (`pipelines/<source>_transform/models/staging/`) | Cleanses column names to `snake_case`, coalesces NULLs, and safely casts numeric fields. | Materialized as views in `<source>_staging` via `generate_schema_name.sql`. |
+| **`import`** (into **`herobm_core`**) | `dbt` (`pipelines/<source>_transform/models/import/`) | Materializes cleaned, typed operational entities directly from `stg_*` views into `herobm_core` (`+schema: herobm_core`, incremental). | Populates initial and synced entities directly into core tables. |
 | **`herobm_core`** | Drizzle ORM (`packages/db-schema/src/`) | The single source of truth for the live application. | **Exclusive live access**: All API reads, writes, transactions, GL journals, and outbox queues operate exclusively here. |
 
 ---
@@ -64,7 +60,7 @@ flowchart TD
 The live application schema is defined strictly in TypeScript under `packages/db-schema/src/*.schema.ts`.
 
 ### Key Architectural Invariants
-1. **UUID Primary Keys**: Every table uses a `uuid` primary key with `gen_random_uuid()` to prevent ID enumeration and enable distributed replication.
+1. **UUID Primary Keys**: Operational tables use a `uuid` primary key with `gen_random_uuid()` to prevent ID enumeration and enable distributed replication (with natural/composite-key exceptions for lookup and meta tables such as `uom_dictionary`, `_pipeline_jobs`, `pdf_template_contexts`, `user_settings`, `user_two_factor`, and `schema_migrations`).
 2. **Referential Integrity**: All relationships enforce Foreign Key constraints. Master entities use `RESTRICT` delete policies; dependent lines use cascade.
 3. **Double-Entry Financial & Stock Ledgers**: Financial entries and stock movements are written to append-only ledgers. `DELETE` operations on financial tables are strictly blocked at the database trigger level (`prevent_financial_deletion`).
 
@@ -80,11 +76,11 @@ HeroBM enforces a strict bounded-context write architecture across its entire re
 ```mermaid
 flowchart LR
     subgraph "Coordinating Domain (e.g. Goods Received)"
-        GR[GoodsReceivedService]
+        GR[GoodsReceivedWriteService]
     end
 
     subgraph "PostgreSQL ACID Transaction Boundary (tx: DrizzleDB)"
-        GR -- "1. recordMovement(tx, ...)" --> INV[InventoryMovementService]
+        GR -- "1. recordInventoryMovement(tx, ...)" --> INV[InventoryMovementService]
         GR -- "2. recordReceiptQuantities(tx, ...)" --> PO[PurchaseOrdersWriteService]
         GR -- "3. fulfillReceiptDemand(tx, ...)" --> BO[BackordersService]
         
@@ -115,19 +111,19 @@ await this.db.transaction(async (tx) => {
 
 ### Canonical Domain Authority Map
 
-| Domain / Owning Service | Owned Operational Tables | Delegated Write Capabilities |
-| :--- | :--- | :--- |
-| **`BackordersService`** (`apps/api/src/orders/`) | `backorders` | Demand shortfall creation, receipt fulfillment, work order allocation, unlinking, cancellation |
-| **`PurchaseOrdersWriteService`** (`apps/api/src/purchase-orders/`) | `purchaseOrders`, `purchaseOrderLineItems` | Requisition generation, receipt adjustments (`recordReceiptQuantities`, `revertReceiptQuantities`), state machine synchronization |
-| **`PurchaseReturnsService`** (`apps/api/src/purchase-orders/`) | `purchaseOrderReturns`, `purchaseOrderReturnLines`, `purchaseOrderReturnShipments` | Return staging, dispatch, unshipment, resolution without debit note |
-| **`ReturnsWriteService`** (`apps/api/src/orders/`) | `salesOrderReturns`, `salesOrderReturnLines` | Return creation, putaway status tracking, credit note state transitions |
-| **`WorkOrdersExecutionService`** (`apps/api/src/manufacturing/`) | `workOrders`, `workOrderComponents` | Work order issuance, component reservation, completion, scrap |
-| **`OrdersService` / `OrderLinesService`** (`apps/api/src/orders/`) | `salesOrders`, `salesOrderLineItems` | Order creation, line updates, status transitions, direct counter-fulfillment |
-| **`InventoryMovementService`** (`apps/api/src/inventory/`) | `inventoryEntries`, `inventoryLedger`, `binContents` | Double-entry stock movements, reservations, bin reallocations, stock adjustments |
-| **`GlService`** (`apps/api/src/gl/`) | `glJournalEntries`, `glJournalLines` | Double-entry journal posting, cryptographic hash chaining |
+| Domain / Owning Service(s) | Owned Operational Tables | Statically Enforced by `test_financial_table_write_boundaries.ts` | Delegated Write Capabilities |
+| :--- | :--- | :---: | :--- |
+| **`BackordersService`** (`apps/api/src/orders/`) | `backorders` | Yes | Demand shortfall creation, receipt fulfillment, work order allocation, unlinking, cancellation |
+| **`PurchaseOrdersWriteService` / `PurchaseOrdersStateService` / `purchase-order-lifecycle-rules`** (`apps/api/src/purchase-orders/`) | `purchaseOrders`, `purchaseOrderLineItems` | Yes | Requisition generation, receipt adjustments (`recordReceiptQuantities`, `revertReceiptQuantities`), state machine synchronization |
+| **`PurchaseReturnsService`** (`apps/api/src/purchase-orders/`) | `purchaseOrderReturns`, `purchaseOrderReturnLines` *(plus `purchaseOrderReturnShipments`)* | `purchaseOrderReturns`, `purchaseOrderReturnLines` | Return staging, dispatch, unshipment, resolution without debit note |
+| **`ReturnsWriteService`** (`apps/api/src/orders/`) | `salesOrderReturns`, `salesOrderReturnLines` | Yes | Return creation, putaway status tracking, credit note state transitions |
+| **`WorkOrdersWriteService` / `WorkOrdersExecutionService`** (`apps/api/src/manufacturing/`) | `workOrders` (both), `workOrderComponents` (`WorkOrdersWriteService`) | Yes | Work order creation, issuance, component reservation, completion, scrap |
+| **`OrdersWriteService` / `OrderLinesService`** (`apps/api/src/orders/`) | `salesOrders`, `salesOrderLineItems` | Domain convention | Order creation, line updates, status transitions, direct counter-fulfillment |
+| **`InventoryMovementService`** (`apps/api/src/inventory/`) | `binContents` *(plus `inventoryEntries`, `inventoryLedger`)* | `binContents` | Double-entry stock movements, reservations, bin reallocations, stock adjustments |
+| **`GlService` / `GlModule` / `ReconciliationService` / `BankFeedsService` / `BankStatementService`** (`apps/api/src/gl/`) | `glJournalEntries`, `glJournalLines` | Yes | Double-entry journal posting, cryptographic hash chaining, bank/reconciliation matching |
 
 ### Structural Enforcement (Immune System)
-This boundary is not merely a convention—it is statically enforced on every build by the AST scanner [`infra/tests/test_financial_table_write_boundaries.ts`](file:///c:/Users/Marcel/volz/modbm/modbm/infra/tests/test_financial_table_write_boundaries.ts). Any direct `insert`, `update`, or `delete` query targeting a table outside its authorized domain service immediately fails `make test-structural`.
+This boundary is statically enforced on every build by the AST scanner [`infra/tests/test_financial_table_write_boundaries.ts`](../../infra/tests/test_financial_table_write_boundaries.ts) (`ALLOWED_WRITE_SERVICES`). Any direct `insert`, `update`, or `delete` query targeting a guarded table outside its authorized domain service(s) immediately fails `make test-structural`.
 
 ---
 
@@ -145,5 +141,5 @@ Database migrations are tracked via a strict, sequential ledger managed by `driz
 
 System initialization is split between core operational values and legacy migration anchors:
 
-- **Core System Seeds (`make seed`)**: Managed by `apps/api/src/seeds/run.ts`. Inserts default admin credentials, tenant settings singletons, default currency definitions, document sequence counters, Casbin permissions, and system report templates. Chart of Accounts (CoA) is intentionally left unseeded for explicit import or manual setup.
+- **Core System Seeds (`make seed`)**: Managed by `apps/api/src/seeds/run.ts` (`apps/api/src/seeds/prod/core.ts` & `business-reports.ts`). Inserts Casbin policies, the initial admin user, base `gl_settings` (with `baseCurrency`), standard UOMs (`EA`), `SYSTEM-CUSTOM-LINE` product, `WALK-IN` customer/organization, `tenant_settings`, `app_settings`, default `'00'` cost center & activity, PDF report templates, and built-in business reports. Supported currencies are static TypeScript constants in `packages/shared/src/currency.ts`, and Chart of Accounts (CoA) is intentionally left unseeded for explicit template import or manual setup.
 - **Legacy Import Anchors**: Fixed, deterministic fallback UUIDs (e.g. `00000000-0000-0000-0000-000000000001`) used by dbt pipelines to reconcile unmapped legacy data while preserving foreign key integrity.

@@ -48,10 +48,13 @@ import {
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import { SalesCreditNoteListQueryDto } from './sales-credit-notes.dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { EnrichmentService } from '../enrichment/enrichment.service';
@@ -735,26 +738,33 @@ export class SalesCreditNoteService {
    * List all credit notes, optionally filtered.
    */
   async findAll(
-    query?: PaginationQuery | string,
+    query?: SalesCreditNoteListQueryDto | string,
     balanceStatus?: string,
     overrideLimit?: number,
   ) {
-    let queryObj: PaginationQuery;
+    let queryObj: SalesCreditNoteListQueryDto;
     if (typeof query === 'string' || query === undefined) {
       queryObj = {
         customerId: query,
         limit: overrideLimit,
+        balanceStatus,
       };
     } else {
       queryObj = query;
     }
 
+    const effectiveBalanceStatus = balanceStatus ?? queryObj.balanceStatus;
     const { limit, cursor, direction, searchTerm, customerId } =
-      parsePagination(queryObj);
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      creditNoteId: assertValidUuid,
+    });
 
     let qb = this.db
       .select({
         ...getTableColumns(salesCreditNotes),
+        createdOnCursor: sql<string>`to_char(${salesCreditNotes.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         orderNumber: salesOrders.orderNumber,
         salesOrderNumber: salesOrders.orderNumber,
         referenceNumber: salesOrderReturns.returnNumber,
@@ -787,7 +797,7 @@ export class SalesCreditNoteService {
       conditions.push(eq(salesCreditNotes.customerId, targetCustomer));
     }
 
-    if (balanceStatus === 'unpaid') {
+    if (effectiveBalanceStatus === 'unpaid') {
       conditions.push(
         sql`CAST(${salesCreditNotes.outstandingAmount} AS numeric) > 0`,
       );
@@ -804,8 +814,9 @@ export class SalesCreditNoteService {
       );
     }
 
-    if (conditions.length > 0) {
-      qb = qb.where(and(...conditions));
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    if (whereClause) {
+      qb = qb.where(whereClause);
     }
 
     const {
@@ -815,20 +826,20 @@ export class SalesCreditNoteService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { createdOn: string; creditNoteId: string } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const dateOp = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`<` : sql`>`;
-        return q.where(
-          or(
-            sql`${salesCreditNotes.createdOn} ${dateOp} ${c.createdOn}`,
-            and(
-              sql`${salesCreditNotes.createdOn} = ${c.createdOn}`,
-              sql`${salesCreditNotes.creditNoteId} ${idOp} ${c.creditNoteId}`,
-            ),
+        const cursorCond = or(
+          sql`${salesCreditNotes.createdOn} ${dateOp} ${cursorTs}`,
+          and(
+            sql`${salesCreditNotes.createdOn} = ${cursorTs}`,
+            sql`${salesCreditNotes.creditNoteId} ${idOp} ${c.creditNoteId}`,
           ),
         );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
       },
       applyOrderBy: (q, dir) => {
         const order = dir === 'next' ? desc : asc;
@@ -838,7 +849,9 @@ export class SalesCreditNoteService {
         );
       },
       encodeRow: (row) => ({
-        createdOn: row.createdOn,
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn ? new Date(row.createdOn).toISOString() : null),
         creditNoteId: row.creditNoteId,
       }),
     });
@@ -867,7 +880,7 @@ export class SalesCreditNoteService {
       linesByNoteId.set(line.creditNoteId, existing);
     }
 
-    const mappedData = notes.map((cn) => ({
+    const mappedData = notes.map(({ createdOnCursor: _c, ...cn }) => ({
       ...cn,
       lines: linesByNoteId.get(cn.creditNoteId) || [],
     }));

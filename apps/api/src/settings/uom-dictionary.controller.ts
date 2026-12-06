@@ -23,7 +23,7 @@ import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 
 @Controller('settings/uom-dictionary')
 @CasbinResource(SystemResource.SETTINGS)
-@ApiTags('System')
+@ApiTags('Settings')
 export class UomDictionaryController {
   constructor(private readonly uomService: UomDictionaryService) {}
 

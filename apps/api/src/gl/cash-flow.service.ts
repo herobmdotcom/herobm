@@ -165,7 +165,7 @@ export class CashFlowService {
         .select()
         .from(glFiscalPeriods)
         .where(
-          sql`${glFiscalPeriods.periodId}::text = ${idOrDateRange} OR ${glFiscalPeriods.periodName} = ${idOrDateRange}`,
+          sql`(${glFiscalPeriods.periodId}::text = ${idOrDateRange} OR ${glFiscalPeriods.periodName} = ${idOrDateRange})`,
         )
         .limit(1);
 

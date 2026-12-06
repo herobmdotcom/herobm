@@ -1,7 +1,14 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { Test, TestingModuleBuilder } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
+import { AllExceptionsFilter } from '../../src/common/all-exceptions.filter';
 import { ConvertEmptyStringsToNullMiddleware } from '../../src/common/middleware/convert-empty-strings-to-null.middleware';
+import { requestIdMiddleware } from '../../src/common/middleware/request-id.middleware';
+import {
+  API_GLOBAL_PREFIX,
+  API_PREFIX_EXCLUDES,
+} from '../../src/common/openapi/openapi.builder';
+import { createGlobalValidationPipe } from '../../src/common/pipes/api-validation.pipe';
 import { DRIZZLE, POSTGRES_CLIENT } from '../../src/drizzle/drizzle.module';
 // PGlite imports removed from static scope to prevent Node from evaluating
 // ES modules when PGlite is not in use (avoids ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG)
@@ -45,16 +52,18 @@ export async function createE2eModule(): Promise<TestingModuleBuilder> {
   return builder;
 }
 
-export function setupE2eApp(app: INestApplication) {
-  app.setGlobalPrefix('api');
+export function setupE2eApp(
+  app: INestApplication,
+  options?: { globalPrefix?: boolean },
+) {
+  app.use(requestIdMiddleware);
+  if (options?.globalPrefix !== false) {
+    app.setGlobalPrefix(API_GLOBAL_PREFIX, {
+      exclude: API_PREFIX_EXCLUDES,
+    });
+  }
+  app.useGlobalFilters(new AllExceptionsFilter());
   const emptyStringMiddleware = new ConvertEmptyStringsToNullMiddleware();
   app.use(emptyStringMiddleware.use.bind(emptyStringMiddleware));
-  app.useGlobalPipes(
-    new ValidationPipe({
-      transform: true,
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transformOptions: { enableImplicitConversion: true },
-    }),
-  );
+  app.useGlobalPipes(createGlobalValidationPipe());
 }

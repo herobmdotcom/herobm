@@ -1,15 +1,133 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
+  IsDateString,
   IsIn,
   IsNotEmpty,
   IsNumberString,
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
+
+export class InventoryListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived products',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filter by warehouse location code' })
+  @IsOptional()
+  @IsString()
+  locationNo?: string;
+}
+
+export class InventoryBinsQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by warehouse location code' })
+  @IsOptional()
+  @IsString()
+  locationNo?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by bin type' })
+  @IsOptional()
+  @IsString()
+  binType?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter to bins currently holding positive stock',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  hasStock?: boolean;
+}
+
+export class InventoryLedgerQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd', 'all'] }],
+    description:
+      'Lookback window in days (default: 30), "mtd", or "all" for full history',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase();
+      if (lower === 'mtd' || lower === 'all') return lower;
+    }
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by ledger source type' })
+  @IsOptional()
+  @IsString()
+  sourceType?: string;
+}
+
+export class InventoryMovementQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by product group ID' })
+  @IsOptional()
+  @IsString()
+  productGroupId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by warehouse location ID' })
+  @IsOptional()
+  @IsString()
+  locationId?: string;
+
+  @ApiPropertyOptional({ description: 'Start date (ISO date string)' })
+  @IsOptional()
+  @IsDateString()
+  fromDate?: string;
+
+  @ApiPropertyOptional({ description: 'End date (ISO date string)' })
+  @IsOptional()
+  @IsDateString()
+  toDate?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for fromDate',
+  })
+  @IsOptional()
+  @IsDateString()
+  startDate?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for toDate',
+  })
+  @IsOptional()
+  @IsDateString()
+  endDate?: string;
+
+  @ApiPropertyOptional({ description: 'Search query', maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  q?: string;
+}
 
 export class PutawayLineDto {
   @IsString()
@@ -41,8 +159,6 @@ export class PutawayLineDto {
   @IsString()
   reason?: string;
 }
-
-export class EmptyBodyDto {}
 
 export class PutawayBulkDto {
   @IsArray()
@@ -209,14 +325,36 @@ export class InventoryMovementResponseDto {
 }
 
 export class InventoryLedgerResponseDto {
+  @ApiProperty()
   ledgerId!: string;
+  @ApiProperty()
+  entryId!: string;
+  @ApiProperty()
+  date!: Date | string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  document?: string | null;
+  @ApiProperty()
+  sourceType!: string;
+  @ApiProperty()
   productId!: string;
-  quantity!: string;
-  date!: Date;
-  uomId?: string | null;
-  originalQuantity?: string | null;
+  @ApiProperty()
+  productNumber!: string;
+  @ApiProperty()
+  productName!: string;
+  @ApiProperty()
+  change!: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
   unitCost?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
   totalValue?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  uomId?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  originalQuantity?: string | null;
+  @ApiProperty()
+  onHand!: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  actor?: string | null;
 }
 
 export class InventoryEntryDetailsResponseDto {
@@ -279,10 +417,7 @@ export class PendingPutawayResponseDto {
   isProjectReturn?: boolean | null;
 }
 
-export class InventorySuccessResponseDto {
-  @ApiProperty()
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class AdjustStockLineDto {
   @IsUUID()

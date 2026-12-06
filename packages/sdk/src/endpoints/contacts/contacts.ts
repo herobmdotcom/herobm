@@ -3,14 +3,15 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   ContactResponseDto,
   ContactsControllerFindAll200,
   ContactsControllerFindAllParams,
+  ContactsControllerFindOneParams,
   CreateContactDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   SuccessResponseDto,
   UpdateContactDto
 } from '../../model';
@@ -25,13 +26,58 @@ export type contactsControllerFindAllResponse200 = {
   data: ContactsControllerFindAll200
   status: 200
 }
+
+export type contactsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type contactsControllerFindAllResponseSuccess = (contactsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerFindAllResponse = (contactsControllerFindAllResponseSuccess)
+export type contactsControllerFindAllResponseError = (contactsControllerFindAllResponse400 | contactsControllerFindAllResponse401 | contactsControllerFindAllResponse403 | contactsControllerFindAllResponse404 | contactsControllerFindAllResponse409 | contactsControllerFindAllResponse412 | contactsControllerFindAllResponse422 | contactsControllerFindAllResponse429 | contactsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerFindAllUrl = (params?: ContactsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -45,12 +91,12 @@ export const getContactsControllerFindAllUrl = (params?: ContactsControllerFindA
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/contacts?${stringifiedParams}` : `/contacts`
+  return stringifiedParams.length > 0 ? `/api/contacts?${stringifiedParams}` : `/api/contacts`
 }
 
-export const contactsControllerFindAll = async (params?: ContactsControllerFindAllParams, options?: RequestInit): Promise<contactsControllerFindAllResponse> => {
+export const contactsControllerFindAll = async (params?: ContactsControllerFindAllParams, options?: RequestInit): Promise<contactsControllerFindAllResponseSuccess> => {
   
-  return customFetch<contactsControllerFindAllResponse>(getContactsControllerFindAllUrl(params),
+  return customFetch<contactsControllerFindAllResponseSuccess>(getContactsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -68,25 +114,70 @@ export type contactsControllerCreateResponse201 = {
   data: ContactResponseDto
   status: 201
 }
+
+export type contactsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type contactsControllerCreateResponseSuccess = (contactsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerCreateResponse = (contactsControllerCreateResponseSuccess)
+export type contactsControllerCreateResponseError = (contactsControllerCreateResponse400 | contactsControllerCreateResponse401 | contactsControllerCreateResponse403 | contactsControllerCreateResponse404 | contactsControllerCreateResponse409 | contactsControllerCreateResponse412 | contactsControllerCreateResponse422 | contactsControllerCreateResponse429 | contactsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerCreateUrl = () => {
 
 
   
 
-  return `/contacts`
+  return `/api/contacts`
 }
 
-export const contactsControllerCreate = async (createContactDto: CreateContactDto, options?: RequestInit): Promise<contactsControllerCreateResponse> => {
+export const contactsControllerCreate = async (createContactDto: CreateContactDto, options?: RequestInit): Promise<contactsControllerCreateResponseSuccess> => {
   
-  return customFetch<contactsControllerCreateResponse>(getContactsControllerCreateUrl(),
+  return customFetch<contactsControllerCreateResponseSuccess>(getContactsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -105,25 +196,79 @@ export type contactsControllerFindOneResponse200 = {
   data: ContactResponseDto
   status: 200
 }
+
+export type contactsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type contactsControllerFindOneResponseSuccess = (contactsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type contactsControllerFindOneResponseError = (contactsControllerFindOneResponse400 | contactsControllerFindOneResponse401 | contactsControllerFindOneResponse403 | contactsControllerFindOneResponse404 | contactsControllerFindOneResponse409 | contactsControllerFindOneResponse412 | contactsControllerFindOneResponse422 | contactsControllerFindOneResponse429 | contactsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type contactsControllerFindOneResponse = (contactsControllerFindOneResponseSuccess)
+export const getContactsControllerFindOneUrl = (id: string,
+    params?: ContactsControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getContactsControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/contacts/${id}`
+  return stringifiedParams.length > 0 ? `/api/contacts/${id}?${stringifiedParams}` : `/api/contacts/${id}`
 }
 
-export const contactsControllerFindOne = async (id: string, options?: RequestInit): Promise<contactsControllerFindOneResponse> => {
+export const contactsControllerFindOne = async (id: string,
+    params?: ContactsControllerFindOneParams, options?: RequestInit): Promise<contactsControllerFindOneResponseSuccess> => {
   
-  return customFetch<contactsControllerFindOneResponse>(getContactsControllerFindOneUrl(id),
+  return customFetch<contactsControllerFindOneResponseSuccess>(getContactsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -141,26 +286,71 @@ export type contactsControllerUpdateResponse200 = {
   data: ContactResponseDto
   status: 200
 }
+
+export type contactsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type contactsControllerUpdateResponseSuccess = (contactsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerUpdateResponse = (contactsControllerUpdateResponseSuccess)
+export type contactsControllerUpdateResponseError = (contactsControllerUpdateResponse400 | contactsControllerUpdateResponse401 | contactsControllerUpdateResponse403 | contactsControllerUpdateResponse404 | contactsControllerUpdateResponse409 | contactsControllerUpdateResponse412 | contactsControllerUpdateResponse422 | contactsControllerUpdateResponse429 | contactsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/contacts/${id}`
+  return `/api/contacts/${id}`
 }
 
 export const contactsControllerUpdate = async (id: string,
-    updateContactDto: UpdateContactDto, options?: RequestInit): Promise<contactsControllerUpdateResponse> => {
+    updateContactDto: UpdateContactDto, options?: RequestInit): Promise<contactsControllerUpdateResponseSuccess> => {
   
-  return customFetch<contactsControllerUpdateResponse>(getContactsControllerUpdateUrl(id),
+  return customFetch<contactsControllerUpdateResponseSuccess>(getContactsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -179,25 +369,70 @@ export type contactsControllerRemoveResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type contactsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type contactsControllerRemoveResponseSuccess = (contactsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerRemoveResponse = (contactsControllerRemoveResponseSuccess)
+export type contactsControllerRemoveResponseError = (contactsControllerRemoveResponse400 | contactsControllerRemoveResponse401 | contactsControllerRemoveResponse403 | contactsControllerRemoveResponse404 | contactsControllerRemoveResponse409 | contactsControllerRemoveResponse412 | contactsControllerRemoveResponse422 | contactsControllerRemoveResponse429 | contactsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/contacts/${id}`
+  return `/api/contacts/${id}`
 }
 
-export const contactsControllerRemove = async (id: string, options?: RequestInit): Promise<contactsControllerRemoveResponse> => {
+export const contactsControllerRemove = async (id: string, options?: RequestInit): Promise<contactsControllerRemoveResponseSuccess> => {
   
-  return customFetch<contactsControllerRemoveResponse>(getContactsControllerRemoveUrl(id),
+  return customFetch<contactsControllerRemoveResponseSuccess>(getContactsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -216,36 +451,74 @@ export type contactsControllerArchiveResponse200 = {
   status: 200
 }
 
-export type contactsControllerArchiveResponse201 = {
-  data: ContactResponseDto
-  status: 201
+export type contactsControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type contactsControllerArchiveResponseSuccess = (contactsControllerArchiveResponse200 | contactsControllerArchiveResponse201) & {
+export type contactsControllerArchiveResponseSuccess = (contactsControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerArchiveResponse = (contactsControllerArchiveResponseSuccess)
+export type contactsControllerArchiveResponseError = (contactsControllerArchiveResponse400 | contactsControllerArchiveResponse401 | contactsControllerArchiveResponse403 | contactsControllerArchiveResponse404 | contactsControllerArchiveResponse409 | contactsControllerArchiveResponse412 | contactsControllerArchiveResponse422 | contactsControllerArchiveResponse429 | contactsControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/contacts/${id}/archive`
+  return `/api/contacts/${id}/archive`
 }
 
-export const contactsControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<contactsControllerArchiveResponse> => {
+export const contactsControllerArchive = async (id: string, options?: RequestInit): Promise<contactsControllerArchiveResponseSuccess> => {
   
-  return customFetch<contactsControllerArchiveResponse>(getContactsControllerArchiveUrl(id),
+  return customFetch<contactsControllerArchiveResponseSuccess>(getContactsControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -259,36 +532,74 @@ export type contactsControllerUnarchiveResponse200 = {
   status: 200
 }
 
-export type contactsControllerUnarchiveResponse201 = {
-  data: ContactResponseDto
-  status: 201
+export type contactsControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type contactsControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type contactsControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type contactsControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type contactsControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type contactsControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type contactsControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type contactsControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type contactsControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type contactsControllerUnarchiveResponseSuccess = (contactsControllerUnarchiveResponse200 | contactsControllerUnarchiveResponse201) & {
+export type contactsControllerUnarchiveResponseSuccess = (contactsControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type contactsControllerUnarchiveResponse = (contactsControllerUnarchiveResponseSuccess)
+export type contactsControllerUnarchiveResponseError = (contactsControllerUnarchiveResponse400 | contactsControllerUnarchiveResponse401 | contactsControllerUnarchiveResponse403 | contactsControllerUnarchiveResponse404 | contactsControllerUnarchiveResponse409 | contactsControllerUnarchiveResponse412 | contactsControllerUnarchiveResponse422 | contactsControllerUnarchiveResponse429 | contactsControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getContactsControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/contacts/${id}/unarchive`
+  return `/api/contacts/${id}/unarchive`
 }
 
-export const contactsControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<contactsControllerUnarchiveResponse> => {
+export const contactsControllerUnarchive = async (id: string, options?: RequestInit): Promise<contactsControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<contactsControllerUnarchiveResponse>(getContactsControllerUnarchiveUrl(id),
+  return customFetch<contactsControllerUnarchiveResponseSuccess>(getContactsControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 

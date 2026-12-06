@@ -3,22 +3,22 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { CreatePaymentDtoPaymentType } from './createPaymentDtoPaymentType';
 import type { CreatePaymentDtoModeOfPayment } from './createPaymentDtoModeOfPayment';
+import type { CreatePaymentDtoPaymentType } from './createPaymentDtoPaymentType';
 import type { PaymentLineDto } from './paymentLineDto';
 import type { AllocationDto } from './allocationDto';
 
 export interface CreatePaymentDto {
+  modeOfPayment: CreatePaymentDtoModeOfPayment;
   paymentId: string;
   paymentType: CreatePaymentDtoPaymentType;
   partyId?: string;
   paymentDate: string;
-  modeOfPayment: CreatePaymentDtoModeOfPayment;
   /** @minimum 0.01 */
   totalAmount: number;
-  glAccountBank: string;
+  glAccountBank?: string;
   referenceNumber?: string;
   currencyCode: string;
   submitImmediately?: boolean;

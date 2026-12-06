@@ -294,7 +294,7 @@ export default function WorkOrderDetails({ workOrderId }: { workOrderId: string 
     }
     try {
       setActionLoading(true);
-      await workOrdersControllerRelease(workOrderId, {});
+      await workOrdersControllerRelease(workOrderId);
       toast.success('Work Order released for production.');
       await fetchWorkOrder(false);
     } catch (err: unknown) {
@@ -307,7 +307,7 @@ export default function WorkOrderDetails({ workOrderId }: { workOrderId: string 
   const handleComplete = async () => {
     try {
       setActionLoading(true);
-      await workOrdersControllerCompleteBuild(workOrderId, {});
+      await workOrdersControllerCompleteBuild(workOrderId);
       const binName = data?.outputBinName || data?.wipBinName || 'Unassigned';
       toast.success(`Production credited to bin ${binName}`);
       await fetchWorkOrder(false);
@@ -321,7 +321,7 @@ export default function WorkOrderDetails({ workOrderId }: { workOrderId: string 
   const handleCancel = async () => {
     try {
       setActionLoading(true);
-      await workOrdersControllerCancel(workOrderId, {});
+      await workOrdersControllerCancel(workOrderId);
       toast.success('Work Order cancelled.');
       await fetchWorkOrder(false);
     } catch (err: unknown) {

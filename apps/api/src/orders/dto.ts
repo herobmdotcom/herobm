@@ -23,7 +23,136 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  OffsetPaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
 import { IsPercentage } from '../common/validators/is-percentage.decorator';
+
+export class OrderListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived sales orders',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by CRM opportunity ID' })
+  @IsOptional()
+  @IsUUID()
+  opportunityId?: string;
+}
+
+export class SalesOrderLinesQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsString()
+  customerId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
+
+export class SalesReturnsListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for state',
+  })
+  @IsOptional()
+  @IsString()
+  stateCode?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by location ID' })
+  @IsOptional()
+  @IsUUID()
+  locationId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter to returns eligible for credit note',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  requireCredit?: boolean;
+}
+
+export class UnifiedReturnsQueryDto extends OffsetPaginationQuery {}
+
+export class ShipmentListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd', 'all'] }],
+    description:
+      'Lookback window in days (default: 30), "mtd", or "all" for full history',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string') {
+      const lower = value.toLowerCase();
+      if (lower === 'mtd' || lower === 'all') return lower;
+    }
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by sales order ID' })
+  @IsOptional()
+  @IsUUID()
+  salesOrderId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+}
 
 export class OrderCustomFieldsDto {
   @ApiPropertyOptional()
@@ -125,6 +254,14 @@ export class CreateOrderLineDto {
   @IsInt()
   @Min(1)
   insertAtLineNumber?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class ReorderOrderLinesDto {
@@ -183,6 +320,14 @@ export class UpdateOrderLineDto {
   @IsOptional()
   @IsString()
   fulfillmentLocationId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 // ── Order Header DTOs ──
@@ -272,6 +417,14 @@ export class CreateOrderDto {
   @IsOptional()
   @IsUUID()
   opportunityId?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Reason for overriding the configured maximum discount limit (requires settings:write permission).',
+  })
+  @IsOptional()
+  @IsString()
+  discountOverrideReason?: string;
 }
 
 export class UpdateOrderDto {
@@ -539,14 +692,15 @@ export class OrderResponseDto {
   source!: string;
   isCreditBlocked?: boolean;
   creditHoldOverrideAt?: Date | null;
+  discountLimitOverrideAt?: Date | null;
+  discountLimitOverrideBy?: string | null;
+  discountLimitOverrideReason?: string | null;
   createdBy?: string | null;
   createdOn?: Date | null;
   modifiedOn?: Date | null;
   productQuantity?: number;
   productQuantityShipped?: number;
 }
-
-export class EmptyBodyDto {}
 
 export class ChangeOrderStateDto {
   @IsString()
@@ -1024,9 +1178,7 @@ export class AvailablePoLinesListResponseDto {
   data!: AvailablePoLineDto[];
 }
 
-export class AllocationSuccessResponseDto {
-  @ApiProperty() success!: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
 export class AllocationResolveResponseDto {
   @ApiProperty() success!: boolean;
@@ -1246,7 +1398,7 @@ export class GetPricingHistoryQueryDto {
     description: 'Filter only to orders for customerId',
   })
   @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
+  @Transform(({ value }) => parseOptionalBoolean(value))
   @IsBoolean()
   customerOnly?: boolean;
 }
@@ -1312,4 +1464,56 @@ export class PaginatedPricingHistoryResponseDto {
 
   @ApiProperty()
   limit!: number;
+}
+
+export class SalesOrderLineListItemDto {
+  @ApiProperty()
+  salesOrderLineId!: string;
+
+  @ApiProperty()
+  salesOrderId!: string;
+
+  @ApiProperty()
+  orderNumber!: string;
+
+  @ApiPropertyOptional()
+  customerOrderNumber?: string | null;
+
+  @ApiPropertyOptional()
+  orderDate?: Date | null;
+
+  @ApiProperty()
+  stateCode!: string;
+
+  @ApiPropertyOptional()
+  productId?: string | null;
+
+  @ApiPropertyOptional()
+  productNumber?: string | null;
+
+  @ApiProperty()
+  productDescription!: string;
+
+  @ApiProperty()
+  quantity!: string;
+
+  @ApiPropertyOptional()
+  quantityPicked?: string | null;
+
+  @ApiPropertyOptional()
+  unitOfMeasure?: string | null;
+
+  @ApiProperty()
+  pricePerUnit!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsPercentage()
+  discountPercentage?: string | null;
+
+  @ApiPropertyOptional()
+  totalAmount?: string | null;
+
+  @ApiPropertyOptional()
+  currencyCode?: string | null;
 }

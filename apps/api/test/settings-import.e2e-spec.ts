@@ -1,26 +1,24 @@
 import { users } from '@herobm/db-schema';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { Test, TestingModule } from '@nestjs/testing';
+import { TestingModule } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
 import { DRIZZLE } from '../src/drizzle/drizzle.module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 describe('Settings Import (e2e)', () => {
   let app: INestApplication;
   let accessToken: string;
 
   beforeAll(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
+    const moduleFixture: TestingModule = await (
+      await createE2eModule()
+    ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(
-      new ValidationPipe({ transform: true, whitelist: true }),
-    );
-    await app.init();
+    setupE2eApp(app, { globalPrefix: false });
+    await app.listen(0, '127.0.0.1');
 
     const db = app.get(DRIZZLE);
     const [adminUser] = await db
@@ -53,7 +51,7 @@ describe('Settings Import (e2e)', () => {
         .post('/settings/cost-centers/import')
         .set('Authorization', `Bearer ${accessToken}`)
         .send(importData)
-        .expect(201);
+        .expect(200);
 
       expect(res1.body.count).toBeGreaterThanOrEqual(2);
 
@@ -67,7 +65,7 @@ describe('Settings Import (e2e)', () => {
         .post('/settings/cost-centers/import')
         .set('Authorization', `Bearer ${accessToken}`)
         .send(updateData)
-        .expect(201);
+        .expect(200);
 
       expect(res2.body.count).toBeGreaterThanOrEqual(2);
 
@@ -97,7 +95,7 @@ describe('Settings Import (e2e)', () => {
         .post('/settings/activities/import')
         .set('Authorization', `Bearer ${accessToken}`)
         .send(importData)
-        .expect(201);
+        .expect(200);
 
       expect(res1.body.count).toBeGreaterThanOrEqual(1);
 
@@ -105,7 +103,7 @@ describe('Settings Import (e2e)', () => {
         .post('/settings/activities/import')
         .set('Authorization', `Bearer ${accessToken}`)
         .send([{ code: 'e2e_act1', name: 'E2E ACT1 UPDATED' }]) // lowercase code to test case-insensitivity/trim
-        .expect(201);
+        .expect(200);
 
       expect(res2.body.count).toBeGreaterThanOrEqual(1);
 

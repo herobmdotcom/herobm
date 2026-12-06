@@ -19,7 +19,7 @@ import {
 } from '@herobm/shared';
 import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
-import { createE2eModule } from './utils/e2e-module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 import request from 'supertest';
 
@@ -41,8 +41,8 @@ describe('Archive E2E — Full Round-Trip', () => {
     ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    await app.init();
+    setupE2eApp(app);
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin (has archive action)
     const adminLogin = await request(app.getHttpServer())
@@ -51,7 +51,7 @@ describe('Archive E2E — Full Round-Trip', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
     const locRes = await request(app.getHttpServer())
       .get('/api/inventory/locations')
@@ -66,7 +66,7 @@ describe('Archive E2E — Full Round-Trip', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Fetch real IDs from mart data
@@ -107,8 +107,8 @@ describe('Archive E2E — Full Round-Trip', () => {
       .send({
         vendorId: validVendorId,
         isPreferred: true,
-        costPrice: '10.00',
-        minOrderQty: 1,
+        costPrice: 10,
+        minPurchaseQty: 1,
       });
   }, 120_000);
 
@@ -149,7 +149,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/customers/${customerId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(CUSTOMER_STATE.ARCHIVED);
     });
@@ -168,7 +168,7 @@ describe('Archive E2E — Full Round-Trip', () => {
 
     it('archived account appears with ?includeArchived=true', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/customers?includeArchived=true&limit=100000')
+        .get('/api/customers?includeArchived=true&limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -184,14 +184,14 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/customers/${customerId}/unarchive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(CUSTOMER_STATE.ACTIVE);
     });
 
     it('unarchived account reappears in default list', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/customers?limit=100000')
+        .get('/api/customers?limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -271,14 +271,14 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/sales-orders/${orderId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(CUSTOMER_STATE.ARCHIVED);
     });
 
     it('archived order is excluded from default list', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/sales-orders?limit=100000')
+        .get('/api/sales-orders?limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -288,7 +288,7 @@ describe('Archive E2E — Full Round-Trip', () => {
 
     it('archived order appears with ?includeArchived=true', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/sales-orders?includeArchived=true&limit=100000')
+        .get('/api/sales-orders?includeArchived=true&limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -303,7 +303,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/sales-orders/${orderId}/unarchive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       // Should restore to the state it was in before archiving (cancelled)
       expect(res.body.stateCode).toBe(SALES_ORDER_STATE.CANCELLED);
@@ -398,7 +398,7 @@ describe('Archive E2E — Full Round-Trip', () => {
 
     it('archived PO is excluded from default list', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/purchase-orders?limit=100000')
+        .get('/api/purchase-orders?limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -408,7 +408,7 @@ describe('Archive E2E — Full Round-Trip', () => {
 
     it('archived PO appears with ?includeArchived=true', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/purchase-orders?includeArchived=true&limit=100000')
+        .get('/api/purchase-orders?includeArchived=true&limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -431,7 +431,7 @@ describe('Archive E2E — Full Round-Trip', () => {
 
     it('unarchived PO reappears in default list', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/purchase-orders?limit=100000')
+        .get('/api/purchase-orders?limit=2000')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
@@ -468,7 +468,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/products/${productId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(PRODUCT_STATE.ARCHIVED);
     });
@@ -486,7 +486,7 @@ describe('Archive E2E — Full Round-Trip', () => {
     it('archived product appears with ?includeArchived=true', async () => {
       const res = await request(app.getHttpServer())
         .get(
-          '/api/products?includeArchived=true&q=E2E%20Archive%20Test&limit=100000',
+          '/api/products?includeArchived=true&q=E2E%20Archive%20Test&limit=2000',
         )
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
@@ -503,7 +503,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/products/${productId}/unarchive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(PRODUCT_STATE.ACTIVE);
     });
@@ -535,7 +535,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/suppliers/${vendorId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(SUPPLIER_STATE.ARCHIVED);
     });
@@ -554,7 +554,7 @@ describe('Archive E2E — Full Round-Trip', () => {
       const res = await request(app.getHttpServer())
         .post(`/api/suppliers/${vendorId}/unarchive`)
         .set('Authorization', `Bearer ${adminToken}`)
-        .expect(201);
+        .expect(200);
 
       expect(res.body.stateCode).toBe(CUSTOMER_STATE.ACTIVE);
     });

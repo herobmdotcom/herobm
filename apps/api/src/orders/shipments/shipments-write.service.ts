@@ -386,7 +386,7 @@ export class ShipmentsWriteService {
             .set({
               ...audit.changes,
               modifiedOn: new Date(),
-            } as typeof salesOrderShipments.$inferInsert)
+            })
             .where(eq(salesOrderShipments.shipmentId, shipmentId))
             .returning();
 
@@ -528,7 +528,7 @@ export class ShipmentsWriteService {
             .update(salesOrderShipmentLines)
             .set({
               ...audit.changes,
-            } as typeof salesOrderShipmentLines.$inferInsert)
+            })
             .where(eq(salesOrderShipmentLines.shipmentLineId, lineId))
             .returning();
 

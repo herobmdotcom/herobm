@@ -13,6 +13,33 @@ This changelog records all synchronization audits and updates to `docs/user/`. E
 
 ---
 
+## [2026-12-06] - Comprehensive Documentation Audit, RBAC Help Immunization & Full Sync (`01ed74fa`)
+**Audited Range:** `fb61ff05..01ed74fa` (529 commits, migrations `0001`–`0024`)
+
+**Topics Added & Updated:**
+- **`docs/user/profit_and_loss.md` (NEW)**: Documented the Profit & Loss Statement (`/general-ledger/profit-and-loss`), fiscal period vs. custom range reporting, YTD comparison, and exports.
+- **`docs/user/custom_fields.md` (NEW)**: Documented the JSON Schema Custom Fields Builder (`/admin/settings/custom-fields`) across all 7 entity categories.
+- **HelpService RBAC, Route & Link Immunization (`ADV-302`)**: Fixed 20 invalid Casbin `resource:` frontmatter values across `docs/{user,developers,technical}`, removed duplicate `docs/user/api_reference.md` (canonical `docs/developers/api-overview.md`), mapped `/shipments/returns` to `purchase_returns_debit_notes.md`, mapped `/admin/settings/projects` and `/help`, removed dead frontmatter routes, and fixed 12 broken `related:` IDs.
+- **Schema, API & Webhook Generators (`ADV-303`)**: Fixed `tools/generate_schema_docs.ts`, `tools/generate_api_docs.ts`, `tools/generate_webhook_docs.ts`, and `InvoiceDetailController` OpenAPI tags; regenerated `docs/user/database_schema.md` (138 tables, 2 views, 6 enums through migration `0024`), `docs/developers/api-overview.md`, and `docs/developers/webhooks.md` (`opportunityId`).
+- **Feature & Behavior Sync**: Updated `projects.md` (removed dropped `wip_method`, added `trading_terms_id`, `budget_line_id`, discount limit overrides), `admin_groups_settings.md` (`opportunityStages`/`opportunityTypes`, 6 CRM editors, Fiscal Year Start Month, Group PDF Hooks, Project Settings, CLI PDF template export/import), `admin_users_roles.md` (inline user creation, `procurement` & service roles, `bulk_write`), `crm.md` & `sales_quotes.md` (`/sales-orders/new?opportunityId=`, configurable activity types, Sales Order/Project nodes on `/crm/map`), `sales_order_management.md`, `sales_invoices.md`, `shipments.md`, `shipping.md`, `general_ledger.md`, `customers.md`, `suppliers.md`, `products.md` (`POST /api/products/:id/image`, `purchase_uom_id`, Bulk Edit), `purchase_order_management.md`, `inventory_management.md` (`ADV-301` sparse CTE view, `'project'` bin type, ledger valuation/UOM), `dynamic_reporting.md`, `import_pipelines.md` (`SOURCE=`, `abm_staging`/`odoo_staging`), `install_guide.md`, `overview.md`, and `docs/technical/01..04`.
+
+---
+
+## [2026-11-30] - API, Webhook, SDK & MCP Platform Overhaul (ADV-290–ADV-297)
+
+**Topics Updated:**
+- **`docs/user/technical_operations.md`**:
+  - Documented `hbm_sk_`-prefixed API keys, dual-header authentication (`x-api-key` and `Authorization: Bearer`), optional `scopes`, `expires_at`, and `last_used_at` tracking.
+  - Updated rate-limiting defaults (60 req/min per IP for unauthenticated/JWT; 1,000 req/min per API key) and `X-RateLimit-*` response headers.
+  - Documented two-stage per-endpoint webhook delivery tracking (`webhook_deliveries`), Standard Webhooks signing headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`), 24-hour dual-secret rotation, `<entity>.*` wildcards, test pings, and delivery replay.
+  - Added global `Idempotency-Key`, strict DTO validation (`UNKNOWN_PROPERTIES`), `X-Request-Id` correlation headers, `/api/openapi.json`, `/llms.txt`, and `GET /api/meta/state-machines`.
+- **`docs/user/api_reference.md` & `docs/user/database_schema.md`**:
+  - Regenerated API endpoint catalog and database schema reference covering `webhook_deliveries`, `idempotency_keys`, and updated `api_keys` columns.
+- **`docs/developers/` (`api-overview.md`, `authentication.md`, `rate-limiting.md`, `webhooks.md`, `openapi.json`)**:
+  - Updated developer guides for OpenAPI parity, scoped API keys, Standard Webhooks verification, cursor pagination, field projection (`?fields=`), idempotency, and the instance-scoped `@herobm/sdk` client.
+
+---
+
 ## [2026-09-08] - Repository Options in Install Guide
 
 **Topics Updated:**

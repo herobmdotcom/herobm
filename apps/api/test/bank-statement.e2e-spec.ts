@@ -28,7 +28,7 @@ describe('BankStatementController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login
     const adminRes = await request(app.getHttpServer())
@@ -98,10 +98,10 @@ describe('BankStatementController (e2e)', () => {
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
 
-    expect(Array.isArray(res.body)).toBe(true);
-    expect(res.body.length).toBeGreaterThanOrEqual(2);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    expect(res.body.data.length).toBeGreaterThanOrEqual(2);
     expect(
-      res.body.some((l: { description: string }) =>
+      res.body.data.some((l: { description: string }) =>
         l.description.startsWith('Test Line 1'),
       ),
     ).toBe(true);
@@ -115,10 +115,10 @@ describe('BankStatementController (e2e)', () => {
       .get(`/api/gl/bank-statement/lines?glAccountId=${bankAccountId}`)
       .set('Authorization', `Bearer ${adminToken}`);
 
-    const bankLine1 = linesRes.body.find((l: { description: string }) =>
+    const bankLine1 = linesRes.body.data.find((l: { description: string }) =>
       l.description.startsWith('Test Line 1'),
     );
-    const bankLine2 = linesRes.body.find((l: { description: string }) =>
+    const bankLine2 = linesRes.body.data.find((l: { description: string }) =>
       l.description.startsWith('Test Line 2'),
     );
 
@@ -212,10 +212,10 @@ describe('BankStatementController (e2e)', () => {
         reconciliationId: rec[0].reconciliationId,
       });
 
-    if (matchRes.status !== 201) {
+    if (matchRes.status !== 200) {
       console.error('Match failed:', matchRes.body);
     }
-    expect(matchRes.status).toBe(201);
+    expect(matchRes.status).toBe(200);
     expect(matchRes.body.success).toBe(true);
 
     // Since we queried without explicit matchGroupId we'll just check the specific lines

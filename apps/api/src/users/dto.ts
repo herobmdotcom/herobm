@@ -1,6 +1,5 @@
 import {
   IsEmail,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,15 +8,9 @@ import {
   MinLength,
 } from 'class-validator';
 
-/** Valid portal roles — must match policy.csv exactly. */
-const VALID_ROLES = [
-  'admin',
-  'viewer',
-  'sales',
-  'warehouse',
-  'procurement',
-  'finance',
-] as const;
+const ROLE_NAME_PATTERN = /^[a-z0-9_-]+$/;
+const ROLE_NAME_MESSAGE =
+  'Role may only contain lowercase letters, numbers, underscores, and hyphens';
 
 export class CreateUserDto {
   @IsString()
@@ -38,7 +31,8 @@ export class CreateUserDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsIn([...VALID_ROLES])
+  @MaxLength(50)
+  @Matches(ROLE_NAME_PATTERN, { message: ROLE_NAME_MESSAGE })
   role!: string;
 
   @IsOptional()
@@ -61,7 +55,9 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @IsIn([...VALID_ROLES])
+  @IsNotEmpty()
+  @MaxLength(50)
+  @Matches(ROLE_NAME_PATTERN, { message: ROLE_NAME_MESSAGE })
   role?: string;
 
   @IsOptional()
@@ -87,5 +83,3 @@ export class UserResponseDto {
   createdAt: Date;
   updatedAt: Date;
 }
-
-export class EmptyBodyDto {}

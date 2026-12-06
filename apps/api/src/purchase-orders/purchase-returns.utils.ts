@@ -1,17 +1,36 @@
 import {
   binContents,
   bins,
+  organizations,
   products as coreProducts,
+  purchaseOrderLineItems,
+  purchaseOrderReturnLines,
   purchaseOrderReturns,
   purchaseOrderReturnShipments,
+  purchaseOrders,
+  suppliers,
   zones,
 } from '@herobm/db-schema';
-import { resolveProductUnitCost } from '@herobm/shared';
-import { BadRequestException } from '@nestjs/common';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import {
+  type PurchaseReturnState,
+  resolveProductUnitCost,
+} from '@herobm/shared';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  and,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import type { InventoryMovementService } from '../inventory/inventory-movement.service';
 import { getValuationStrategy } from '../inventory/valuation';
+import type { PurchaseOrdersWriteService } from './purchase-orders-write.service';
 
 export async function generateReturnNumber(db: DrizzleDB): Promise<string> {
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
@@ -304,6 +323,205 @@ export async function executeUnstageReturnMovements(
           binId: rl.sourceBinId,
           quantity: qty,
           uomCode: orderLine.unitOfMeasure || 'EA',
+        },
+      ],
+    });
+  }
+}
+
+export function buildPurchaseReturnsGlobalWhereClause(params: {
+  states?: string[] | null;
+  supplierId?: string | null;
+  searchTerm?: string | null;
+  requireDebitNote?: boolean;
+}) {
+  const conditions = [];
+
+  if (params.states && params.states.length > 0) {
+    conditions.push(
+      inArray(
+        purchaseOrderReturns.stateCode,
+        params.states as PurchaseReturnState[],
+      ),
+    );
+  }
+
+  if (params.supplierId) {
+    conditions.push(eq(purchaseOrders.vendorId, params.supplierId));
+  }
+
+  if (params.searchTerm) {
+    const rawSearch = params.searchTerm.replace(/^%+|%+$/g, '');
+    const pattern = `%${rawSearch}%`;
+    conditions.push(
+      or(
+        ilike(purchaseOrderReturns.returnNumber, pattern),
+        ilike(purchaseOrders.orderNumber, pattern),
+        ilike(organizations.name, pattern),
+        ilike(suppliers.vendorNumber, pattern),
+      )!,
+    );
+  }
+
+  if (params.requireDebitNote) {
+    conditions.push(
+      sql`NOT EXISTS (
+        SELECT 1 FROM herobm_core.purchase_debit_notes pdn
+        WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
+      )`,
+    );
+    conditions.push(
+      or(
+        isNull(purchaseOrderReturns.createdBy),
+        ne(purchaseOrderReturns.createdBy, 'abm-import'),
+      )!,
+    );
+  }
+
+  return conditions.length > 0 ? and(...conditions) : undefined;
+}
+
+export async function findReturnsByPurchaseOrder(
+  db: DrizzleDB,
+  purchaseOrderId: string,
+) {
+  const returns = await db
+    .select()
+    .from(purchaseOrderReturns)
+    .where(eq(purchaseOrderReturns.purchaseOrderId, purchaseOrderId))
+    .orderBy(desc(purchaseOrderReturns.createdOn));
+
+  const returnIds = returns.map((r) => r.returnId);
+  const allLines =
+    returnIds.length > 0
+      ? await db
+          .select()
+          .from(purchaseOrderReturnLines)
+          .where(inArray(purchaseOrderReturnLines.returnId, returnIds))
+      : [];
+
+  const linesByReturnId = new Map<string, typeof allLines>();
+  for (const l of allLines) {
+    const list = linesByReturnId.get(l.returnId) || [];
+    list.push(l);
+    linesByReturnId.set(l.returnId, list);
+  }
+
+  return returns.map((ret) => ({
+    ...ret,
+    lines: linesByReturnId.get(ret.returnId) || [],
+  }));
+}
+
+export async function findOnePurchaseReturn(db: DrizzleDB, returnId: string) {
+  const [ret] = await db
+    .select()
+    .from(purchaseOrderReturns)
+    .where(eq(purchaseOrderReturns.returnId, returnId))
+    .limit(1);
+
+  if (!ret) throw new NotFoundException('Return not found');
+
+  const lines = await db
+    .select()
+    .from(purchaseOrderReturnLines)
+    .where(eq(purchaseOrderReturnLines.returnId, returnId));
+
+  return { ...ret, lines };
+}
+
+export async function executeUnshipReturnMovements(params: {
+  tx: DrizzleDB;
+  deliveryLocationId: string;
+  returnId: string;
+  returnLines: {
+    returnLineId: string;
+    purchaseOrderLineId: string;
+    quantityReturned: string;
+  }[];
+  actor: string;
+  valuationMethodCode: string;
+  purchaseOrdersWriteService: PurchaseOrdersWriteService;
+  inventoryMovementService: InventoryMovementService;
+}) {
+  const {
+    tx,
+    deliveryLocationId,
+    returnId,
+    returnLines,
+    actor,
+    valuationMethodCode,
+    purchaseOrdersWriteService,
+    inventoryMovementService,
+  } = params;
+
+  const supplierReturnsBinId = await getSupplierReturnsBinId(
+    tx,
+    deliveryLocationId,
+  );
+
+  const poLineIds = returnLines.map((rl) => rl.purchaseOrderLineId);
+  const orderLineRows =
+    poLineIds.length > 0
+      ? await tx
+          .select()
+          .from(purchaseOrderLineItems)
+          .where(inArray(purchaseOrderLineItems.purchaseOrderLineId, poLineIds))
+      : [];
+
+  const orderLinesMap = new Map(
+    orderLineRows.map((ol) => [ol.purchaseOrderLineId, ol]),
+  );
+
+  for (const rl of returnLines) {
+    const orderLine = orderLinesMap.get(rl.purchaseOrderLineId);
+
+    if (!orderLine || !orderLine.productId) {
+      throw new BadRequestException(
+        `Purchase order line not found for return line ${rl.returnLineId}`,
+      );
+    }
+    const qty = parseFloat(rl.quantityReturned || '0');
+    if (qty <= 0) {
+      throw new BadRequestException(
+        `Invalid quantity returned for return line ${rl.returnLineId}`,
+      );
+    }
+
+    await purchaseOrdersWriteService.recordReceiptQuantities(
+      tx,
+      [
+        {
+          purchaseOrderLineId: rl.purchaseOrderLineId,
+          quantity: qty,
+        },
+      ],
+      actor,
+    );
+
+    await recalculateUnshipReturnWac(
+      tx,
+      orderLine.productId,
+      qty,
+      orderLine.pricePerUnit,
+      valuationMethodCode,
+    );
+
+    const movementNumber = `MOV-${Date.now()}`;
+    await inventoryMovementService.recordInventoryMovement(tx, {
+      entryNumber: movementNumber,
+      sourceType: 'PURCHASE_RETURN_UNSHIP',
+      sourceId: returnId,
+      userId: actor,
+      lines: [
+        {
+          productId: orderLine.productId,
+          binId: supplierReturnsBinId,
+          quantity: qty,
+          uomCode: orderLine.unitOfMeasure || 'EA',
+          unitCost: orderLine.pricePerUnit
+            ? String(orderLine.pricePerUnit)
+            : undefined,
         },
       ],
     });

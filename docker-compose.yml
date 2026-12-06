@@ -75,6 +75,14 @@ services:
       - "wal_buffers=16MB"
       - "-c"
       - "max_locks_per_transaction=256"
+      - "-c"
+      - "tcp_keepalives_idle=60"
+      - "-c"
+      - "tcp_keepalives_interval=10"
+      - "-c"
+      - "tcp_keepalives_count=6"
+      - "-c"
+      - "client_connection_check_interval=30s"
     shm_size: 1gb
     environment:
       POSTGRES_USER: ${POSTGRES_USER}

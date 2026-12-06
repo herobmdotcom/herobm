@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -22,17 +24,12 @@ import { Reset2FaResponseDto } from '../auth/dto';
 import { TwoFactorService } from '../auth/two-factor.service';
 import { ApiPaginatedResponse } from '../common/pagination';
 import { TimelineEventDto } from '../dashboard/dto';
-import {
-  CreateUserDto,
-  EmptyBodyDto,
-  UpdateUserDto,
-  UserResponseDto,
-} from './dto';
+import { CreateUserDto, UpdateUserDto, UserResponseDto } from './dto';
 import { UsersService } from './users.service';
 
 import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 
-@ApiTags('System')
+@ApiTags('Users & Roles')
 @Controller('users')
 @CasbinResource(SystemResource.USERS)
 export class UsersController {
@@ -112,7 +109,6 @@ export class UsersController {
     description: 'Activates or deactivates a user account.',
   })
   @ApiOkResponse({ type: UserResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   toggleActive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.usersService.toggleActive(id, user.userId, user.username);
   }
@@ -129,9 +125,9 @@ export class UsersController {
   }
 
   @Post(':id/2fa/reset')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: Reset2FaResponseDto })
+  @ApiOkResponse({ type: Reset2FaResponseDto })
   @ApiOperation({
     summary: 'Reset User 2FA',
     description:

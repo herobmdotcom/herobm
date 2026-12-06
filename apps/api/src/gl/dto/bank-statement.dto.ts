@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsDateString,
   IsNotEmpty,
   IsNumber,
@@ -8,6 +10,26 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../../common/pagination.dto';
+
+export class BankStatementLinesQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by GL bank account ID' })
+  @IsOptional()
+  @IsUUID()
+  glAccountId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by reconciliation status',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  isReconciled?: boolean;
+}
 
 export class MatchedJournalLineDto {
   @ApiProperty()
@@ -233,10 +255,7 @@ export class UnmatchRequestDto {
   matchGroupId: string;
 }
 
-export class BankStatementSuccessResponseDto {
-  @ApiProperty()
-  success: boolean;
-}
+export { SuccessResponseDto } from '../../common/dto/success-response.dto';
 
 export class BankStatementMatchGroupResponseDto {
   @ApiProperty()

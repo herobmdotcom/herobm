@@ -1,18 +1,47 @@
 import {
+  customerGroupPdfHooks,
+  customerGroups,
+  customers,
+  locations,
+  organizations,
+  pdfTemplateContexts,
   pdfTemplateHooks,
   pdfTemplates,
+  purchaseOrders,
+  salesInvoices,
+  salesOrders,
+  supplierGroupPdfHooks,
+  supplierGroups,
+  suppliers,
   tenantSettings,
 } from '@herobm/db-schema';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  CUSTOMER_STATE,
+  ORGANIZATION_STATE,
+  PURCHASE_ORDER_STATE,
+  SALES_INVOICE_STATE,
+  SUPPLIER_STATE,
+} from '@herobm/shared';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as child_process from 'child_process';
 import { sql } from 'drizzle-orm';
 import * as fs from 'fs';
 import { CASBIN_ENFORCER } from '../auth/casbin.provider';
 import { StorageService } from '../common/storage/storage.service';
+import { CustomerGroupsService } from '../customers/customer-groups.service';
+import { UpdateCustomerGroupDto } from '../customers/dto';
 import { DataSourcesRegistry } from '../data-sources/data-sources.registry';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { UpdateSupplierGroupDto } from '../suppliers/dto';
+import { SupplierGroupsService } from '../suppliers/supplier-groups.service';
 import { setupPgliteSuite } from '../test-utils/pglite-suite';
+import { HookPartyResolverService } from './hook-party-resolver.service';
 import { PdfTemplatesService } from './pdf-templates.service';
 
 jest.mock('../common/utils/security.util', () => ({
@@ -31,6 +60,10 @@ jest.mock('fs', () => {
   return {
     ...actualFs,
     mkdirSync: jest.fn(),
+    mkdtempSync: jest
+      .fn()
+      .mockImplementation((prefix: string) => `${prefix}mock`),
+    rmSync: jest.fn(),
     writeFileSync: jest.fn(),
     readFileSync: jest.fn().mockImplementation((p, opts) => {
       if (p.toString().endsWith('.pdf')) return Buffer.from('fake-pdf-content');
@@ -74,6 +107,8 @@ jest.mock('child_process', () => ({
 describe('PdfTemplatesService', () => {
   const pg = setupPgliteSuite({ skipSeeds: true });
   let service: PdfTemplatesService;
+  let customerGroupsService: CustomerGroupsService;
+  let supplierGroupsService: SupplierGroupsService;
   let mockRegistry: any;
   let mockEnforcer: any;
   let mockStorageService: any;
@@ -81,6 +116,9 @@ describe('PdfTemplatesService', () => {
   const TEST_REPORT_ID = '00000000-0000-4000-8000-000000000001';
 
   beforeEach(async () => {
+    await pg.db.delete(customerGroupPdfHooks);
+    await pg.db.delete(supplierGroupPdfHooks);
+    await pg.db.delete(pdfTemplateContexts);
     await pg.db.delete(pdfTemplateHooks);
     await pg.db.delete(pdfTemplates);
     await pg.db.delete(tenantSettings);
@@ -107,6 +145,9 @@ describe('PdfTemplatesService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PdfTemplatesService,
+        HookPartyResolverService,
+        CustomerGroupsService,
+        SupplierGroupsService,
         { provide: DRIZZLE, useValue: pg.db },
         { provide: DataSourcesRegistry, useValue: mockRegistry },
         { provide: CASBIN_ENFORCER, useValue: mockEnforcer },
@@ -115,6 +156,12 @@ describe('PdfTemplatesService', () => {
     }).compile();
 
     service = module.get<PdfTemplatesService>(PdfTemplatesService);
+    customerGroupsService = module.get<CustomerGroupsService>(
+      CustomerGroupsService,
+    );
+    supplierGroupsService = module.get<SupplierGroupsService>(
+      SupplierGroupsService,
+    );
   });
 
   describe('runHook', () => {
@@ -133,6 +180,10 @@ describe('PdfTemplatesService', () => {
         contextSlug: 'sales_order',
       });
       await pg.db.execute(sql`SET session_replication_role = 'origin'`);
+
+      mockRegistry.getProvider.mockReturnValue({
+        resolveData: jest.fn().mockResolvedValue({}),
+      });
 
       await expect(
         service.runHook('print_invoice', '1', 'sales_order', {}),
@@ -378,12 +429,428 @@ describe('PdfTemplatesService', () => {
         expect.any(String),
         expect.arrayContaining([
           'compile',
+          '--root',
           expect.stringContaining('.typ'),
           expect.stringContaining('.pdf'),
           '--input',
         ]),
+        expect.objectContaining({ timeout: 30_000 }),
         expect.any(Function),
       );
+    });
+  });
+
+  describe('Customer & Supplier Group PDF Template Overrides', () => {
+    const SYS_INV_ID = '00000000-0000-4000-8000-000000000101';
+    const CUSTOM_INV_ID = '00000000-0000-4000-8000-000000000102';
+    const SYS_PO_ID = '00000000-0000-4000-8000-000000000103';
+    const CUSTOM_PO_ID = '00000000-0000-4000-8000-000000000104';
+
+    beforeEach(async () => {
+      await pg.db.delete(salesInvoices);
+      await pg.db.delete(salesOrders);
+      await pg.db.delete(purchaseOrders);
+      await pg.db.delete(customers);
+      await pg.db.delete(suppliers);
+      await pg.db.delete(customerGroups);
+      await pg.db.delete(supplierGroups);
+      await pg.db.delete(organizations);
+      await pg.db.delete(locations);
+
+      await pg.db.insert(pdfTemplates).values([
+        {
+          id: SYS_INV_ID,
+          slug: 'sys-sales-invoice',
+          name: 'System Sales Invoice',
+          template: 'sys-inv',
+          outputNamePattern: 'SYS-INV-${orderNo}.pdf',
+        },
+        {
+          id: CUSTOM_INV_ID,
+          slug: 'export-sales-invoice',
+          name: 'Export Sales Invoice',
+          template: 'export-inv',
+          outputNamePattern: 'EXPORT-INV-${orderNo}.pdf',
+        },
+        {
+          id: SYS_PO_ID,
+          slug: 'sys-po',
+          name: 'System PO',
+          template: 'sys-po',
+          outputNamePattern: 'SYS-PO-${orderNo}.pdf',
+        },
+        {
+          id: CUSTOM_PO_ID,
+          slug: 'import-po',
+          name: 'Import PO',
+          template: 'import-po',
+          outputNamePattern: 'IMPORT-PO-${orderNo}.pdf',
+        },
+      ]);
+
+      await pg.db.insert(pdfTemplateContexts).values([
+        { templateId: SYS_INV_ID, context: 'sales-invoice' },
+        { templateId: CUSTOM_INV_ID, context: 'sales-invoice' },
+        { templateId: SYS_PO_ID, context: 'purchase-order' },
+        { templateId: CUSTOM_PO_ID, context: 'purchase-order' },
+      ]);
+
+      await pg.db.insert(pdfTemplateHooks).values([
+        {
+          hookSlug: 'sales-invoice',
+          reportId: SYS_INV_ID,
+          contextSlug: 'sales-invoice',
+        },
+        {
+          hookSlug: 'purchase-order',
+          reportId: SYS_PO_ID,
+          contextSlug: 'purchase-order',
+        },
+      ]);
+    });
+
+    it('persists, hydrates, updates, clears, and validates customer group PDF overrides', async () => {
+      const created = await customerGroupsService.create({
+        groupCode: 'EXP',
+        name: 'Export Customers',
+        pdfTemplateOverrides: { 'sales-invoice': CUSTOM_INV_ID },
+      });
+      expect(created.pdfTemplateOverrides).toEqual({
+        'sales-invoice': CUSTOM_INV_ID,
+      });
+
+      const found = await customerGroupsService.findOne(
+        created.customerGroupId,
+      );
+      expect(found.pdfTemplateOverrides).toEqual({
+        'sales-invoice': CUSTOM_INV_ID,
+      });
+
+      // PATCH with only pdfTemplateOverrides must not fail with empty update set
+      const cleared = await customerGroupsService.update(
+        created.customerGroupId,
+        { pdfTemplateOverrides: { 'sales-invoice': null } },
+      );
+      expect(cleared.groupCode).toBe('EXP');
+      expect(cleared.pdfTemplateOverrides).toEqual({});
+
+      // Rejects disallowed supplier/internal hook slugs
+      await expect(
+        customerGroupsService.update(created.customerGroupId, {
+          pdfTemplateOverrides: { 'purchase-order': CUSTOM_PO_ID },
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        customerGroupsService.update(created.customerGroupId, {
+          pdfTemplateOverrides: { 'picking-slip': CUSTOM_INV_ID },
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      // Rejects template with incompatible context
+      await expect(
+        customerGroupsService.update(created.customerGroupId, {
+          pdfTemplateOverrides: { 'sales-invoice': CUSTOM_PO_ID },
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('resolves customer group override in runHook, falls back when cleared, and blocks deleteReport while assigned', async () => {
+      const group = await customerGroupsService.create({
+        groupCode: 'VIP',
+        name: 'VIP Export',
+      });
+
+      const [org] = await pg.db
+        .insert(organizations)
+        .values({
+          name: 'VIP Org',
+          stateCode: ORGANIZATION_STATE.ACTIVE,
+          isTaxRegistered: true,
+        })
+        .returning();
+
+      const [cust] = await pg.db
+        .insert(customers)
+        .values({
+          organizationId: org.organizationId,
+          customerNumber: 'CUST-VIP-1',
+          customerGroupId: group.customerGroupId,
+          currencyCode: 'AUD',
+          stateCode: CUSTOMER_STATE.ACTIVE,
+          isOnCreditHold: false,
+          source: 'test',
+        })
+        .returning();
+
+      const [inv] = await pg.db
+        .insert(salesInvoices)
+        .values({
+          invoiceNumber: 'INV-VIP-001',
+          customerId: cust.customerId,
+          totalAmount: '100.00',
+          outstandingAmount: '100.00',
+          currencyCode: 'AUD',
+          exchangeRate: '1',
+          stateCode: SALES_INVOICE_STATE.INVOICED,
+        })
+        .returning();
+
+      mockRegistry.getProvider.mockReturnValue({
+        requiredPermissions: [{ resource: 'sales_invoice', action: 'read' }],
+        resolveData: jest.fn().mockResolvedValue({ orderNo: 'INV-VIP-001' }),
+      });
+
+      // 1. No override -> uses system default
+      const sysRes = await service.runHook(
+        'sales-invoice',
+        inv.invoiceId,
+        'sales-invoice',
+        { role: 'admin' },
+      );
+      expect(sysRes.fileName).toBe('SYS-INV-INV-VIP-001.pdf');
+
+      // 2. Assign group override -> uses custom template
+      await customerGroupsService.update(group.customerGroupId, {
+        pdfTemplateOverrides: { 'sales-invoice': CUSTOM_INV_ID },
+      });
+      const customRes = await service.runHook(
+        'sales-invoice',
+        inv.invoiceId,
+        'sales-invoice',
+        { role: 'admin' },
+      );
+      expect(customRes.fileName).toBe('EXPORT-INV-INV-VIP-001.pdf');
+
+      // 3. Cannot delete template while assigned to customer group
+      await expect(service.deleteReport(CUSTOM_INV_ID)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      // 4. Clear override -> falls back to system default and allows deletion
+      await customerGroupsService.update(group.customerGroupId, {
+        pdfTemplateOverrides: { 'sales-invoice': '' },
+      });
+      const fallbackRes = await service.runHook(
+        'sales-invoice',
+        inv.invoiceId,
+        'sales-invoice',
+        { role: 'admin' },
+      );
+      expect(fallbackRes.fileName).toBe('SYS-INV-INV-VIP-001.pdf');
+
+      const delRes = await service.deleteReport(CUSTOM_INV_ID);
+      expect(delRes).toEqual({ success: true });
+    });
+
+    it('resolves supplier group override in runHook and blocks deleteReport while assigned', async () => {
+      const group = await supplierGroupsService.create({
+        groupCode: 'IMP',
+        name: 'Import Suppliers',
+        pdfTemplateOverrides: { 'purchase-order': CUSTOM_PO_ID },
+      });
+      expect(group.pdfTemplateOverrides).toEqual({
+        'purchase-order': CUSTOM_PO_ID,
+      });
+
+      const [org] = await pg.db
+        .insert(organizations)
+        .values({
+          name: 'Import Org',
+          stateCode: ORGANIZATION_STATE.ACTIVE,
+          isTaxRegistered: false,
+        })
+        .returning();
+
+      const [loc] = await pg.db
+        .insert(locations)
+        .values({
+          code: 'MAIN',
+          name: 'Main Warehouse',
+          source: 'test',
+        })
+        .returning();
+
+      const [sup] = await pg.db
+        .insert(suppliers)
+        .values({
+          organizationId: org.organizationId,
+          vendorNumber: 'SUP-IMP-1',
+          supplierGroupId: group.supplierGroupId,
+          currencyCode: 'USD',
+          stateCode: SUPPLIER_STATE.ACTIVE,
+          isPurchasingBlocked: false,
+          isPaymentBlocked: false,
+          source: 'test',
+        })
+        .returning();
+
+      const [po] = await pg.db
+        .insert(purchaseOrders)
+        .values({
+          orderNumber: 'PO-IMP-001',
+          vendorId: sup.vendorId,
+          deliveryLocationId: loc.locationId,
+          stateCode: PURCHASE_ORDER_STATE.DRAFT,
+          currencyCode: 'USD',
+          exchangeRate: '1',
+        })
+        .returning();
+
+      mockRegistry.getProvider.mockReturnValue({
+        requiredPermissions: [{ resource: 'purchase_order', action: 'read' }],
+        resolveData: jest.fn().mockResolvedValue({ orderNo: 'PO-IMP-001' }),
+      });
+
+      const customRes = await service.runHook(
+        'purchase-order',
+        po.purchaseOrderId,
+        'purchase-order',
+        { role: 'admin' },
+      );
+      expect(customRes.fileName).toBe('IMPORT-PO-PO-IMP-001.pdf');
+
+      await expect(service.deleteReport(CUSTOM_PO_ID)).rejects.toThrow(
+        BadRequestException,
+      );
+
+      await supplierGroupsService.update(group.supplierGroupId, {
+        pdfTemplateOverrides: { 'purchase-order': null },
+      });
+
+      const sysRes = await service.runHook(
+        'purchase-order',
+        po.purchaseOrderId,
+        'purchase-order',
+        { role: 'admin' },
+      );
+      expect(sysRes.fileName).toBe('SYS-PO-PO-IMP-001.pdf');
+    });
+
+    it('preserves existing overrides on partial updates, hydrates findAll across multiple groups, and validates supplier group overrides', async () => {
+      const CUSTOM_QUOTE_ID = '00000000-0000-4000-8000-000000000105';
+      await pg.db.insert(pdfTemplates).values({
+        id: CUSTOM_QUOTE_ID,
+        slug: 'export-quote',
+        name: 'Export Quote',
+        template: 'export-quote',
+      });
+      await pg.db.insert(pdfTemplateContexts).values({
+        templateId: CUSTOM_QUOTE_ID,
+        context: 'sales-order',
+      });
+
+      const grpWithOverrides = await customerGroupsService.create({
+        groupCode: 'EXP2',
+        name: 'Export Two',
+        pdfTemplateOverrides: {
+          'sales-invoice': CUSTOM_INV_ID,
+          'sales-order-quote': CUSTOM_QUOTE_ID,
+        },
+      });
+      const grpEmpty = await customerGroupsService.create({
+        groupCode: 'DOM',
+        name: 'Domestic',
+      });
+
+      // Updating name without pdfTemplateOverrides preserves all existing overrides
+      const renamed = await customerGroupsService.update(
+        grpWithOverrides.customerGroupId,
+        { name: 'Export Two Renamed' },
+      );
+      expect(renamed.name).toBe('Export Two Renamed');
+      expect(renamed.pdfTemplateOverrides).toEqual({
+        'sales-invoice': CUSTOM_INV_ID,
+        'sales-order-quote': CUSTOM_QUOTE_ID,
+      });
+
+      // Partial-merge: clearing one hook leaves the other hook intact
+      const partialCleared = await customerGroupsService.update(
+        grpWithOverrides.customerGroupId,
+        { pdfTemplateOverrides: { 'sales-invoice': null } },
+      );
+      expect(partialCleared.pdfTemplateOverrides).toEqual({
+        'sales-order-quote': CUSTOM_QUOTE_ID,
+      });
+
+      // findAll hydrates overrides per group accurately
+      const allGroups = await customerGroupsService.findAll();
+      const foundExp = allGroups.find(
+        (g) => g.customerGroupId === grpWithOverrides.customerGroupId,
+      );
+      const foundDom = allGroups.find(
+        (g) => g.customerGroupId === grpEmpty.customerGroupId,
+      );
+      expect(foundExp?.pdfTemplateOverrides).toEqual({
+        'sales-order-quote': CUSTOM_QUOTE_ID,
+      });
+      expect(foundDom?.pdfTemplateOverrides).toEqual({});
+
+      // SupplierGroupsService negative validation
+      const supGroup = await supplierGroupsService.create({
+        groupCode: 'SUPVAL',
+        name: 'Supplier Validation',
+      });
+
+      await expect(
+        supplierGroupsService.update(supGroup.supplierGroupId, {
+          pdfTemplateOverrides: { 'sales-invoice': CUSTOM_INV_ID },
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        supplierGroupsService.update(supGroup.supplierGroupId, {
+          pdfTemplateOverrides: { 'purchase-order': 'not-a-uuid' },
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        supplierGroupsService.update(supGroup.supplierGroupId, {
+          pdfTemplateOverrides: {
+            'purchase-order': '00000000-0000-4000-8000-999999999999',
+          },
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        supplierGroupsService.update(supGroup.supplierGroupId, {
+          pdfTemplateOverrides: { 'purchase-order': CUSTOM_INV_ID },
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('preserves pdfTemplateOverrides through NestJS ValidationPipe with whitelist enabled', async () => {
+      const pipe = new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      });
+
+      const custDto = await pipe.transform(
+        {
+          pdfTemplateOverrides: {
+            'sales-invoice': CUSTOM_INV_ID,
+            'sales-order-quote': null,
+          },
+        },
+        { type: 'body', metatype: UpdateCustomerGroupDto },
+      );
+      expect(custDto.pdfTemplateOverrides).toEqual({
+        'sales-invoice': CUSTOM_INV_ID,
+        'sales-order-quote': null,
+      });
+
+      const supDto = await pipe.transform(
+        {
+          pdfTemplateOverrides: {
+            'purchase-order': CUSTOM_PO_ID,
+          },
+        },
+        { type: 'body', metatype: UpdateSupplierGroupDto },
+      );
+      expect(supDto.pdfTemplateOverrides).toEqual({
+        'purchase-order': CUSTOM_PO_ID,
+      });
     });
   });
 });

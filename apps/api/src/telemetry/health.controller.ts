@@ -1,21 +1,15 @@
-import { Controller, Get, HttpCode, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpCode } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { SkipCasbin } from '../auth/casbin.guard';
 import { Public } from '../auth/public.decorator';
 import { RATE_LIMITS } from '../common/config/throttler.config';
-
-export class HealthResponseDto {
-  status!: string;
-  uptime!: number;
-  timestamp!: string;
-}
+import { HealthResponseDto } from './dto';
 
 @ApiTags('System')
 @Controller()
 @Public()
 @SkipCasbin()
-@UseGuards(ThrottlerGuard)
 @Throttle({ default: RATE_LIMITS.HEALTH })
 export class HealthController {
   @Get('health')

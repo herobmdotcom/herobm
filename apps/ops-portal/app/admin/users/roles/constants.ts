@@ -37,7 +37,7 @@ export const VALID_ACTIONS: Record<string, string[]> = {
   // Finance
   'gl': ['read', 'write'],
   'credit-control': ['read', 'write'],
-  'payments': ['read', 'write'],
+  'payments': ['read', 'write', 'handle'],
   'fiscal-periods': ['read', 'write'],
 
   // Reporting

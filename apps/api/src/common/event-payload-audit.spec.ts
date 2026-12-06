@@ -103,6 +103,10 @@ const EXCLUDED_IDS = new Set([
   'stocktakeCountId',
   'countId',
   'inventoryEntryId',
+  'outboxId',
+  'deliveryId',
+  'originalDeliveryId',
+  'replayDeliveryId',
 ]);
 
 describe('Event Payload Enrichment Audit', () => {

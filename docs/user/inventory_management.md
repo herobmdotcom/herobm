@@ -7,7 +7,6 @@ order: 11
 resource: "inventory"
 action: "read"
 routes:
-  - "/inventory"
   - "/inventory/locations"
   - "/inventory/bins"
   - "/inventory/ledger"
@@ -66,21 +65,22 @@ Bins are categorized by operational purpose:
 * **`storage`**: Standard shelving and pallet positions holding sellable inventory.
 * **`pick`**: Dedicated forward pick-face locations.
 * **`bulk`**: High-density overstock and reserve pallet racking.
-* **`staging`**: Temporary staging zones for dock receiving or outbound shipping.
+* **`staging`**: Temporary staging zones for dock receiving or outbound shipping (excluded from `inventory_levels.quantity_on_hand` so picked-but-unshipped goods are not double-counted as available).
 * **`quarantine`**: Isolated bins holding rejected or damaged stock excluded from sales availability.
 * **`in_transit`**: Virtual bin tracking stock moving between company facilities.
 * **`wip`**: Work-in-progress holding location for manufacturing assemblies.
+* **`project`**: Dedicated staging bins holding materials allocated to active delivery Projects.
 
 ### 2. Available Stock Calculation
-The system dynamically computes sellable availability:
+The system dynamically computes sellable availability from the sparse aggregated CTE view `herobm_core.inventory_levels`:
 
 ```
-Available Quantity = On-Hand Stock - Allocated Order Reservations - Quarantine Stock
+Available Quantity = On-Hand Stock - Committed Stock - Reserved Stock
 ```
 
-* **On-Hand (`quantity_on_hand`)**: Total physical inventory present in the facility across storage, pick, bulk, and staging dock bins (reflects actual building assets until carrier dispatch).
-* **Allocated / Committed (`quantity_committed`)**: Units committed to confirmed customer sales orders awaiting picking or dispatch.
-* **Quarantine**: Units in quarantine bins awaiting inspection or return (excluded from on-hand sales availability).
+* **On-Hand (`quantity_on_hand`)**: Sellable inventory in active pickable bins (`storage`, `pick`, `bulk`, excluding unavailable, bonded, consignment, `staging`, `quarantine`, `in_transit`, `wip`, and `project` bins).
+* **Allocated / Committed (`quantity_committed`)**: Unpicked units committed to `confirmed` / `picking` sales orders plus `received_reserved` backorders.
+* **Quarantine**: Units in `quarantine` bins awaiting inspection or return (already excluded from `quantity_on_hand`, so never subtracted twice).
 * **Available (`quantity_available`)**: Net sellable units available for immediate order commitment (`On-Hand - Committed - Reserved`).
 
 ### 3. On-Order Stock Calculation (Incoming POs)
@@ -151,7 +151,7 @@ Closing Stock = Opening Stock + Net Stock Movement
    - Interactive transaction ledger with clickable links to related documents and trading parties.
 
 ### 3. Performing an Ad-Hoc Stock Adjustment
-1. Go to **Inventory** (`/inventory`).
+1. Go to **Inventory** → **Bins** (`/inventory/bins`) or **Inventory** → **Locations** (`/inventory/locations`).
 2. Search for the product SKU.
 3. Click **Adjust Stock**.
 4. Select the **Warehouse** and specific **Bin Location**.
@@ -161,7 +161,7 @@ Closing Stock = Opening Stock + Net Stock Movement
 ### 4. Auditing the Perpetual Inventory Ledger
 1. Go to **Inventory** → **Ledger** (`/inventory/ledger`).
 2. Filter transactions by date range, warehouse location, or transaction type (`receipt`, `dispatch`, `adjustment`, `transfer`).
-3. Inspect the audit trail of perpetual stock movements, unit cost valuations, and linked General Ledger journal entry IDs.
+3. Inspect the audit trail of perpetual stock movements, `unit_cost`, `total_value`, transaction UOM (`uom_id`), `original_quantity`, and linked General Ledger journal entry IDs.
 
 ---
 
@@ -171,10 +171,10 @@ Closing Stock = Opening Stock + Net Stock Movement
 | :--- | :--- |
 | **Product SKU** | Unique catalog identifier. |
 | **Warehouse / Location** | Physical facility location. |
-| **Bin Location** | Shelf/rack address (`storage`, `pick`, `bulk`, `staging`, `quarantine`). |
-| **On Hand** | Total physical count present in pickable storage bins. |
-| **Committed / Allocated** | Units reserved for confirmed customer orders. |
-| **Available** | Net sellable stock (`On Hand - Committed - Quarantine`). |
+| **Bin Location** | Shelf/rack address (`storage`, `pick`, `bulk`, `staging`, `quarantine`, `in_transit`, `wip`, `project`). |
+| **On Hand** | Total sellable stock across active pickable bins (`storage`, `pick`, `bulk`). |
+| **Committed / Allocated** | Unpicked units reserved for confirmed/picking customer orders and received backorders. |
+| **Available** | Net sellable stock (`On Hand - Committed - Reserved`). |
 | **On Order** | Pending incoming units from open Purchase Orders (`ordered`, `partially_received`). |
 | **Min Qty** | Minimum inventory threshold triggering replenishment when On Hand + On Order < Min Qty. |
 | **Max Qty** | Target inventory ceiling for replenishment calculations. |

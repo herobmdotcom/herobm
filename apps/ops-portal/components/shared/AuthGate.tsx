@@ -2,17 +2,19 @@
 
 import { useState, useEffect, createContext, useContext, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { login, getToken, getRole, validateSession, reportError, verify2FaLogin } from '../../lib/api';
+import { login, validateSession, reportError, verify2FaLogin } from '../../lib/api';
 import { Button } from './Button';
 
 const AuthContext = createContext<{
   authenticated: boolean;
+  userId: string | null;
   role: string | null;
   username: string | null;
   displayName: string | null;
   permissions: { resource: string; action: string; effect: string }[];
 }>({
   authenticated: false,
+  userId: null,
   role: null,
   username: null,
   displayName: null,
@@ -32,6 +34,7 @@ export interface AuthGateProps {
 export default function AuthGate({ portalName, idPrefix, children }: AuthGateProps) {
   const t = useTranslations('common.auth');
   const [authenticated, setAuthenticated] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [currentUsername, setCurrentUsername] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState<string | null>(null);
@@ -47,39 +50,37 @@ export default function AuthGate({ portalName, idPrefix, children }: AuthGatePro
 
   useEffect(() => {
     let mounted = true;
-    if (getToken()) {
-      // Don't blindly trust localStorage — verify the token is still valid
-      validateSession().then((res: { valid: boolean; data?: { role: string; username?: string; displayName?: string | null; permissions?: { resource: string; action: string; effect: string }[] }; fromCache?: boolean }) => {
-        if (!mounted) return;
-        if (res.valid && res.data) {
-          setRole(res.data.role);
-          setCurrentUsername(res.data.username || null);
-          setDisplayName(res.data.displayName || null);
-          setPermissions(res.data.permissions || []);
-          setAuthenticated(true);
+    // Validate the httpOnly session cookie directly against /api/auth/me
+    validateSession().then((res: { valid: boolean; data?: { userId?: string | null; role: string; username?: string; displayName?: string | null; permissions?: { resource: string; action: string; effect: string }[] }; fromCache?: boolean }) => {
+      if (!mounted) return;
+      if (res.valid && res.data) {
+        setUserId(res.data.userId || null);
+        setRole(res.data.role);
+        setCurrentUsername(res.data.username || null);
+        setDisplayName(res.data.displayName || null);
+        setPermissions(res.data.permissions || []);
+        setAuthenticated(true);
 
-          if (res.fromCache) {
-            // Background revalidation to refresh permissions as soon as API is reachable
-            setTimeout(() => {
-              validateSession().then((reval) => {
-                if (!mounted) return;
-                if (reval.valid && reval.data && !reval.fromCache) {
-                  setRole(reval.data.role);
-                  setCurrentUsername(reval.data.username || null);
-                  setDisplayName(reval.data.displayName || null);
-                  setPermissions(reval.data.permissions || []);
-                }
-              }).catch(() => {});
-            }, 1000);
-          }
+        if (res.fromCache) {
+          // Background revalidation to refresh permissions as soon as API is reachable
+          setTimeout(() => {
+            validateSession().then((reval) => {
+              if (!mounted) return;
+              if (reval.valid && reval.data && !reval.fromCache) {
+                setUserId(reval.data.userId || null);
+                setRole(reval.data.role);
+                setCurrentUsername(reval.data.username || null);
+                setDisplayName(reval.data.displayName || null);
+                setPermissions(reval.data.permissions || []);
+              }
+            }).catch(() => {});
+          }, 1000);
         }
-        setLoading(false);
-      }).catch(() => {
-        if (mounted) setLoading(false);
-      });
-    } else {
+      }
       setLoading(false);
-    }
+    }).catch(() => {
+      if (mounted) setLoading(false);
+    });
 
     return () => {
       mounted = false;
@@ -97,6 +98,7 @@ export default function AuthGate({ portalName, idPrefix, children }: AuthGatePro
       }
       const session = await validateSession();
       if (session.valid && session.data) {
+        setUserId(session.data.userId || null);
         setRole(session.data.role);
         setCurrentUsername(session.data.username || trimmedUsername);
         setDisplayName(session.data.displayName || null);
@@ -116,6 +118,7 @@ export default function AuthGate({ portalName, idPrefix, children }: AuthGatePro
       await verify2FaLogin(twoFactorTempToken, twoFactorCode);
       const session = await validateSession();
       if (session.valid && session.data) {
+        setUserId(session.data.userId || null);
         setRole(session.data.role);
         setCurrentUsername(session.data.username || username);
         setDisplayName(session.data.displayName || null);
@@ -240,6 +243,7 @@ export default function AuthGate({ portalName, idPrefix, children }: AuthGatePro
     <AuthContext.Provider
       value={{
         authenticated,
+        userId,
         role,
         username: currentUsername,
         displayName,

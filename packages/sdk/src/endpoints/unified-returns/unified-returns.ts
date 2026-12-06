@@ -3,9 +3,10 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
+  ErrorResponseDto,
   GlobalReturnListResponseDto,
   UnifiedReturnsControllerFindGlobalReturnsParams
 } from '../../model';
@@ -13,20 +14,65 @@ import type {
 import { customFetch } from '../../mutator';
 
 /**
- * Retrieves a paginated list of global returns across both sales and purchase domains.
+ * Retrieves a paginated list of global returns across sales and/or purchase domains authorized for the caller.
  * @summary Find Global Returns (Sales and Purchase)
  */
 export type unifiedReturnsControllerFindGlobalReturnsResponse200 = {
   data: GlobalReturnListResponseDto
   status: 200
 }
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type unifiedReturnsControllerFindGlobalReturnsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type unifiedReturnsControllerFindGlobalReturnsResponseSuccess = (unifiedReturnsControllerFindGlobalReturnsResponse200) & {
   headers: Headers;
 };
-;
-
-export type unifiedReturnsControllerFindGlobalReturnsResponse = (unifiedReturnsControllerFindGlobalReturnsResponseSuccess)
+export type unifiedReturnsControllerFindGlobalReturnsResponseError = (unifiedReturnsControllerFindGlobalReturnsResponse400 | unifiedReturnsControllerFindGlobalReturnsResponse401 | unifiedReturnsControllerFindGlobalReturnsResponse403 | unifiedReturnsControllerFindGlobalReturnsResponse404 | unifiedReturnsControllerFindGlobalReturnsResponse409 | unifiedReturnsControllerFindGlobalReturnsResponse412 | unifiedReturnsControllerFindGlobalReturnsResponse422 | unifiedReturnsControllerFindGlobalReturnsResponse429 | unifiedReturnsControllerFindGlobalReturnsResponse500) & {
+  headers: Headers;
+};
 
 export const getUnifiedReturnsControllerFindGlobalReturnsUrl = (params?: UnifiedReturnsControllerFindGlobalReturnsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -40,12 +86,12 @@ export const getUnifiedReturnsControllerFindGlobalReturnsUrl = (params?: Unified
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/global-returns?${stringifiedParams}` : `/global-returns`
+  return stringifiedParams.length > 0 ? `/api/global-returns?${stringifiedParams}` : `/api/global-returns`
 }
 
-export const unifiedReturnsControllerFindGlobalReturns = async (params?: UnifiedReturnsControllerFindGlobalReturnsParams, options?: RequestInit): Promise<unifiedReturnsControllerFindGlobalReturnsResponse> => {
+export const unifiedReturnsControllerFindGlobalReturns = async (params?: UnifiedReturnsControllerFindGlobalReturnsParams, options?: RequestInit): Promise<unifiedReturnsControllerFindGlobalReturnsResponseSuccess> => {
   
-  return customFetch<unifiedReturnsControllerFindGlobalReturnsResponse>(getUnifiedReturnsControllerFindGlobalReturnsUrl(params),
+  return customFetch<unifiedReturnsControllerFindGlobalReturnsResponseSuccess>(getUnifiedReturnsControllerFindGlobalReturnsUrl(params),
   {      
     ...options,
     method: 'GET'

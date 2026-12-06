@@ -19,10 +19,14 @@ import {
 } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import { PurchaseOrderListQueryDto } from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
@@ -51,9 +55,8 @@ export interface UnifiedPurchaseOrderRow {
 export class PurchaseOrdersQueryService {
   constructor(@Inject(DRIZZLE) private db: DrizzleDB) {}
 
-  async findAll(query?: PaginationQuery) {
+  async findAll(query?: PurchaseOrderListQueryDto) {
     const {
-      page,
       limit,
       cursor,
       direction,
@@ -61,9 +64,14 @@ export class PurchaseOrdersQueryService {
       includeArchived,
       days,
       states,
-      vendorId,
+      supplierId,
       productId,
-    } = parsePagination(query);
+    } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -120,8 +128,8 @@ export class PurchaseOrdersQueryService {
       }
     }
 
-    if (vendorId) {
-      conditions.push(eq(purchaseOrders.vendorId, vendorId));
+    if (supplierId) {
+      conditions.push(eq(purchaseOrders.vendorId, supplierId));
     }
 
     if (productId) {
@@ -164,6 +172,7 @@ export class PurchaseOrdersQueryService {
         source: sql<string>`'app'`.as('source'),
         createdBy: purchaseOrders.createdBy,
         createdOn: purchaseOrders.createdOn,
+        createdOnCursor: sql<string>`to_char(COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         expectedDate: purchaseOrders.expectedDate,
         currencyCode: purchaseOrders.currencyCode,
         score: scoreSql,
@@ -190,11 +199,7 @@ export class PurchaseOrdersQueryService {
     } = await withCursorPagination({
       qb: appQuery,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
@@ -203,11 +208,11 @@ export class PurchaseOrdersQueryService {
             sql`${scoreSql} < ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) < ${cDate}::timestamp`,
+              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) < ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) = ${cDate}::timestamp`,
+              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) = ${cDate}::timestamptz`,
               sql`${purchaseOrders.purchaseOrderId} < ${c.id}`,
             ),
           );
@@ -219,11 +224,11 @@ export class PurchaseOrdersQueryService {
             sql`${scoreSql} > ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) > ${cDate}::timestamp`,
+              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) > ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) = ${cDate}::timestamp`,
+              sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) = ${cDate}::timestamptz`,
               sql`${purchaseOrders.purchaseOrderId} > ${c.id}`,
             ),
           );
@@ -237,16 +242,18 @@ export class PurchaseOrdersQueryService {
         return q.orderBy(
           orderFn(scoreSql),
           orderFn(
-            sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp)`,
+            sql`COALESCE(${purchaseOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz)`,
           ),
           orderFn(purchaseOrders.purchaseOrderId),
         );
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn
-          ? row.createdOn.toISOString()
-          : '1970-01-01T00:00:00.000Z',
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? row.createdOn.toISOString()
+            : '1970-01-01T00:00:00.000000Z'),
         id: row.id,
       }),
     });
@@ -341,7 +348,6 @@ export class PurchaseOrdersQueryService {
 
     return {
       data: unified,
-      page,
       limit,
       total: Number(count),
       nextCursor,

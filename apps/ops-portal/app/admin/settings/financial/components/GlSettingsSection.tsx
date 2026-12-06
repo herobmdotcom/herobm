@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 import * as api from '@herobm/sdk';
+import InheritedSelect from '@/components/shared/InheritedSelect';
 
 interface GlSettingsSectionProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required for dynamic typing
@@ -13,6 +14,10 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
   const tSettings = useTranslations('admin.settings');
   const tCommon = useTranslations('admin.common');
 
+  const glAccountOptions = glAccounts
+    .filter(a => !a.isGroup)
+    .map(a => ({ value: a.glAccountId, label: `${a.accountCode} - ${a.name}` }));
+
   const renderGlAccountSelect = (field: string, value?: string) => {
     return (
       <select 
@@ -21,9 +26,9 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
         onChange={(e) => updateGlSetting(field, e.target.value || null)}
       >
         <option value="">{tCommon('notConfigured')}</option>
-        {glAccounts.filter(a => !a.isGroup).map(a => (
-          <option key={a.glAccountId} value={a.glAccountId}>
-            {a.accountCode} - {a.name}
+        {glAccountOptions.map(a => (
+          <option key={a.value} value={a.value}>
+            {a.label}
           </option>
         ))}
       </select>
@@ -36,7 +41,7 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
         <label className="flex items-center justify-between text-xs font-medium mb-1 text-[var(--text-muted)]">
           <span>{label}</span>
           {isRequired ? (
-            <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.2 rounded uppercase tracking-wider">
+            <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.2 rounded uppercase tracking-wider">
               {tSettings('financialSettings.required')}
             </span>
           ) : (
@@ -46,6 +51,31 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
           )}
         </label>
         {renderGlAccountSelect(field, glSettings?.[field] as string | undefined)}
+      </div>
+    );
+  };
+
+  const renderInheritedAccountField = (
+    field: string,
+    label: string,
+    inheritedField: string,
+    inheritedSourceLabel: string,
+  ) => {
+    return (
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center justify-between text-xs font-medium mb-1 text-[var(--text-muted)]">
+          <span>{label}</span>
+          <span className="text-[10px] font-medium text-muted bg-[var(--bg-card)] border border-[var(--border-color)] px-1.5 py-0.2 rounded uppercase tracking-wider">
+            {tSettings('financialSettings.optional')}
+          </span>
+        </label>
+        <InheritedSelect
+          value={(glSettings?.[field] as string | undefined) || ''}
+          onChange={(val) => updateGlSetting(field, val || null)}
+          options={glAccountOptions}
+          inheritedValue={glSettings?.[inheritedField] as string | null | undefined}
+          inheritedSourceLabel={inheritedSourceLabel}
+        />
       </div>
     );
   };
@@ -63,6 +93,52 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
         <div className="text-sm text-muted animate-pulse">{tSettings('gl.loading')}</div>
       ) : (
         <div className="flex flex-col gap-6">
+          {/* 0. Fiscal Year & Calendar */}
+          <div className="p-5 bg-[var(--bg-subtle)] rounded-lg flex flex-col gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-[var(--color-primary-600)]">calendar_month</span>
+                <h4 className="text-sm font-semibold text-foreground">{tSettings('financialSettings.domainFiscalYear')}</h4>
+              </div>
+              <p className="text-xs text-muted mt-0.5">{tSettings('financialSettings.domainFiscalYearDesc')}</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="fiscal-year-start-month"
+                  className="flex items-center justify-between text-xs font-medium mb-1 text-[var(--text-muted)]"
+                >
+                  <span>{tSettings('labels.fiscalYearStartMonth')}</span>
+                  <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.2 rounded uppercase tracking-wider">
+                    {tSettings('financialSettings.required')}
+                  </span>
+                </label>
+                <select
+                  id="fiscal-year-start-month"
+                  className="input"
+                  value={Number(glSettings?.fiscalYearStartMonth) || 7}
+                  onChange={(e) => updateGlSetting('fiscalYearStartMonth', Number(e.target.value))}
+                >
+                  <option value={1}>{tSettings('months.1')}</option>
+                  <option value={2}>{tSettings('months.2')}</option>
+                  <option value={3}>{tSettings('months.3')}</option>
+                  <option value={4}>{tSettings('months.4')}</option>
+                  <option value={5}>{tSettings('months.5')}</option>
+                  <option value={6}>{tSettings('months.6')}</option>
+                  <option value={7}>{tSettings('months.7')}</option>
+                  <option value={8}>{tSettings('months.8')}</option>
+                  <option value={9}>{tSettings('months.9')}</option>
+                  <option value={10}>{tSettings('months.10')}</option>
+                  <option value={11}>{tSettings('months.11')}</option>
+                  <option value={12}>{tSettings('months.12')}</option>
+                </select>
+                <p className="text-xs text-muted mt-1">
+                  {tSettings('financialSettings.fiscalYearChangeHint')}
+                </p>
+              </div>
+            </div>
+          </div>
+
           {/* 1. Sales & Receivables */}
           <div className="p-5 bg-[var(--bg-subtle)] rounded-lg flex flex-col gap-4">
             <div>
@@ -184,8 +260,21 @@ export function GlSettingsSection({ glSettings, updateGlSetting, glLoading, glAc
               <p className="text-xs text-muted mt-0.5">{tSettings('financialSettings.domainPosDesc')}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
-              {renderAccountField('defaultOtcCashAccountId', tSettings('labels.defaultOtcCash'), false)}
-              {renderAccountField('defaultOtcCardAccountId', tSettings('labels.defaultOtcCard'), false)}
+              <div className="md:col-span-2 max-w-md">
+                {renderAccountField('defaultBankAccountId', tSettings('labels.defaultBank'), false)}
+              </div>
+              {renderInheritedAccountField(
+                'defaultOtcCashAccountId',
+                tSettings('labels.defaultOtcCash'),
+                'defaultBankAccountId',
+                tSettings('labels.defaultBank'),
+              )}
+              {renderInheritedAccountField(
+                'defaultOtcCardAccountId',
+                tSettings('labels.defaultOtcCard'),
+                'defaultBankAccountId',
+                tSettings('labels.defaultBank'),
+              )}
             </div>
           </div>
 

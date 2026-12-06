@@ -3,7 +3,15 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
-export type ResolveDiscountRuleDtoOwnerType = { [key: string]: unknown };
+export type ResolveDiscountRuleDtoOwnerType = typeof ResolveDiscountRuleDtoOwnerType[keyof typeof ResolveDiscountRuleDtoOwnerType];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ResolveDiscountRuleDtoOwnerType = {
+  customer: 'customer',
+  customer_group: 'customer_group',
+  global: 'global',
+} as const;

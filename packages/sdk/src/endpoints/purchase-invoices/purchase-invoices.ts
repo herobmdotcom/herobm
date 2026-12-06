@@ -3,15 +3,18 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateDebitNoteDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   PurchaseDebitNoteResponseDto,
-  PurchaseDebitNotesControllerEmailDocument201,
+  PurchaseDebitNotesControllerEmailDocument200,
+  PurchaseDebitNotesControllerFindAll200,
   PurchaseDebitNotesControllerFindAllParams,
+  PurchaseDebitNotesControllerFindOneParams,
+  PurchaseInvoiceControllerGetPurchaseBillsParams,
   PurchaseInvoiceResponseDto
 } from '../../model';
 
@@ -25,25 +28,79 @@ export type purchaseInvoiceControllerGetPurchaseBillsResponse200 = {
   data: PurchaseInvoiceResponseDto[]
   status: 200
 }
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseInvoiceControllerGetPurchaseBillsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseInvoiceControllerGetPurchaseBillsResponseSuccess = (purchaseInvoiceControllerGetPurchaseBillsResponse200) & {
   headers: Headers;
 };
-;
+export type purchaseInvoiceControllerGetPurchaseBillsResponseError = (purchaseInvoiceControllerGetPurchaseBillsResponse400 | purchaseInvoiceControllerGetPurchaseBillsResponse401 | purchaseInvoiceControllerGetPurchaseBillsResponse403 | purchaseInvoiceControllerGetPurchaseBillsResponse404 | purchaseInvoiceControllerGetPurchaseBillsResponse409 | purchaseInvoiceControllerGetPurchaseBillsResponse412 | purchaseInvoiceControllerGetPurchaseBillsResponse422 | purchaseInvoiceControllerGetPurchaseBillsResponse429 | purchaseInvoiceControllerGetPurchaseBillsResponse500) & {
+  headers: Headers;
+};
 
-export type purchaseInvoiceControllerGetPurchaseBillsResponse = (purchaseInvoiceControllerGetPurchaseBillsResponseSuccess)
+export const getPurchaseInvoiceControllerGetPurchaseBillsUrl = (id: string,
+    params?: PurchaseInvoiceControllerGetPurchaseBillsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getPurchaseInvoiceControllerGetPurchaseBillsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/purchase-orders/${id}/invoices`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders/${id}/invoices?${stringifiedParams}` : `/api/purchase-orders/${id}/invoices`
 }
 
-export const purchaseInvoiceControllerGetPurchaseBills = async (id: string, options?: RequestInit): Promise<purchaseInvoiceControllerGetPurchaseBillsResponse> => {
+export const purchaseInvoiceControllerGetPurchaseBills = async (id: string,
+    params?: PurchaseInvoiceControllerGetPurchaseBillsParams, options?: RequestInit): Promise<purchaseInvoiceControllerGetPurchaseBillsResponseSuccess> => {
   
-  return customFetch<purchaseInvoiceControllerGetPurchaseBillsResponse>(getPurchaseInvoiceControllerGetPurchaseBillsUrl(id),
+  return customFetch<purchaseInvoiceControllerGetPurchaseBillsResponseSuccess>(getPurchaseInvoiceControllerGetPurchaseBillsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -54,20 +111,65 @@ export const purchaseInvoiceControllerGetPurchaseBills = async (id: string, opti
 
 
 /**
- * Retrieve a list of purchase debit notes.
+ * Retrieve a paginated list of purchase debit notes.
  * @summary Find Debit Notes
  */
 export type purchaseDebitNotesControllerFindAllResponse200 = {
-  data: PurchaseDebitNoteResponseDto[]
+  data: PurchaseDebitNotesControllerFindAll200
   status: 200
+}
+
+export type purchaseDebitNotesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseDebitNotesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseDebitNotesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseDebitNotesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseDebitNotesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseDebitNotesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseDebitNotesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseDebitNotesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseDebitNotesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type purchaseDebitNotesControllerFindAllResponseSuccess = (purchaseDebitNotesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseDebitNotesControllerFindAllResponse = (purchaseDebitNotesControllerFindAllResponseSuccess)
+export type purchaseDebitNotesControllerFindAllResponseError = (purchaseDebitNotesControllerFindAllResponse400 | purchaseDebitNotesControllerFindAllResponse401 | purchaseDebitNotesControllerFindAllResponse403 | purchaseDebitNotesControllerFindAllResponse404 | purchaseDebitNotesControllerFindAllResponse409 | purchaseDebitNotesControllerFindAllResponse412 | purchaseDebitNotesControllerFindAllResponse422 | purchaseDebitNotesControllerFindAllResponse429 | purchaseDebitNotesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseDebitNotesControllerFindAllUrl = (params?: PurchaseDebitNotesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -81,12 +183,12 @@ export const getPurchaseDebitNotesControllerFindAllUrl = (params?: PurchaseDebit
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/purchase-debit-notes?${stringifiedParams}` : `/purchase-debit-notes`
+  return stringifiedParams.length > 0 ? `/api/purchase-debit-notes?${stringifiedParams}` : `/api/purchase-debit-notes`
 }
 
-export const purchaseDebitNotesControllerFindAll = async (params?: PurchaseDebitNotesControllerFindAllParams, options?: RequestInit): Promise<purchaseDebitNotesControllerFindAllResponse> => {
+export const purchaseDebitNotesControllerFindAll = async (params?: PurchaseDebitNotesControllerFindAllParams, options?: RequestInit): Promise<purchaseDebitNotesControllerFindAllResponseSuccess> => {
   
-  return customFetch<purchaseDebitNotesControllerFindAllResponse>(getPurchaseDebitNotesControllerFindAllUrl(params),
+  return customFetch<purchaseDebitNotesControllerFindAllResponseSuccess>(getPurchaseDebitNotesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -104,25 +206,70 @@ export type purchaseDebitNotesControllerCreateDebitNoteResponse201 = {
   data: PurchaseDebitNoteResponseDto
   status: 201
 }
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseDebitNotesControllerCreateDebitNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseDebitNotesControllerCreateDebitNoteResponseSuccess = (purchaseDebitNotesControllerCreateDebitNoteResponse201) & {
   headers: Headers;
 };
-;
-
-export type purchaseDebitNotesControllerCreateDebitNoteResponse = (purchaseDebitNotesControllerCreateDebitNoteResponseSuccess)
+export type purchaseDebitNotesControllerCreateDebitNoteResponseError = (purchaseDebitNotesControllerCreateDebitNoteResponse400 | purchaseDebitNotesControllerCreateDebitNoteResponse401 | purchaseDebitNotesControllerCreateDebitNoteResponse403 | purchaseDebitNotesControllerCreateDebitNoteResponse404 | purchaseDebitNotesControllerCreateDebitNoteResponse409 | purchaseDebitNotesControllerCreateDebitNoteResponse412 | purchaseDebitNotesControllerCreateDebitNoteResponse422 | purchaseDebitNotesControllerCreateDebitNoteResponse429 | purchaseDebitNotesControllerCreateDebitNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseDebitNotesControllerCreateDebitNoteUrl = () => {
 
 
   
 
-  return `/purchase-debit-notes`
+  return `/api/purchase-debit-notes`
 }
 
-export const purchaseDebitNotesControllerCreateDebitNote = async (createDebitNoteDto: CreateDebitNoteDto, options?: RequestInit): Promise<purchaseDebitNotesControllerCreateDebitNoteResponse> => {
+export const purchaseDebitNotesControllerCreateDebitNote = async (createDebitNoteDto: CreateDebitNoteDto, options?: RequestInit): Promise<purchaseDebitNotesControllerCreateDebitNoteResponseSuccess> => {
   
-  return customFetch<purchaseDebitNotesControllerCreateDebitNoteResponse>(getPurchaseDebitNotesControllerCreateDebitNoteUrl(),
+  return customFetch<purchaseDebitNotesControllerCreateDebitNoteResponseSuccess>(getPurchaseDebitNotesControllerCreateDebitNoteUrl(),
   {      
     ...options,
     method: 'POST',
@@ -141,25 +288,79 @@ export type purchaseDebitNotesControllerFindOneResponse200 = {
   data: PurchaseDebitNoteResponseDto
   status: 200
 }
+
+export type purchaseDebitNotesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseDebitNotesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseDebitNotesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseDebitNotesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseDebitNotesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseDebitNotesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseDebitNotesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseDebitNotesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseDebitNotesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseDebitNotesControllerFindOneResponseSuccess = (purchaseDebitNotesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type purchaseDebitNotesControllerFindOneResponseError = (purchaseDebitNotesControllerFindOneResponse400 | purchaseDebitNotesControllerFindOneResponse401 | purchaseDebitNotesControllerFindOneResponse403 | purchaseDebitNotesControllerFindOneResponse404 | purchaseDebitNotesControllerFindOneResponse409 | purchaseDebitNotesControllerFindOneResponse412 | purchaseDebitNotesControllerFindOneResponse422 | purchaseDebitNotesControllerFindOneResponse429 | purchaseDebitNotesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type purchaseDebitNotesControllerFindOneResponse = (purchaseDebitNotesControllerFindOneResponseSuccess)
+export const getPurchaseDebitNotesControllerFindOneUrl = (id: string,
+    params?: PurchaseDebitNotesControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getPurchaseDebitNotesControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/purchase-debit-notes/${id}`
+  return stringifiedParams.length > 0 ? `/api/purchase-debit-notes/${id}?${stringifiedParams}` : `/api/purchase-debit-notes/${id}`
 }
 
-export const purchaseDebitNotesControllerFindOne = async (id: string, options?: RequestInit): Promise<purchaseDebitNotesControllerFindOneResponse> => {
+export const purchaseDebitNotesControllerFindOne = async (id: string,
+    params?: PurchaseDebitNotesControllerFindOneParams, options?: RequestInit): Promise<purchaseDebitNotesControllerFindOneResponseSuccess> => {
   
-  return customFetch<purchaseDebitNotesControllerFindOneResponse>(getPurchaseDebitNotesControllerFindOneUrl(id),
+  return customFetch<purchaseDebitNotesControllerFindOneResponseSuccess>(getPurchaseDebitNotesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -177,32 +378,75 @@ export type purchaseDebitNotesControllerPostDebitNoteResponse200 = {
   data: PurchaseDebitNoteResponseDto
   status: 200
 }
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseDebitNotesControllerPostDebitNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseDebitNotesControllerPostDebitNoteResponseSuccess = (purchaseDebitNotesControllerPostDebitNoteResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseDebitNotesControllerPostDebitNoteResponse = (purchaseDebitNotesControllerPostDebitNoteResponseSuccess)
+export type purchaseDebitNotesControllerPostDebitNoteResponseError = (purchaseDebitNotesControllerPostDebitNoteResponse400 | purchaseDebitNotesControllerPostDebitNoteResponse401 | purchaseDebitNotesControllerPostDebitNoteResponse403 | purchaseDebitNotesControllerPostDebitNoteResponse404 | purchaseDebitNotesControllerPostDebitNoteResponse409 | purchaseDebitNotesControllerPostDebitNoteResponse412 | purchaseDebitNotesControllerPostDebitNoteResponse422 | purchaseDebitNotesControllerPostDebitNoteResponse429 | purchaseDebitNotesControllerPostDebitNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseDebitNotesControllerPostDebitNoteUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-debit-notes/${id}/post`
+  return `/api/purchase-debit-notes/${id}/post`
 }
 
-export const purchaseDebitNotesControllerPostDebitNote = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<purchaseDebitNotesControllerPostDebitNoteResponse> => {
+export const purchaseDebitNotesControllerPostDebitNote = async (id: string, options?: RequestInit): Promise<purchaseDebitNotesControllerPostDebitNoteResponseSuccess> => {
   
-  return customFetch<purchaseDebitNotesControllerPostDebitNoteResponse>(getPurchaseDebitNotesControllerPostDebitNoteUrl(id),
+  return customFetch<purchaseDebitNotesControllerPostDebitNoteResponseSuccess>(getPurchaseDebitNotesControllerPostDebitNoteUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -211,30 +455,75 @@ export const purchaseDebitNotesControllerPostDebitNote = async (id: string,
  * Generates a PDF using the active purchase debit note template/hook and queues an email outbox message to the specified recipient.
  * @summary Email Purchase Debit Note Document
  */
-export type purchaseDebitNotesControllerEmailDocumentResponse201 = {
-  data: PurchaseDebitNotesControllerEmailDocument201
-  status: 201
+export type purchaseDebitNotesControllerEmailDocumentResponse200 = {
+  data: PurchaseDebitNotesControllerEmailDocument200
+  status: 200
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseDebitNotesControllerEmailDocumentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type purchaseDebitNotesControllerEmailDocumentResponseSuccess = (purchaseDebitNotesControllerEmailDocumentResponse201) & {
+export type purchaseDebitNotesControllerEmailDocumentResponseSuccess = (purchaseDebitNotesControllerEmailDocumentResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseDebitNotesControllerEmailDocumentResponse = (purchaseDebitNotesControllerEmailDocumentResponseSuccess)
+export type purchaseDebitNotesControllerEmailDocumentResponseError = (purchaseDebitNotesControllerEmailDocumentResponse400 | purchaseDebitNotesControllerEmailDocumentResponse401 | purchaseDebitNotesControllerEmailDocumentResponse403 | purchaseDebitNotesControllerEmailDocumentResponse404 | purchaseDebitNotesControllerEmailDocumentResponse409 | purchaseDebitNotesControllerEmailDocumentResponse412 | purchaseDebitNotesControllerEmailDocumentResponse422 | purchaseDebitNotesControllerEmailDocumentResponse429 | purchaseDebitNotesControllerEmailDocumentResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseDebitNotesControllerEmailDocumentUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-debit-notes/${id}/email-document`
+  return `/api/purchase-debit-notes/${id}/email-document`
 }
 
 export const purchaseDebitNotesControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<purchaseDebitNotesControllerEmailDocumentResponse> => {
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<purchaseDebitNotesControllerEmailDocumentResponseSuccess> => {
   
-  return customFetch<purchaseDebitNotesControllerEmailDocumentResponse>(getPurchaseDebitNotesControllerEmailDocumentUrl(id),
+  return customFetch<purchaseDebitNotesControllerEmailDocumentResponseSuccess>(getPurchaseDebitNotesControllerEmailDocumentUrl(id),
   {      
     ...options,
     method: 'POST',

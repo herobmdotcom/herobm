@@ -49,8 +49,9 @@ describe('SetupService - Automatic CSV Registry (Unit)', () => {
     expect(tableIds).toContain('gl_accounts');
     expect(tableIds).toContain('cost_centers');
     expect(tableIds).toContain('activities');
-    expect(tableIds).toContain('sales_invoices');
-    expect(tableIds).toContain('purchase_invoices');
+    // ADV-263: Immutable financial/accounting documents must be excluded from raw CSV import
+    expect(tableIds).not.toContain('sales_invoices');
+    expect(tableIds).not.toContain('purchase_invoices');
     expect(tableIds).toContain('goods_received');
     expect(tableIds).toContain('work_orders');
     expect(tableIds).toContain('opportunities');

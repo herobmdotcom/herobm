@@ -2,7 +2,7 @@
  * Playwright Auth Setup
  *
  * Authenticates once before all tests, saving the browser storageState
- * (localStorage JWT + any cookies) to a file that all test projects
+ * (httpOnly session cookies + UI metadata) to a file that all test projects
  * inherit via `use: { storageState }` in playwright.config.ts.
  *
  * Credentials are read from environment variables:
@@ -47,6 +47,12 @@ setup('authenticate', async ({ page }) => {
   await expect(page.locator('nav, aside, [class*="sidebar"]').first()).toBeVisible({
     timeout: 15000,
   });
+
+  // Security check (BL-058): JWT must live in httpOnly cookie, never in localStorage or document.cookie
+  const leakedToken = await page.evaluate(() => localStorage.getItem('herobm_token'));
+  expect(leakedToken).toBeNull();
+  const visibleCookies = await page.evaluate(() => document.cookie);
+  expect(visibleCookies).not.toContain('herobm_session');
 
   // Persist the authenticated browser state for all subsequent tests
   await page.context().storageState({ path: authFile });

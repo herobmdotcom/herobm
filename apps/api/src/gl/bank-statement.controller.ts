@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Query,
@@ -14,30 +16,31 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { BankFeedsService } from './bank-feeds.service';
 import { BankStatementService } from './bank-statement.service';
 
-import { MatchConfirmedResponseDto } from './dto';
+import { SuccessResponseDto } from './dto';
 import {
   AutoMatchRequestDto,
   AutoMatchResponseDto,
   BankStatementBulkMatchDto,
   BankStatementConfirmMatchDto,
   BankStatementLineDto,
+  BankStatementLinesQueryDto,
   BankStatementManualMatchDto,
   BankStatementMatchGroupResponseDto,
-  BankStatementSuccessResponseDto,
   CreateBankStatementLineDto,
   UnmatchRequestDto,
 } from './dto/bank-statement.dto';
 
-@ApiTags('General Ledger')
+@ApiTags('Banking & Reconciliation')
 @ApiBearerAuth()
 @CasbinResource(SystemResource.GL)
 @Controller('gl/bank-statement')
@@ -51,34 +54,25 @@ export class BankStatementController {
   @CasbinAction('read')
   @ApiOperation({
     summary: 'Get bank statement lines',
-    description: 'Fetch imported bank statement lines.',
+    description: 'Fetch imported bank statement lines with cursor pagination.',
   })
-  @ApiOkResponse({
-    description: 'Returns bank statement lines',
-    type: [BankStatementLineDto],
-  })
-  @ApiQuery({ name: 'isReconciled', required: false, type: Boolean })
-  async getLines(
-    @Query('glAccountId') glAccountId: string,
-    @Query('isReconciled') isReconciledStr?: string,
-  ) {
-    let isReconciled: boolean | undefined;
-    if (isReconciledStr === 'true') isReconciled = true;
-    if (isReconciledStr === 'false') isReconciled = false;
-
-    return await this.bankStatementService.getLines(glAccountId, isReconciled);
+  @ApiPaginatedResponse(BankStatementLineDto)
+  @ApiFieldMask()
+  async getLines(@Query() query: BankStatementLinesQueryDto) {
+    return await this.bankStatementService.getLines(query);
   }
 
   @Post('lines/:id/confirm-match')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Confirm a smart match',
     description:
       'Confirms a suggested match between a bank line and a journal line.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Match confirmed',
-    type: MatchConfirmedResponseDto,
+    type: SuccessResponseDto,
   })
   @ApiBody({ type: BankStatementConfirmMatchDto })
   async confirmMatch(
@@ -95,14 +89,15 @@ export class BankStatementController {
   }
 
   @Post('lines/:id/manual-match')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Manually match a line',
     description: 'Manually links a bank line to a specific journal line.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Match confirmed',
-    type: MatchConfirmedResponseDto,
+    type: SuccessResponseDto,
   })
   @ApiBody({ type: BankStatementManualMatchDto })
   async manualMatch(
@@ -127,7 +122,7 @@ export class BankStatementController {
   })
   @ApiCreatedResponse({
     description: 'Lines created',
-    type: MatchConfirmedResponseDto, // Using same generic response for simplicity
+    type: SuccessResponseDto,
   })
   @ApiBody({ type: [CreateBankStatementLineDto] })
   async createLinesBulk(
@@ -139,14 +134,15 @@ export class BankStatementController {
   }
 
   @Post('match-bulk')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Bulk match bank statement lines and journal lines',
     description: 'Links an N:M set of bank lines and journal lines together.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Match confirmed',
-    type: MatchConfirmedResponseDto,
+    type: SuccessResponseDto,
   })
   @ApiBody({ type: BankStatementBulkMatchDto })
   async matchBulk(
@@ -163,13 +159,14 @@ export class BankStatementController {
   }
 
   @Post('auto-match')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Auto match bank statement lines',
     description: 'Runs auto-matching rules and suggests smart matches.',
   })
   @ApiBody({ type: AutoMatchRequestDto })
-  @ApiCreatedResponse({ type: AutoMatchResponseDto })
+  @ApiOkResponse({ type: AutoMatchResponseDto })
   async autoMatch(@Body() dto: AutoMatchRequestDto, @AuthUser() user: JwtUser) {
     return this.bankFeedsService.executeAutoMatching(
       dto.glAccountId,
@@ -181,6 +178,7 @@ export class BankStatementController {
   }
 
   @Post('unmatch')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Unmatch items',
@@ -188,7 +186,7 @@ export class BankStatementController {
       'Breaks a match group, and reverses any rule-generated entries.',
   })
   @ApiBody({ type: UnmatchRequestDto })
-  @ApiCreatedResponse({ type: BankStatementSuccessResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async unmatch(@Body() dto: UnmatchRequestDto, @AuthUser() user: JwtUser) {
     const actor = user?.username || 'system';
     return this.bankStatementService.unmatch(dto.matchGroupId, actor);
@@ -200,7 +198,7 @@ export class BankStatementController {
     summary: 'Delete bank statement line',
     description: 'Deletes a bank statement line that has not been reconciled.',
   })
-  @ApiOkResponse({ type: BankStatementSuccessResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async deleteLine(@Param('id') id: string, @AuthUser() user: JwtUser) {
     const actor = user?.username || 'system';
     return this.bankStatementService.deleteLine(id, actor);

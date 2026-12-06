@@ -22,8 +22,13 @@ export class AuthService {
     private readonly twoFactorService: TwoFactorService,
   ) {}
 
+  // ADV-275: Precomputed dummy bcrypt hash to normalize response timing for unknown usernames
+  private static readonly DUMMY_BCRYPT_HASH =
+    '$2b$10$CwTycUXWue0Thq9StjUM0uJ8zM9sC5Y1nZ6p0H2lE8Q1a2b3c4d5e';
+
   async login(username: string, password: string) {
     const cleanUsername = (username || '').trim();
+    const safeLogUsername = cleanUsername.replace(/[\r\n]/g, '');
     const [user] = await this.db
       .select()
       .from(users)
@@ -31,8 +36,9 @@ export class AuthService {
       .limit(1);
 
     if (!user || !user.isActive) {
+      await bcrypt.compare(password, AuthService.DUMMY_BCRYPT_HASH);
       this.logger.warn(
-        `[AUDIT] Failed login attempt for username '${username}': User not found or inactive`,
+        `[AUDIT] Failed login attempt for username '${safeLogUsername}': User not found or inactive`,
       );
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -40,7 +46,7 @@ export class AuthService {
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       this.logger.warn(
-        `[AUDIT] Failed login attempt for username '${username}': Invalid password`,
+        `[AUDIT] Failed login attempt for username '${safeLogUsername}': Invalid password`,
       );
       throw new UnauthorizedException('Invalid credentials');
     }
@@ -120,13 +126,14 @@ export class AuthService {
         username: users.username,
         displayName: users.displayName,
         role: users.role,
+        isActive: users.isActive,
       })
       .from(users)
       .where(eq(users.userId, payload.sub))
       .limit(1);
 
-    if (!user) {
-      throw new UnauthorizedException('User not found');
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException('User account is inactive or not found');
     }
 
     this.logger.log(

@@ -82,7 +82,7 @@ export default function CrmActivitiesSection({
       if (isCompleted) {
         await api.crmActivitiesControllerUpdate(act.activityId, { status: 'open' });
       } else {
-        await api.crmActivitiesControllerComplete(act.activityId, {});
+        await api.crmActivitiesControllerComplete(act.activityId);
       }
       toast.success(t(isCompleted ? 'toasts.reopened' : 'toasts.completed'));
       if (onActivityLogged) onActivityLogged();

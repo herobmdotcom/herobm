@@ -3,13 +3,14 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   Post,
   Query,
 } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
@@ -17,17 +18,20 @@ import {
 } from '@nestjs/swagger';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DemandQueryService } from './demand-query.service';
 import {
   AdjustStockDto,
   FindByProductIdsBulkDto,
   InventoryBinResponseDto,
+  InventoryBinsQueryDto,
   InventoryEntryDetailsResponseDto,
+  InventoryLedgerQueryDto,
   InventoryLedgerResponseDto,
+  InventoryListQueryDto,
   InventoryLocationResponseDto,
+  InventoryMovementQueryDto,
   InventoryResponseDto,
-  InventorySuccessResponseDto,
   MovementReportResponseDto,
   MoveStockDto,
   PendingPutawayResponseDto,
@@ -35,6 +39,7 @@ import {
   PutawayContextResponseDto,
   QuarantineMoveDto,
   RestockResponseDto,
+  SuccessResponseDto,
   TopographyLocationResponseDto,
 } from './dto';
 import { InventoryMovementService } from './inventory-movement.service';
@@ -60,12 +65,8 @@ export class InventoryController {
   })
   @ApiPaginatedResponse(InventoryResponseDto)
   @ApiFieldMask()
-  @ApiQuery({ name: 'locationNo', required: false })
-  findAll(
-    @Query() query: PaginationQuery,
-    @Query('locationNo') locationNo?: string,
-  ) {
-    return this.inventoryQueryService.findAll({ ...query, locationNo });
+  findAll(@Query() query: InventoryListQueryDto) {
+    return this.inventoryQueryService.findAll(query);
   }
 
   @Get('by-products')
@@ -95,12 +96,13 @@ export class InventoryController {
   }
 
   @Post('by-products-bulk')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('read')
   @ApiOperation({
     summary: 'Bulk Get By Products',
     description: 'Retrieve inventory items for multiple product IDs in bulk.',
   })
-  @ApiCreatedResponse({ type: [InventoryResponseDto] })
+  @ApiOkResponse({ type: [InventoryResponseDto] })
   async findByProductIdsBulk(@Body() dto: FindByProductIdsBulkDto) {
     const res = await this.inventoryQueryService.findByProductIds(
       dto.productIds || [],
@@ -116,23 +118,8 @@ export class InventoryController {
     description: 'Retrieve a paginated list of inventory bins.',
   })
   @ApiPaginatedResponse(InventoryBinResponseDto)
-  @ApiQuery({ name: 'locationNo', required: false })
-  @ApiQuery({ name: 'binType', required: false })
-  @ApiQuery({ name: 'hasStock', required: false, type: Boolean })
-  findBins(
-    @Query() query: PaginationQuery,
-    @Query('locationNo') locationNo?: string,
-    @Query('binType') binType?: string,
-    @Query('hasStock') hasStock?: string | boolean,
-  ) {
-    return this.inventoryQueryService.findBins({
-      ...query,
-      ...(locationNo ? { locationNo } : {}),
-      ...(binType ? { binType } : {}),
-      ...(hasStock !== undefined
-        ? { hasStock: hasStock === 'true' || hasStock === true }
-        : {}),
-    });
+  findBins(@Query() query: InventoryBinsQueryDto) {
+    return this.inventoryQueryService.findBins(query);
   }
 
   @Get('putaway/context')
@@ -208,13 +195,12 @@ export class InventoryController {
   @CasbinAction('read')
   @ApiOperation({
     summary: 'List Ledger Entries',
-    description: 'Retrieve inventory ledger entries.',
+    description: 'Retrieve a paginated list of inventory ledger entries.',
   })
-  @ApiOkResponse({ type: [InventoryLedgerResponseDto] })
-  @ApiQuery({ name: 'days', required: false })
-  getLedger(@Query('days') days?: string) {
-    const daysInt = parseInt(days || '30', 10);
-    return this.inventoryQueryService.getLedger(isNaN(daysInt) ? 30 : daysInt);
+  @ApiPaginatedResponse(InventoryLedgerResponseDto)
+  @ApiFieldMask()
+  getLedger(@Query() query: InventoryLedgerQueryDto) {
+    return this.inventoryQueryService.getLedger(query);
   }
 
   @Get('entries/:id')
@@ -259,24 +245,13 @@ export class InventoryController {
       'Retrieve stock movement report for a given time period and product group.',
   })
   @ApiOkResponse({ type: MovementReportResponseDto })
-  @ApiQuery({ name: 'productGroupId', required: false, type: String })
-  @ApiQuery({ name: 'locationId', required: false, type: String })
-  @ApiQuery({ name: 'startDate', required: false, type: String })
-  @ApiQuery({ name: 'endDate', required: false, type: String })
-  @ApiQuery({ name: 'q', required: false, type: String })
-  async getMovement(
-    @Query('productGroupId') productGroupId?: string,
-    @Query('locationId') locationId?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('q') q?: string,
-  ) {
+  async getMovement(@Query() query: InventoryMovementQueryDto) {
     return this.demandQueryService.getStockMovementReport({
-      productGroupId,
-      locationId,
-      startDate,
-      endDate,
-      q,
+      productGroupId: query.productGroupId,
+      locationId: query.locationId,
+      startDate: query.fromDate ?? query.startDate,
+      endDate: query.toDate ?? query.endDate,
+      q: query.q,
     });
   }
 
@@ -293,13 +268,14 @@ export class InventoryController {
   }
 
   @Post('putaway')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Process Putaways',
     description: 'Process inventory putaway.',
   })
-  @ApiCreatedResponse({
-    type: InventorySuccessResponseDto,
+  @ApiOkResponse({
+    type: SuccessResponseDto,
     description: 'Putaway successful',
   })
   async putaway(@Body() dto: PutawayBulkDto, @AuthUser() user: JwtUser) {
@@ -307,13 +283,14 @@ export class InventoryController {
   }
 
   @Post('quarantine/move')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Move to/from Quarantine',
     description: 'Move stock between quarantine and regular storage.',
   })
-  @ApiCreatedResponse({
-    type: InventorySuccessResponseDto,
+  @ApiOkResponse({
+    type: SuccessResponseDto,
     description: 'Quarantine move successful',
   })
   async quarantineMove(
@@ -324,13 +301,14 @@ export class InventoryController {
   }
 
   @Post('move')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Move Stock manually',
     description: 'Manually move stock between bins in the same location.',
   })
-  @ApiCreatedResponse({
-    type: InventorySuccessResponseDto,
+  @ApiOkResponse({
+    type: SuccessResponseDto,
     description: 'Move successful',
   })
   async moveStock(@Body() dto: MoveStockDto, @AuthUser() user: JwtUser) {
@@ -338,13 +316,14 @@ export class InventoryController {
   }
 
   @Post('adjust')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Adjust Stock manually',
     description: 'Manually adjust stock levels to match a physical count.',
   })
-  @ApiCreatedResponse({
-    type: InventorySuccessResponseDto,
+  @ApiOkResponse({
+    type: SuccessResponseDto,
     description: 'Adjustment successful',
   })
   async adjustStock(@Body() dto: AdjustStockDto, @AuthUser() user: JwtUser) {

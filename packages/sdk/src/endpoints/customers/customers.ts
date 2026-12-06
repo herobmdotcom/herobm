@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AgedBalancesPaginatedResponseDto,
@@ -16,14 +16,15 @@ import type {
   CustomerGroupsControllerFindAllParams,
   CustomerGroupsControllerFindOneParams,
   CustomerResponseDto,
-  CustomersControllerEmailDocument201,
+  CustomersControllerEmailDocument200,
   CustomersControllerFindAll200,
   CustomersControllerFindAllParams,
   CustomersControllerFindOneParams,
   CustomersControllerGetAgedBalancesParams,
+  CustomersControllerGetCreditAssessmentParams,
   DeleteCustomerGroupResponseDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   UpdateCustomerDto,
   UpdateCustomerGroupDto
 } from '../../model';
@@ -38,13 +39,58 @@ export type customersControllerFindAllResponse200 = {
   data: CustomersControllerFindAll200
   status: 200
 }
+
+export type customersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerFindAllResponseSuccess = (customersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerFindAllResponse = (customersControllerFindAllResponseSuccess)
+export type customersControllerFindAllResponseError = (customersControllerFindAllResponse400 | customersControllerFindAllResponse401 | customersControllerFindAllResponse403 | customersControllerFindAllResponse404 | customersControllerFindAllResponse409 | customersControllerFindAllResponse412 | customersControllerFindAllResponse422 | customersControllerFindAllResponse429 | customersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerFindAllUrl = (params?: CustomersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -58,12 +104,12 @@ export const getCustomersControllerFindAllUrl = (params?: CustomersControllerFin
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/customers?${stringifiedParams}` : `/customers`
+  return stringifiedParams.length > 0 ? `/api/customers?${stringifiedParams}` : `/api/customers`
 }
 
-export const customersControllerFindAll = async (params?: CustomersControllerFindAllParams, options?: RequestInit): Promise<customersControllerFindAllResponse> => {
+export const customersControllerFindAll = async (params?: CustomersControllerFindAllParams, options?: RequestInit): Promise<customersControllerFindAllResponseSuccess> => {
   
-  return customFetch<customersControllerFindAllResponse>(getCustomersControllerFindAllUrl(params),
+  return customFetch<customersControllerFindAllResponseSuccess>(getCustomersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -81,25 +127,70 @@ export type customersControllerCreateResponse201 = {
   data: CustomerResponseDto
   status: 201
 }
+
+export type customersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerCreateResponseSuccess = (customersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type customersControllerCreateResponse = (customersControllerCreateResponseSuccess)
+export type customersControllerCreateResponseError = (customersControllerCreateResponse400 | customersControllerCreateResponse401 | customersControllerCreateResponse403 | customersControllerCreateResponse404 | customersControllerCreateResponse409 | customersControllerCreateResponse412 | customersControllerCreateResponse422 | customersControllerCreateResponse429 | customersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerCreateUrl = () => {
 
 
   
 
-  return `/customers`
+  return `/api/customers`
 }
 
-export const customersControllerCreate = async (createCustomerDto: CreateCustomerDto, options?: RequestInit): Promise<customersControllerCreateResponse> => {
+export const customersControllerCreate = async (createCustomerDto: CreateCustomerDto, options?: RequestInit): Promise<customersControllerCreateResponseSuccess> => {
   
-  return customFetch<customersControllerCreateResponse>(getCustomersControllerCreateUrl(),
+  return customFetch<customersControllerCreateResponseSuccess>(getCustomersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -118,13 +209,58 @@ export type customersControllerGetAgedBalancesResponse200 = {
   data: AgedBalancesPaginatedResponseDto
   status: 200
 }
+
+export type customersControllerGetAgedBalancesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerGetAgedBalancesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerGetAgedBalancesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerGetAgedBalancesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerGetAgedBalancesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerGetAgedBalancesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerGetAgedBalancesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerGetAgedBalancesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerGetAgedBalancesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerGetAgedBalancesResponseSuccess = (customersControllerGetAgedBalancesResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerGetAgedBalancesResponse = (customersControllerGetAgedBalancesResponseSuccess)
+export type customersControllerGetAgedBalancesResponseError = (customersControllerGetAgedBalancesResponse400 | customersControllerGetAgedBalancesResponse401 | customersControllerGetAgedBalancesResponse403 | customersControllerGetAgedBalancesResponse404 | customersControllerGetAgedBalancesResponse409 | customersControllerGetAgedBalancesResponse412 | customersControllerGetAgedBalancesResponse422 | customersControllerGetAgedBalancesResponse429 | customersControllerGetAgedBalancesResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerGetAgedBalancesUrl = (params?: CustomersControllerGetAgedBalancesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -138,12 +274,12 @@ export const getCustomersControllerGetAgedBalancesUrl = (params?: CustomersContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/customers/aged-balances?${stringifiedParams}` : `/customers/aged-balances`
+  return stringifiedParams.length > 0 ? `/api/customers/aged-balances?${stringifiedParams}` : `/api/customers/aged-balances`
 }
 
-export const customersControllerGetAgedBalances = async (params?: CustomersControllerGetAgedBalancesParams, options?: RequestInit): Promise<customersControllerGetAgedBalancesResponse> => {
+export const customersControllerGetAgedBalances = async (params?: CustomersControllerGetAgedBalancesParams, options?: RequestInit): Promise<customersControllerGetAgedBalancesResponseSuccess> => {
   
-  return customFetch<customersControllerGetAgedBalancesResponse>(getCustomersControllerGetAgedBalancesUrl(params),
+  return customFetch<customersControllerGetAgedBalancesResponseSuccess>(getCustomersControllerGetAgedBalancesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -161,13 +297,58 @@ export type customersControllerFindOneResponse200 = {
   data: CustomerResponseDto
   status: 200
 }
+
+export type customersControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerFindOneResponseSuccess = (customersControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerFindOneResponse = (customersControllerFindOneResponseSuccess)
+export type customersControllerFindOneResponseError = (customersControllerFindOneResponse400 | customersControllerFindOneResponse401 | customersControllerFindOneResponse403 | customersControllerFindOneResponse404 | customersControllerFindOneResponse409 | customersControllerFindOneResponse412 | customersControllerFindOneResponse422 | customersControllerFindOneResponse429 | customersControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerFindOneUrl = (id: string,
     params?: CustomersControllerFindOneParams,) => {
@@ -182,13 +363,13 @@ export const getCustomersControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/customers/${id}?${stringifiedParams}` : `/customers/${id}`
+  return stringifiedParams.length > 0 ? `/api/customers/${id}?${stringifiedParams}` : `/api/customers/${id}`
 }
 
 export const customersControllerFindOne = async (id: string,
-    params?: CustomersControllerFindOneParams, options?: RequestInit): Promise<customersControllerFindOneResponse> => {
+    params?: CustomersControllerFindOneParams, options?: RequestInit): Promise<customersControllerFindOneResponseSuccess> => {
   
-  return customFetch<customersControllerFindOneResponse>(getCustomersControllerFindOneUrl(id,params),
+  return customFetch<customersControllerFindOneResponseSuccess>(getCustomersControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -206,26 +387,71 @@ export type customersControllerUpdateResponse200 = {
   data: CustomerResponseDto
   status: 200
 }
+
+export type customersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerUpdateResponseSuccess = (customersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerUpdateResponse = (customersControllerUpdateResponseSuccess)
+export type customersControllerUpdateResponseError = (customersControllerUpdateResponse400 | customersControllerUpdateResponse401 | customersControllerUpdateResponse403 | customersControllerUpdateResponse404 | customersControllerUpdateResponse409 | customersControllerUpdateResponse412 | customersControllerUpdateResponse422 | customersControllerUpdateResponse429 | customersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/customers/${id}`
+  return `/api/customers/${id}`
 }
 
 export const customersControllerUpdate = async (id: string,
-    updateCustomerDto: UpdateCustomerDto, options?: RequestInit): Promise<customersControllerUpdateResponse> => {
+    updateCustomerDto: UpdateCustomerDto, options?: RequestInit): Promise<customersControllerUpdateResponseSuccess> => {
   
-  return customFetch<customersControllerUpdateResponse>(getCustomersControllerUpdateUrl(id),
+  return customFetch<customersControllerUpdateResponseSuccess>(getCustomersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -244,25 +470,79 @@ export type customersControllerGetCreditAssessmentResponse200 = {
   data: CreditAssessmentResponseDto
   status: 200
 }
+
+export type customersControllerGetCreditAssessmentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerGetCreditAssessmentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerGetCreditAssessmentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerGetCreditAssessmentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerGetCreditAssessmentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerGetCreditAssessmentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerGetCreditAssessmentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerGetCreditAssessmentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerGetCreditAssessmentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerGetCreditAssessmentResponseSuccess = (customersControllerGetCreditAssessmentResponse200) & {
   headers: Headers;
 };
-;
+export type customersControllerGetCreditAssessmentResponseError = (customersControllerGetCreditAssessmentResponse400 | customersControllerGetCreditAssessmentResponse401 | customersControllerGetCreditAssessmentResponse403 | customersControllerGetCreditAssessmentResponse404 | customersControllerGetCreditAssessmentResponse409 | customersControllerGetCreditAssessmentResponse412 | customersControllerGetCreditAssessmentResponse422 | customersControllerGetCreditAssessmentResponse429 | customersControllerGetCreditAssessmentResponse500) & {
+  headers: Headers;
+};
 
-export type customersControllerGetCreditAssessmentResponse = (customersControllerGetCreditAssessmentResponseSuccess)
+export const getCustomersControllerGetCreditAssessmentUrl = (id: string,
+    params?: CustomersControllerGetCreditAssessmentParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getCustomersControllerGetCreditAssessmentUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/customers/${id}/credit-assessment`
+  return stringifiedParams.length > 0 ? `/api/customers/${id}/credit-assessment?${stringifiedParams}` : `/api/customers/${id}/credit-assessment`
 }
 
-export const customersControllerGetCreditAssessment = async (id: string, options?: RequestInit): Promise<customersControllerGetCreditAssessmentResponse> => {
+export const customersControllerGetCreditAssessment = async (id: string,
+    params?: CustomersControllerGetCreditAssessmentParams, options?: RequestInit): Promise<customersControllerGetCreditAssessmentResponseSuccess> => {
   
-  return customFetch<customersControllerGetCreditAssessmentResponse>(getCustomersControllerGetCreditAssessmentUrl(id),
+  return customFetch<customersControllerGetCreditAssessmentResponseSuccess>(getCustomersControllerGetCreditAssessmentUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -280,25 +560,70 @@ export type customersControllerBulkUpdateResponse200 = {
   data: BulkUpdateResponseDto
   status: 200
 }
+
+export type customersControllerBulkUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerBulkUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerBulkUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerBulkUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerBulkUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerBulkUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerBulkUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerBulkUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerBulkUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customersControllerBulkUpdateResponseSuccess = (customersControllerBulkUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerBulkUpdateResponse = (customersControllerBulkUpdateResponseSuccess)
+export type customersControllerBulkUpdateResponseError = (customersControllerBulkUpdateResponse400 | customersControllerBulkUpdateResponse401 | customersControllerBulkUpdateResponse403 | customersControllerBulkUpdateResponse404 | customersControllerBulkUpdateResponse409 | customersControllerBulkUpdateResponse412 | customersControllerBulkUpdateResponse422 | customersControllerBulkUpdateResponse429 | customersControllerBulkUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerBulkUpdateUrl = () => {
 
 
   
 
-  return `/customers/bulk-update`
+  return `/api/customers/bulk-update`
 }
 
-export const customersControllerBulkUpdate = async (bulkUpdateCustomersDto: BulkUpdateCustomersDto, options?: RequestInit): Promise<customersControllerBulkUpdateResponse> => {
+export const customersControllerBulkUpdate = async (bulkUpdateCustomersDto: BulkUpdateCustomersDto, options?: RequestInit): Promise<customersControllerBulkUpdateResponseSuccess> => {
   
-  return customFetch<customersControllerBulkUpdateResponse>(getCustomersControllerBulkUpdateUrl(),
+  return customFetch<customersControllerBulkUpdateResponseSuccess>(getCustomersControllerBulkUpdateUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -313,36 +638,79 @@ export const customersControllerBulkUpdate = async (bulkUpdateCustomersDto: Bulk
  * Archive a customer.
  * @summary Archive Customer
  */
-export type customersControllerArchiveResponse201 = {
+export type customersControllerArchiveResponse200 = {
   data: CustomerResponseDto
-  status: 201
+  status: 200
+}
+
+export type customersControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type customersControllerArchiveResponseSuccess = (customersControllerArchiveResponse201) & {
+export type customersControllerArchiveResponseSuccess = (customersControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerArchiveResponse = (customersControllerArchiveResponseSuccess)
+export type customersControllerArchiveResponseError = (customersControllerArchiveResponse400 | customersControllerArchiveResponse401 | customersControllerArchiveResponse403 | customersControllerArchiveResponse404 | customersControllerArchiveResponse409 | customersControllerArchiveResponse412 | customersControllerArchiveResponse422 | customersControllerArchiveResponse429 | customersControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/customers/${id}/archive`
+  return `/api/customers/${id}/archive`
 }
 
-export const customersControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<customersControllerArchiveResponse> => {
+export const customersControllerArchive = async (id: string, options?: RequestInit): Promise<customersControllerArchiveResponseSuccess> => {
   
-  return customFetch<customersControllerArchiveResponse>(getCustomersControllerArchiveUrl(id),
+  return customFetch<customersControllerArchiveResponseSuccess>(getCustomersControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -351,36 +719,79 @@ export const customersControllerArchive = async (id: string,
  * Unarchive a customer.
  * @summary Unarchive Customer
  */
-export type customersControllerUnarchiveResponse201 = {
+export type customersControllerUnarchiveResponse200 = {
   data: CustomerResponseDto
-  status: 201
+  status: 200
+}
+
+export type customersControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type customersControllerUnarchiveResponseSuccess = (customersControllerUnarchiveResponse201) & {
+export type customersControllerUnarchiveResponseSuccess = (customersControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerUnarchiveResponse = (customersControllerUnarchiveResponseSuccess)
+export type customersControllerUnarchiveResponseError = (customersControllerUnarchiveResponse400 | customersControllerUnarchiveResponse401 | customersControllerUnarchiveResponse403 | customersControllerUnarchiveResponse404 | customersControllerUnarchiveResponse409 | customersControllerUnarchiveResponse412 | customersControllerUnarchiveResponse422 | customersControllerUnarchiveResponse429 | customersControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/customers/${id}/unarchive`
+  return `/api/customers/${id}/unarchive`
 }
 
-export const customersControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<customersControllerUnarchiveResponse> => {
+export const customersControllerUnarchive = async (id: string, options?: RequestInit): Promise<customersControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<customersControllerUnarchiveResponse>(getCustomersControllerUnarchiveUrl(id),
+  return customFetch<customersControllerUnarchiveResponseSuccess>(getCustomersControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -389,30 +800,75 @@ export const customersControllerUnarchive = async (id: string,
  * Generates a Customer Statement PDF using the active customer statement template/hook and queues an email outbox message to the specified recipient.
  * @summary Email Customer Statement Document
  */
-export type customersControllerEmailDocumentResponse201 = {
-  data: CustomersControllerEmailDocument201
-  status: 201
+export type customersControllerEmailDocumentResponse200 = {
+  data: CustomersControllerEmailDocument200
+  status: 200
+}
+
+export type customersControllerEmailDocumentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customersControllerEmailDocumentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customersControllerEmailDocumentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customersControllerEmailDocumentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customersControllerEmailDocumentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customersControllerEmailDocumentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customersControllerEmailDocumentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customersControllerEmailDocumentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customersControllerEmailDocumentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type customersControllerEmailDocumentResponseSuccess = (customersControllerEmailDocumentResponse201) & {
+export type customersControllerEmailDocumentResponseSuccess = (customersControllerEmailDocumentResponse200) & {
   headers: Headers;
 };
-;
-
-export type customersControllerEmailDocumentResponse = (customersControllerEmailDocumentResponseSuccess)
+export type customersControllerEmailDocumentResponseError = (customersControllerEmailDocumentResponse400 | customersControllerEmailDocumentResponse401 | customersControllerEmailDocumentResponse403 | customersControllerEmailDocumentResponse404 | customersControllerEmailDocumentResponse409 | customersControllerEmailDocumentResponse412 | customersControllerEmailDocumentResponse422 | customersControllerEmailDocumentResponse429 | customersControllerEmailDocumentResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomersControllerEmailDocumentUrl = (id: string,) => {
 
 
   
 
-  return `/customers/${id}/email-document`
+  return `/api/customers/${id}/email-document`
 }
 
 export const customersControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<customersControllerEmailDocumentResponse> => {
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<customersControllerEmailDocumentResponseSuccess> => {
   
-  return customFetch<customersControllerEmailDocumentResponse>(getCustomersControllerEmailDocumentUrl(id),
+  return customFetch<customersControllerEmailDocumentResponseSuccess>(getCustomersControllerEmailDocumentUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -431,13 +887,58 @@ export type customerGroupsControllerFindAllResponse200 = {
   data: CustomerGroupResponseDto[]
   status: 200
 }
+
+export type customerGroupsControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customerGroupsControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customerGroupsControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customerGroupsControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customerGroupsControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customerGroupsControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customerGroupsControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customerGroupsControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customerGroupsControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customerGroupsControllerFindAllResponseSuccess = (customerGroupsControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type customerGroupsControllerFindAllResponse = (customerGroupsControllerFindAllResponseSuccess)
+export type customerGroupsControllerFindAllResponseError = (customerGroupsControllerFindAllResponse400 | customerGroupsControllerFindAllResponse401 | customerGroupsControllerFindAllResponse403 | customerGroupsControllerFindAllResponse404 | customerGroupsControllerFindAllResponse409 | customerGroupsControllerFindAllResponse412 | customerGroupsControllerFindAllResponse422 | customerGroupsControllerFindAllResponse429 | customerGroupsControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomerGroupsControllerFindAllUrl = (params?: CustomerGroupsControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -451,12 +952,12 @@ export const getCustomerGroupsControllerFindAllUrl = (params?: CustomerGroupsCon
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/customer-groups?${stringifiedParams}` : `/customer-groups`
+  return stringifiedParams.length > 0 ? `/api/customer-groups?${stringifiedParams}` : `/api/customer-groups`
 }
 
-export const customerGroupsControllerFindAll = async (params?: CustomerGroupsControllerFindAllParams, options?: RequestInit): Promise<customerGroupsControllerFindAllResponse> => {
+export const customerGroupsControllerFindAll = async (params?: CustomerGroupsControllerFindAllParams, options?: RequestInit): Promise<customerGroupsControllerFindAllResponseSuccess> => {
   
-  return customFetch<customerGroupsControllerFindAllResponse>(getCustomerGroupsControllerFindAllUrl(params),
+  return customFetch<customerGroupsControllerFindAllResponseSuccess>(getCustomerGroupsControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -474,25 +975,70 @@ export type customerGroupsControllerCreateResponse201 = {
   data: CustomerGroupResponseDto
   status: 201
 }
+
+export type customerGroupsControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customerGroupsControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customerGroupsControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customerGroupsControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customerGroupsControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customerGroupsControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customerGroupsControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customerGroupsControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customerGroupsControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customerGroupsControllerCreateResponseSuccess = (customerGroupsControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type customerGroupsControllerCreateResponse = (customerGroupsControllerCreateResponseSuccess)
+export type customerGroupsControllerCreateResponseError = (customerGroupsControllerCreateResponse400 | customerGroupsControllerCreateResponse401 | customerGroupsControllerCreateResponse403 | customerGroupsControllerCreateResponse404 | customerGroupsControllerCreateResponse409 | customerGroupsControllerCreateResponse412 | customerGroupsControllerCreateResponse422 | customerGroupsControllerCreateResponse429 | customerGroupsControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomerGroupsControllerCreateUrl = () => {
 
 
   
 
-  return `/customer-groups`
+  return `/api/customer-groups`
 }
 
-export const customerGroupsControllerCreate = async (createCustomerGroupDto: CreateCustomerGroupDto, options?: RequestInit): Promise<customerGroupsControllerCreateResponse> => {
+export const customerGroupsControllerCreate = async (createCustomerGroupDto: CreateCustomerGroupDto, options?: RequestInit): Promise<customerGroupsControllerCreateResponseSuccess> => {
   
-  return customFetch<customerGroupsControllerCreateResponse>(getCustomerGroupsControllerCreateUrl(),
+  return customFetch<customerGroupsControllerCreateResponseSuccess>(getCustomerGroupsControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -511,13 +1057,58 @@ export type customerGroupsControllerFindOneResponse200 = {
   data: CustomerGroupResponseDto
   status: 200
 }
+
+export type customerGroupsControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customerGroupsControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customerGroupsControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customerGroupsControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customerGroupsControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customerGroupsControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customerGroupsControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customerGroupsControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customerGroupsControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customerGroupsControllerFindOneResponseSuccess = (customerGroupsControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type customerGroupsControllerFindOneResponse = (customerGroupsControllerFindOneResponseSuccess)
+export type customerGroupsControllerFindOneResponseError = (customerGroupsControllerFindOneResponse400 | customerGroupsControllerFindOneResponse401 | customerGroupsControllerFindOneResponse403 | customerGroupsControllerFindOneResponse404 | customerGroupsControllerFindOneResponse409 | customerGroupsControllerFindOneResponse412 | customerGroupsControllerFindOneResponse422 | customerGroupsControllerFindOneResponse429 | customerGroupsControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomerGroupsControllerFindOneUrl = (id: string,
     params?: CustomerGroupsControllerFindOneParams,) => {
@@ -532,13 +1123,13 @@ export const getCustomerGroupsControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/customer-groups/${id}?${stringifiedParams}` : `/customer-groups/${id}`
+  return stringifiedParams.length > 0 ? `/api/customer-groups/${id}?${stringifiedParams}` : `/api/customer-groups/${id}`
 }
 
 export const customerGroupsControllerFindOne = async (id: string,
-    params?: CustomerGroupsControllerFindOneParams, options?: RequestInit): Promise<customerGroupsControllerFindOneResponse> => {
+    params?: CustomerGroupsControllerFindOneParams, options?: RequestInit): Promise<customerGroupsControllerFindOneResponseSuccess> => {
   
-  return customFetch<customerGroupsControllerFindOneResponse>(getCustomerGroupsControllerFindOneUrl(id,params),
+  return customFetch<customerGroupsControllerFindOneResponseSuccess>(getCustomerGroupsControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -556,26 +1147,71 @@ export type customerGroupsControllerUpdateResponse200 = {
   data: CustomerGroupResponseDto
   status: 200
 }
+
+export type customerGroupsControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customerGroupsControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customerGroupsControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customerGroupsControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customerGroupsControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customerGroupsControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customerGroupsControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customerGroupsControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customerGroupsControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customerGroupsControllerUpdateResponseSuccess = (customerGroupsControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type customerGroupsControllerUpdateResponse = (customerGroupsControllerUpdateResponseSuccess)
+export type customerGroupsControllerUpdateResponseError = (customerGroupsControllerUpdateResponse400 | customerGroupsControllerUpdateResponse401 | customerGroupsControllerUpdateResponse403 | customerGroupsControllerUpdateResponse404 | customerGroupsControllerUpdateResponse409 | customerGroupsControllerUpdateResponse412 | customerGroupsControllerUpdateResponse422 | customerGroupsControllerUpdateResponse429 | customerGroupsControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomerGroupsControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/customer-groups/${id}`
+  return `/api/customer-groups/${id}`
 }
 
 export const customerGroupsControllerUpdate = async (id: string,
-    updateCustomerGroupDto: UpdateCustomerGroupDto, options?: RequestInit): Promise<customerGroupsControllerUpdateResponse> => {
+    updateCustomerGroupDto: UpdateCustomerGroupDto, options?: RequestInit): Promise<customerGroupsControllerUpdateResponseSuccess> => {
   
-  return customFetch<customerGroupsControllerUpdateResponse>(getCustomerGroupsControllerUpdateUrl(id),
+  return customFetch<customerGroupsControllerUpdateResponseSuccess>(getCustomerGroupsControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -594,25 +1230,70 @@ export type customerGroupsControllerRemoveResponse200 = {
   data: DeleteCustomerGroupResponseDto
   status: 200
 }
+
+export type customerGroupsControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type customerGroupsControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type customerGroupsControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type customerGroupsControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type customerGroupsControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type customerGroupsControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type customerGroupsControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type customerGroupsControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type customerGroupsControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type customerGroupsControllerRemoveResponseSuccess = (customerGroupsControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type customerGroupsControllerRemoveResponse = (customerGroupsControllerRemoveResponseSuccess)
+export type customerGroupsControllerRemoveResponseError = (customerGroupsControllerRemoveResponse400 | customerGroupsControllerRemoveResponse401 | customerGroupsControllerRemoveResponse403 | customerGroupsControllerRemoveResponse404 | customerGroupsControllerRemoveResponse409 | customerGroupsControllerRemoveResponse412 | customerGroupsControllerRemoveResponse422 | customerGroupsControllerRemoveResponse429 | customerGroupsControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getCustomerGroupsControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/customer-groups/${id}`
+  return `/api/customer-groups/${id}`
 }
 
-export const customerGroupsControllerRemove = async (id: string, options?: RequestInit): Promise<customerGroupsControllerRemoveResponse> => {
+export const customerGroupsControllerRemove = async (id: string, options?: RequestInit): Promise<customerGroupsControllerRemoveResponseSuccess> => {
   
-  return customFetch<customerGroupsControllerRemoveResponse>(getCustomerGroupsControllerRemoveUrl(id),
+  return customFetch<customerGroupsControllerRemoveResponseSuccess>(getCustomerGroupsControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'

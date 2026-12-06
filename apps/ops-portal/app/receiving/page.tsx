@@ -214,7 +214,7 @@ export default function GoodsReceivedListPage() {
         }
 
         try {
-            await api.goodsReceivedControllerCancelReception(receiptId as string, {});
+            await api.goodsReceivedControllerCancelReception(receiptId as string);
             triggerRefresh();
             setSelectedRows([]);
         } catch (err: unknown) {

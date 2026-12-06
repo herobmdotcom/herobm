@@ -49,6 +49,40 @@ jest.mock('@/hooks/useDocumentTitle', () => ({
   useDocumentTitle: jest.fn(),
 }));
 
+jest.mock('@/components/shared/DetailTabGrid', () => ({
+  __esModule: true,
+  default: ({
+    title,
+    endpoint,
+    columns,
+    headerActions,
+    rowHref,
+  }: {
+    title: React.ReactNode;
+    endpoint: string;
+    columns?: Array<{ field?: string; colId?: string; hide?: boolean }>;
+    headerActions?: React.ReactNode;
+    rowHref?: (row: Record<string, string>) => string;
+  }) => (
+    <div
+      data-testid="detail-tab-grid"
+      data-endpoint={endpoint}
+      data-visible-columns={(columns || [])
+        .filter((col) => !col.hide)
+        .map((col) => col.field || col.colId || '')
+        .join(',')}
+      data-sample-row-href={
+        rowHref
+          ? rowHref({ invoiceId: 'inv-1', salesOrderId: 'so-1', creditNoteId: 'cn-1' })
+          : ''
+      }
+    >
+      <h2>{title}</h2>
+      {headerActions}
+    </div>
+  ),
+}));
+
 jest.mock('../useCustomer', () => ({
   useAccount: () => ({
     customer: {
@@ -151,5 +185,90 @@ describe('AccountDetailPage', () => {
         screen.getByRole('heading', { name: 'Email Overdue Notice' }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('toggles Orders tab between By Order and By Part views', async () => {
+    render(<AccountDetailPage params={Promise.resolve({ id: 'cust-1' })} />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'customers.orders' })[0]);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('detail-tab-grid')).toHaveAttribute(
+        'data-endpoint',
+        '/api/sales-orders?customerId=cust-1&limit=50',
+      );
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'customers.historyViews.byPart' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('detail-tab-grid')).toHaveAttribute(
+        'data-endpoint',
+        '/api/sales-orders/lines?customerId=cust-1&limit=50',
+      );
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'customers.historyViews.byOrder' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('detail-tab-grid')).toHaveAttribute(
+        'data-endpoint',
+        '/api/sales-orders?customerId=cust-1&limit=50',
+      );
+    });
+  });
+
+  it('toggles Invoices tab between By Invoice and By Part views and links invoice rows to the invoice detail page', async () => {
+    render(<AccountDetailPage params={Promise.resolve({ id: 'cust-1' })} />);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'customers.invoices' })[0]);
+
+    await waitFor(() => {
+      const grid = screen.getByTestId('detail-tab-grid');
+      expect(grid).toHaveAttribute(
+        'data-endpoint',
+        '/api/sales-invoices?customerId=cust-1&days=0&limit=50',
+      );
+      expect(grid).toHaveAttribute(
+        'data-visible-columns',
+        'invoiceNumber,orderNumber,stateCode,customerOrderNumber,totalAmount,createdOn',
+      );
+      expect(grid).toHaveAttribute('data-sample-row-href', '/sales-invoices/inv-1');
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'customers.historyViews.byPart' }));
+
+    await waitFor(() => {
+      const grid = screen.getByTestId('detail-tab-grid');
+      expect(grid).toHaveAttribute(
+        'data-endpoint',
+        '/api/sales-invoices/lines?customerId=cust-1&days=0&limit=50',
+      );
+      expect(grid).toHaveAttribute('data-sample-row-href', '/sales-invoices/inv-1');
+    });
+  });
+
+  it('places Projects as the last tab', () => {
+    render(<AccountDetailPage params={Promise.resolve({ id: 'cust-1' })} />);
+
+    const expectedOrder = [
+      'customers.overview',
+      'Contacts',
+      'Delivery',
+      'customers.orders',
+      'customers.invoices',
+      'Credit Notes',
+      'Payments',
+      'title',
+    ];
+
+    const navButtons = screen
+      .getAllByRole('button')
+      .map((btn) => btn.textContent?.trim())
+      .filter((text): text is string => Boolean(text && expectedOrder.includes(text)));
+
+    // Deduplicate consecutive or mobile/desktop duplicates by taking first occurrence order
+    const uniqueOrder = Array.from(new Set(navButtons));
+    expect(uniqueOrder).toEqual(expectedOrder);
   });
 });

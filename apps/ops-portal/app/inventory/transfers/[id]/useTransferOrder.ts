@@ -95,7 +95,7 @@ export function useTransferOrder(id: string) {
   const shipOrder = async () => {
     try {
       setSaving(true);
-      await api.transfersControllerShipTransferOrder(id, {} as unknown as import('@herobm/sdk').EmptyBodyDto);
+      await api.transfersControllerShipTransferOrder(id);
       await loadOrder();
     } catch (e: unknown) {
       setError(getErrorMessage(e) || 'Failed to ship order');
@@ -107,7 +107,7 @@ export function useTransferOrder(id: string) {
   const cancelOrder = async () => {
     try {
       setSaving(true);
-      await api.transfersControllerCancelTransferOrder(id, {} as unknown as import('@herobm/sdk').EmptyBodyDto);
+      await api.transfersControllerCancelTransferOrder(id);
       await loadOrder();
     } catch (e: unknown) {
       setError(getErrorMessage(e) || 'Failed to cancel order');
@@ -131,7 +131,7 @@ export function useTransferOrder(id: string) {
   const cancelShipment = async () => {
     try {
       setSaving(true);
-      await api.transfersControllerCancelTransferOrderShipment(id, {} as unknown as import('@herobm/sdk').EmptyBodyDto);
+      await api.transfersControllerCancelTransferOrderShipment(id);
       await loadOrder();
     } catch (e: unknown) {
       setError(getErrorMessage(e) || 'Failed to cancel shipment');

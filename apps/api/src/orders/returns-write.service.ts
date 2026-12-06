@@ -42,10 +42,13 @@ import { AuditMode, calculateAuditTrail } from '../common/audit';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import { SalesReturnsListQueryDto } from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { GlService } from '../gl/gl.service';
@@ -78,6 +81,7 @@ import {
 } from './dto';
 import { validateReturnQuantity } from './returns-math.utils';
 import {
+  buildReturnRequiresCreditCondition,
   generateReturnNumber,
   getAlreadyReturnedQty,
   recalculateSalesReturnWac,
@@ -1152,43 +1156,28 @@ export class ReturnsWriteService {
    * List all returns globally, optionally filtered by state, location, search, and customer.
    */
   async findGlobal(
-    query?: PaginationQuery | string,
+    query?: SalesReturnsListQueryDto | string,
     stateCode?: string,
     locationId?: string,
+    requireCredit?: boolean,
   ) {
-    const queryObj =
+    const queryObj: SalesReturnsListQueryDto | undefined =
       typeof query === 'object' && query !== null ? query : undefined;
     const { limit, cursor, direction, searchTerm, customerId } =
-      parsePagination(queryObj);
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      returnId: assertValidUuid,
+    });
 
     const targetState =
-      (typeof query === 'string' ? query : queryObj?.state) || stateCode;
-    const targetLoc = locationId;
+      (typeof query === 'string'
+        ? query
+        : (queryObj?.state ?? queryObj?.stateCode)) || stateCode;
+    const targetLoc = queryObj?.locationId || locationId;
     const targetCustomer = queryObj?.customerId || customerId;
-
-    let qb = this.db
-      .select({
-        ...getTableColumns(salesOrderReturns),
-        orderNumber: salesOrders.orderNumber,
-        salesOrderNumber: salesOrders.orderNumber,
-        customerId: coreAccounts.customerId,
-        customerNumber: coreAccounts.customerNumber,
-        customerName: organizations.name,
-      })
-      .from(salesOrderReturns)
-      .leftJoin(
-        salesOrders,
-        eq(salesOrderReturns.salesOrderId, salesOrders.salesOrderId),
-      )
-      .leftJoin(
-        coreAccounts,
-        eq(salesOrders.customerId, coreAccounts.customerId),
-      )
-      .leftJoin(
-        organizations,
-        eq(coreAccounts.organizationId, organizations.organizationId),
-      )
-      .$dynamic();
+    const effectiveRequireCredit =
+      requireCredit ?? queryObj?.requireCredit ?? false;
 
     const conditions = [];
 
@@ -1230,9 +1219,62 @@ export class ReturnsWriteService {
       );
     }
 
-    if (conditions.length > 0) {
-      qb = qb.where(and(...conditions));
+    if (effectiveRequireCredit) {
+      conditions.push(buildReturnRequiresCreditCondition());
     }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    let qb = this.db
+      .select({
+        ...getTableColumns(salesOrderReturns),
+        createdOnCursor: sql<string>`to_char(${salesOrderReturns.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        orderNumber: salesOrders.orderNumber,
+        salesOrderNumber: salesOrders.orderNumber,
+        customerId: coreAccounts.customerId,
+        customerNumber: coreAccounts.customerNumber,
+        customerName: organizations.name,
+      })
+      .from(salesOrderReturns)
+      .leftJoin(
+        salesOrders,
+        eq(salesOrderReturns.salesOrderId, salesOrders.salesOrderId),
+      )
+      .leftJoin(
+        coreAccounts,
+        eq(salesOrders.customerId, coreAccounts.customerId),
+      )
+      .leftJoin(
+        organizations,
+        eq(coreAccounts.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+
+    if (whereClause) {
+      qb = qb.where(whereClause);
+    }
+
+    let countQb = this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(salesOrderReturns)
+      .leftJoin(
+        salesOrders,
+        eq(salesOrderReturns.salesOrderId, salesOrders.salesOrderId),
+      )
+      .leftJoin(
+        coreAccounts,
+        eq(salesOrders.customerId, coreAccounts.customerId),
+      )
+      .leftJoin(
+        organizations,
+        eq(coreAccounts.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
+    }
+    const [{ count }] = await countQb;
+    const total = Number(count || 0);
 
     const {
       data: returns,
@@ -1241,20 +1283,20 @@ export class ReturnsWriteService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { createdOn: string; returnId: string } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const dateOp = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`<` : sql`>`;
-        return q.where(
-          or(
-            sql`${salesOrderReturns.createdOn} ${dateOp} ${c.createdOn}`,
-            and(
-              sql`${salesOrderReturns.createdOn} = ${c.createdOn}`,
-              sql`${salesOrderReturns.returnId} ${idOp} ${c.returnId}`,
-            ),
+        const cursorCond = or(
+          sql`${salesOrderReturns.createdOn} ${dateOp} ${cursorTs}`,
+          and(
+            sql`${salesOrderReturns.createdOn} = ${cursorTs}`,
+            sql`${salesOrderReturns.returnId} ${idOp} ${c.returnId}`,
           ),
         );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
       },
       applyOrderBy: (q, dir) => {
         const order = dir === 'next' ? desc : asc;
@@ -1264,13 +1306,13 @@ export class ReturnsWriteService {
         );
       },
       encodeRow: (row) => ({
-        createdOn: row.createdOn,
+        createdOn: row.createdOnCursor,
         returnId: row.returnId,
       }),
     });
 
     if (returns.length === 0) {
-      return { data: [], limit, nextCursor, prevCursor };
+      return { data: [], limit, total, nextCursor, prevCursor };
     }
 
     const returnIds = returns.map((r) => r.returnId);
@@ -1330,7 +1372,7 @@ export class ReturnsWriteService {
       });
     }
 
-    const result = returns.map((r) => ({
+    const result = returns.map(({ createdOnCursor: _c, ...r }) => ({
       ...r,
       lines: linesByReturn.get(r.returnId) || [],
     }));
@@ -1338,6 +1380,7 @@ export class ReturnsWriteService {
     return {
       data: result,
       limit,
+      total,
       nextCursor,
       prevCursor,
     };

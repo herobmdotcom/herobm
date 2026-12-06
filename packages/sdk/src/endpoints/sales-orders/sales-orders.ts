@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   ChangeOrderStateDto,
@@ -11,14 +11,17 @@ import type {
   CreateOrderLineDto,
   DirectFulfillmentResponseDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   FulfillDirectOrderDto,
   OrderResponseDto,
-  OrdersControllerEmailDocument201,
+  OrdersControllerEmailDocument200,
   OrdersControllerFindAll200,
   OrdersControllerFindAllParams,
   OrdersControllerFindOneParams,
+  OrdersControllerFindOrderLines200,
+  OrdersControllerFindOrderLinesParams,
   OrdersControllerGetProductPricingHistoryParams,
+  OrdersControllerGetSettingsParams,
   OverrideCreditHoldDto,
   PaginatedPricingHistoryResponseDto,
   ReorderOrderLinesDto,
@@ -38,25 +41,77 @@ export type ordersControllerGetSettingsResponse200 = {
   data: SalesSettingsResponseDto
   status: 200
 }
+
+export type ordersControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerGetSettingsResponseSuccess = (ordersControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type ordersControllerGetSettingsResponseError = (ordersControllerGetSettingsResponse400 | ordersControllerGetSettingsResponse401 | ordersControllerGetSettingsResponse403 | ordersControllerGetSettingsResponse404 | ordersControllerGetSettingsResponse409 | ordersControllerGetSettingsResponse412 | ordersControllerGetSettingsResponse422 | ordersControllerGetSettingsResponse429 | ordersControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type ordersControllerGetSettingsResponse = (ordersControllerGetSettingsResponseSuccess)
+export const getOrdersControllerGetSettingsUrl = (params?: OrdersControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOrdersControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-orders/settings`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/settings?${stringifiedParams}` : `/api/sales-orders/settings`
 }
 
-export const ordersControllerGetSettings = async ( options?: RequestInit): Promise<ordersControllerGetSettingsResponse> => {
+export const ordersControllerGetSettings = async (params?: OrdersControllerGetSettingsParams, options?: RequestInit): Promise<ordersControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<ordersControllerGetSettingsResponse>(getOrdersControllerGetSettingsUrl(),
+  return customFetch<ordersControllerGetSettingsResponseSuccess>(getOrdersControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -74,25 +129,70 @@ export type ordersControllerUpdateSettingsResponse200 = {
   data: SalesSettingsResponseDto
   status: 200
 }
+
+export type ordersControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerUpdateSettingsResponseSuccess = (ordersControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerUpdateSettingsResponse = (ordersControllerUpdateSettingsResponseSuccess)
+export type ordersControllerUpdateSettingsResponseError = (ordersControllerUpdateSettingsResponse400 | ordersControllerUpdateSettingsResponse401 | ordersControllerUpdateSettingsResponse403 | ordersControllerUpdateSettingsResponse404 | ordersControllerUpdateSettingsResponse409 | ordersControllerUpdateSettingsResponse412 | ordersControllerUpdateSettingsResponse422 | ordersControllerUpdateSettingsResponse429 | ordersControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/sales-orders/settings`
+  return `/api/sales-orders/settings`
 }
 
-export const ordersControllerUpdateSettings = async (updateSalesSettingsDto: UpdateSalesSettingsDto, options?: RequestInit): Promise<ordersControllerUpdateSettingsResponse> => {
+export const ordersControllerUpdateSettings = async (updateSalesSettingsDto: UpdateSalesSettingsDto, options?: RequestInit): Promise<ordersControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<ordersControllerUpdateSettingsResponse>(getOrdersControllerUpdateSettingsUrl(),
+  return customFetch<ordersControllerUpdateSettingsResponseSuccess>(getOrdersControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -111,13 +211,58 @@ export type ordersControllerFindAllResponse200 = {
   data: OrdersControllerFindAll200
   status: 200
 }
+
+export type ordersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerFindAllResponseSuccess = (ordersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerFindAllResponse = (ordersControllerFindAllResponseSuccess)
+export type ordersControllerFindAllResponseError = (ordersControllerFindAllResponse400 | ordersControllerFindAllResponse401 | ordersControllerFindAllResponse403 | ordersControllerFindAllResponse404 | ordersControllerFindAllResponse409 | ordersControllerFindAllResponse412 | ordersControllerFindAllResponse422 | ordersControllerFindAllResponse429 | ordersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerFindAllUrl = (params?: OrdersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -131,12 +276,12 @@ export const getOrdersControllerFindAllUrl = (params?: OrdersControllerFindAllPa
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-orders?${stringifiedParams}` : `/sales-orders`
+  return stringifiedParams.length > 0 ? `/api/sales-orders?${stringifiedParams}` : `/api/sales-orders`
 }
 
-export const ordersControllerFindAll = async (params?: OrdersControllerFindAllParams, options?: RequestInit): Promise<ordersControllerFindAllResponse> => {
+export const ordersControllerFindAll = async (params?: OrdersControllerFindAllParams, options?: RequestInit): Promise<ordersControllerFindAllResponseSuccess> => {
   
-  return customFetch<ordersControllerFindAllResponse>(getOrdersControllerFindAllUrl(params),
+  return customFetch<ordersControllerFindAllResponseSuccess>(getOrdersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -154,25 +299,70 @@ export type ordersControllerCreateResponse201 = {
   data: OrderResponseDto
   status: 201
 }
+
+export type ordersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerCreateResponseSuccess = (ordersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerCreateResponse = (ordersControllerCreateResponseSuccess)
+export type ordersControllerCreateResponseError = (ordersControllerCreateResponse400 | ordersControllerCreateResponse401 | ordersControllerCreateResponse403 | ordersControllerCreateResponse404 | ordersControllerCreateResponse409 | ordersControllerCreateResponse412 | ordersControllerCreateResponse422 | ordersControllerCreateResponse429 | ordersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerCreateUrl = () => {
 
 
   
 
-  return `/sales-orders`
+  return `/api/sales-orders`
 }
 
-export const ordersControllerCreate = async (createOrderDto: CreateOrderDto, options?: RequestInit): Promise<ordersControllerCreateResponse> => {
+export const ordersControllerCreate = async (createOrderDto: CreateOrderDto, options?: RequestInit): Promise<ordersControllerCreateResponseSuccess> => {
   
-  return customFetch<ordersControllerCreateResponse>(getOrdersControllerCreateUrl(),
+  return customFetch<ordersControllerCreateResponseSuccess>(getOrdersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -191,13 +381,58 @@ export type ordersControllerGetProductPricingHistoryResponse200 = {
   data: PaginatedPricingHistoryResponseDto
   status: 200
 }
+
+export type ordersControllerGetProductPricingHistoryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerGetProductPricingHistoryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerGetProductPricingHistoryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerGetProductPricingHistoryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerGetProductPricingHistoryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerGetProductPricingHistoryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerGetProductPricingHistoryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerGetProductPricingHistoryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerGetProductPricingHistoryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerGetProductPricingHistoryResponseSuccess = (ordersControllerGetProductPricingHistoryResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerGetProductPricingHistoryResponse = (ordersControllerGetProductPricingHistoryResponseSuccess)
+export type ordersControllerGetProductPricingHistoryResponseError = (ordersControllerGetProductPricingHistoryResponse400 | ordersControllerGetProductPricingHistoryResponse401 | ordersControllerGetProductPricingHistoryResponse403 | ordersControllerGetProductPricingHistoryResponse404 | ordersControllerGetProductPricingHistoryResponse409 | ordersControllerGetProductPricingHistoryResponse412 | ordersControllerGetProductPricingHistoryResponse422 | ordersControllerGetProductPricingHistoryResponse429 | ordersControllerGetProductPricingHistoryResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerGetProductPricingHistoryUrl = (params: OrdersControllerGetProductPricingHistoryParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -211,12 +446,100 @@ export const getOrdersControllerGetProductPricingHistoryUrl = (params: OrdersCon
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-orders/pricing-history?${stringifiedParams}` : `/sales-orders/pricing-history`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/pricing-history?${stringifiedParams}` : `/api/sales-orders/pricing-history`
 }
 
-export const ordersControllerGetProductPricingHistory = async (params: OrdersControllerGetProductPricingHistoryParams, options?: RequestInit): Promise<ordersControllerGetProductPricingHistoryResponse> => {
+export const ordersControllerGetProductPricingHistory = async (params: OrdersControllerGetProductPricingHistoryParams, options?: RequestInit): Promise<ordersControllerGetProductPricingHistoryResponseSuccess> => {
   
-  return customFetch<ordersControllerGetProductPricingHistoryResponse>(getOrdersControllerGetProductPricingHistoryUrl(params),
+  return customFetch<ordersControllerGetProductPricingHistoryResponseSuccess>(getOrdersControllerGetProductPricingHistoryUrl(params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+/**
+ * Retrieve a paginated list of sales order line items across orders, optionally filtered by customer or product.
+ * @summary List Sales Order Lines
+ */
+export type ordersControllerFindOrderLinesResponse200 = {
+  data: OrdersControllerFindOrderLines200
+  status: 200
+}
+
+export type ordersControllerFindOrderLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerFindOrderLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerFindOrderLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerFindOrderLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerFindOrderLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerFindOrderLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerFindOrderLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerFindOrderLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerFindOrderLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type ordersControllerFindOrderLinesResponseSuccess = (ordersControllerFindOrderLinesResponse200) & {
+  headers: Headers;
+};
+export type ordersControllerFindOrderLinesResponseError = (ordersControllerFindOrderLinesResponse400 | ordersControllerFindOrderLinesResponse401 | ordersControllerFindOrderLinesResponse403 | ordersControllerFindOrderLinesResponse404 | ordersControllerFindOrderLinesResponse409 | ordersControllerFindOrderLinesResponse412 | ordersControllerFindOrderLinesResponse422 | ordersControllerFindOrderLinesResponse429 | ordersControllerFindOrderLinesResponse500) & {
+  headers: Headers;
+};
+
+export const getOrdersControllerFindOrderLinesUrl = (params?: OrdersControllerFindOrderLinesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sales-orders/lines?${stringifiedParams}` : `/api/sales-orders/lines`
+}
+
+export const ordersControllerFindOrderLines = async (params?: OrdersControllerFindOrderLinesParams, options?: RequestInit): Promise<ordersControllerFindOrderLinesResponseSuccess> => {
+  
+  return customFetch<ordersControllerFindOrderLinesResponseSuccess>(getOrdersControllerFindOrderLinesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -230,36 +553,79 @@ export const ordersControllerGetProductPricingHistory = async (params: OrdersCon
  * Manually trigger an external tax calculation for the order.
  * @summary Calculate Taxes
  */
-export type ordersControllerTriggerTaxCalculationResponse201 = {
+export type ordersControllerTriggerTaxCalculationResponse200 = {
   data: OrderResponseDto
-  status: 201
+  status: 200
+}
+
+export type ordersControllerTriggerTaxCalculationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerTriggerTaxCalculationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerTriggerTaxCalculationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerTriggerTaxCalculationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerTriggerTaxCalculationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerTriggerTaxCalculationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerTriggerTaxCalculationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerTriggerTaxCalculationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerTriggerTaxCalculationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type ordersControllerTriggerTaxCalculationResponseSuccess = (ordersControllerTriggerTaxCalculationResponse201) & {
+export type ordersControllerTriggerTaxCalculationResponseSuccess = (ordersControllerTriggerTaxCalculationResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerTriggerTaxCalculationResponse = (ordersControllerTriggerTaxCalculationResponseSuccess)
+export type ordersControllerTriggerTaxCalculationResponseError = (ordersControllerTriggerTaxCalculationResponse400 | ordersControllerTriggerTaxCalculationResponse401 | ordersControllerTriggerTaxCalculationResponse403 | ordersControllerTriggerTaxCalculationResponse404 | ordersControllerTriggerTaxCalculationResponse409 | ordersControllerTriggerTaxCalculationResponse412 | ordersControllerTriggerTaxCalculationResponse422 | ordersControllerTriggerTaxCalculationResponse429 | ordersControllerTriggerTaxCalculationResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerTriggerTaxCalculationUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/tax`
+  return `/api/sales-orders/${id}/tax`
 }
 
-export const ordersControllerTriggerTaxCalculation = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<ordersControllerTriggerTaxCalculationResponse> => {
+export const ordersControllerTriggerTaxCalculation = async (id: string, options?: RequestInit): Promise<ordersControllerTriggerTaxCalculationResponseSuccess> => {
   
-  return customFetch<ordersControllerTriggerTaxCalculationResponse>(getOrdersControllerTriggerTaxCalculationUrl(id),
+  return customFetch<ordersControllerTriggerTaxCalculationResponseSuccess>(getOrdersControllerTriggerTaxCalculationUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -268,30 +634,75 @@ export const ordersControllerTriggerTaxCalculation = async (id: string,
  * Generates a Document PDF and queues it to be emailed to the customer.
  * @summary Email Document
  */
-export type ordersControllerEmailDocumentResponse201 = {
-  data: OrdersControllerEmailDocument201
-  status: 201
+export type ordersControllerEmailDocumentResponse200 = {
+  data: OrdersControllerEmailDocument200
+  status: 200
+}
+
+export type ordersControllerEmailDocumentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerEmailDocumentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerEmailDocumentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerEmailDocumentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerEmailDocumentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerEmailDocumentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerEmailDocumentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerEmailDocumentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerEmailDocumentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type ordersControllerEmailDocumentResponseSuccess = (ordersControllerEmailDocumentResponse201) & {
+export type ordersControllerEmailDocumentResponseSuccess = (ordersControllerEmailDocumentResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerEmailDocumentResponse = (ordersControllerEmailDocumentResponseSuccess)
+export type ordersControllerEmailDocumentResponseError = (ordersControllerEmailDocumentResponse400 | ordersControllerEmailDocumentResponse401 | ordersControllerEmailDocumentResponse403 | ordersControllerEmailDocumentResponse404 | ordersControllerEmailDocumentResponse409 | ordersControllerEmailDocumentResponse412 | ordersControllerEmailDocumentResponse422 | ordersControllerEmailDocumentResponse429 | ordersControllerEmailDocumentResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerEmailDocumentUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/email-document`
+  return `/api/sales-orders/${id}/email-document`
 }
 
 export const ordersControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<ordersControllerEmailDocumentResponse> => {
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<ordersControllerEmailDocumentResponseSuccess> => {
   
-  return customFetch<ordersControllerEmailDocumentResponse>(getOrdersControllerEmailDocumentUrl(id),
+  return customFetch<ordersControllerEmailDocumentResponseSuccess>(getOrdersControllerEmailDocumentUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -310,26 +721,71 @@ export type ordersControllerChangeStateResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerChangeStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerChangeStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerChangeStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerChangeStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerChangeStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerChangeStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerChangeStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerChangeStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerChangeStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerChangeStateResponseSuccess = (ordersControllerChangeStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerChangeStateResponse = (ordersControllerChangeStateResponseSuccess)
+export type ordersControllerChangeStateResponseError = (ordersControllerChangeStateResponse400 | ordersControllerChangeStateResponse401 | ordersControllerChangeStateResponse403 | ordersControllerChangeStateResponse404 | ordersControllerChangeStateResponse409 | ordersControllerChangeStateResponse412 | ordersControllerChangeStateResponse422 | ordersControllerChangeStateResponse429 | ordersControllerChangeStateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerChangeStateUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/state`
+  return `/api/sales-orders/${id}/state`
 }
 
 export const ordersControllerChangeState = async (id: string,
-    changeOrderStateDto: ChangeOrderStateDto, options?: RequestInit): Promise<ordersControllerChangeStateResponse> => {
+    changeOrderStateDto: ChangeOrderStateDto, options?: RequestInit): Promise<ordersControllerChangeStateResponseSuccess> => {
   
-  return customFetch<ordersControllerChangeStateResponse>(getOrdersControllerChangeStateUrl(id),
+  return customFetch<ordersControllerChangeStateResponseSuccess>(getOrdersControllerChangeStateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -349,30 +805,70 @@ export type ordersControllerFulfillDirectOrderResponse200 = {
   status: 200
 }
 
-export type ordersControllerFulfillDirectOrderResponse201 = {
-  data: DirectFulfillmentResponseDto
-  status: 201
+export type ordersControllerFulfillDirectOrderResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerFulfillDirectOrderResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerFulfillDirectOrderResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerFulfillDirectOrderResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerFulfillDirectOrderResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerFulfillDirectOrderResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerFulfillDirectOrderResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerFulfillDirectOrderResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerFulfillDirectOrderResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type ordersControllerFulfillDirectOrderResponseSuccess = (ordersControllerFulfillDirectOrderResponse200 | ordersControllerFulfillDirectOrderResponse201) & {
+export type ordersControllerFulfillDirectOrderResponseSuccess = (ordersControllerFulfillDirectOrderResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerFulfillDirectOrderResponse = (ordersControllerFulfillDirectOrderResponseSuccess)
+export type ordersControllerFulfillDirectOrderResponseError = (ordersControllerFulfillDirectOrderResponse400 | ordersControllerFulfillDirectOrderResponse401 | ordersControllerFulfillDirectOrderResponse403 | ordersControllerFulfillDirectOrderResponse404 | ordersControllerFulfillDirectOrderResponse409 | ordersControllerFulfillDirectOrderResponse412 | ordersControllerFulfillDirectOrderResponse422 | ordersControllerFulfillDirectOrderResponse429 | ordersControllerFulfillDirectOrderResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerFulfillDirectOrderUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/fulfill-direct`
+  return `/api/sales-orders/${id}/fulfill-direct`
 }
 
 export const ordersControllerFulfillDirectOrder = async (id: string,
-    fulfillDirectOrderDto: FulfillDirectOrderDto, options?: RequestInit): Promise<ordersControllerFulfillDirectOrderResponse> => {
+    fulfillDirectOrderDto: FulfillDirectOrderDto, options?: RequestInit): Promise<ordersControllerFulfillDirectOrderResponseSuccess> => {
   
-  return customFetch<ordersControllerFulfillDirectOrderResponse>(getOrdersControllerFulfillDirectOrderUrl(id),
+  return customFetch<ordersControllerFulfillDirectOrderResponseSuccess>(getOrdersControllerFulfillDirectOrderUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -391,26 +887,71 @@ export type ordersControllerOverrideCreditHoldResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerOverrideCreditHoldResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerOverrideCreditHoldResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerOverrideCreditHoldResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerOverrideCreditHoldResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerOverrideCreditHoldResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerOverrideCreditHoldResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerOverrideCreditHoldResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerOverrideCreditHoldResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerOverrideCreditHoldResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerOverrideCreditHoldResponseSuccess = (ordersControllerOverrideCreditHoldResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerOverrideCreditHoldResponse = (ordersControllerOverrideCreditHoldResponseSuccess)
+export type ordersControllerOverrideCreditHoldResponseError = (ordersControllerOverrideCreditHoldResponse400 | ordersControllerOverrideCreditHoldResponse401 | ordersControllerOverrideCreditHoldResponse403 | ordersControllerOverrideCreditHoldResponse404 | ordersControllerOverrideCreditHoldResponse409 | ordersControllerOverrideCreditHoldResponse412 | ordersControllerOverrideCreditHoldResponse422 | ordersControllerOverrideCreditHoldResponse429 | ordersControllerOverrideCreditHoldResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerOverrideCreditHoldUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/override-credit-hold`
+  return `/api/sales-orders/${id}/override-credit-hold`
 }
 
 export const ordersControllerOverrideCreditHold = async (id: string,
-    overrideCreditHoldDto: OverrideCreditHoldDto, options?: RequestInit): Promise<ordersControllerOverrideCreditHoldResponse> => {
+    overrideCreditHoldDto: OverrideCreditHoldDto, options?: RequestInit): Promise<ordersControllerOverrideCreditHoldResponseSuccess> => {
   
-  return customFetch<ordersControllerOverrideCreditHoldResponse>(getOrdersControllerOverrideCreditHoldUrl(id),
+  return customFetch<ordersControllerOverrideCreditHoldResponseSuccess>(getOrdersControllerOverrideCreditHoldUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -425,36 +966,79 @@ export const ordersControllerOverrideCreditHold = async (id: string,
  * Mark a sales order as archived.
  * @summary Archive Order
  */
-export type ordersControllerArchiveResponse201 = {
+export type ordersControllerArchiveResponse200 = {
   data: OrderResponseDto
-  status: 201
+  status: 200
+}
+
+export type ordersControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type ordersControllerArchiveResponseSuccess = (ordersControllerArchiveResponse201) & {
+export type ordersControllerArchiveResponseSuccess = (ordersControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerArchiveResponse = (ordersControllerArchiveResponseSuccess)
+export type ordersControllerArchiveResponseError = (ordersControllerArchiveResponse400 | ordersControllerArchiveResponse401 | ordersControllerArchiveResponse403 | ordersControllerArchiveResponse404 | ordersControllerArchiveResponse409 | ordersControllerArchiveResponse412 | ordersControllerArchiveResponse422 | ordersControllerArchiveResponse429 | ordersControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/archive`
+  return `/api/sales-orders/${id}/archive`
 }
 
-export const ordersControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<ordersControllerArchiveResponse> => {
+export const ordersControllerArchive = async (id: string, options?: RequestInit): Promise<ordersControllerArchiveResponseSuccess> => {
   
-  return customFetch<ordersControllerArchiveResponse>(getOrdersControllerArchiveUrl(id),
+  return customFetch<ordersControllerArchiveResponseSuccess>(getOrdersControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -463,36 +1047,79 @@ export const ordersControllerArchive = async (id: string,
  * Restore an archived sales order.
  * @summary Unarchive Order
  */
-export type ordersControllerUnarchiveResponse201 = {
+export type ordersControllerUnarchiveResponse200 = {
   data: OrderResponseDto
-  status: 201
+  status: 200
+}
+
+export type ordersControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type ordersControllerUnarchiveResponseSuccess = (ordersControllerUnarchiveResponse201) & {
+export type ordersControllerUnarchiveResponseSuccess = (ordersControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerUnarchiveResponse = (ordersControllerUnarchiveResponseSuccess)
+export type ordersControllerUnarchiveResponseError = (ordersControllerUnarchiveResponse400 | ordersControllerUnarchiveResponse401 | ordersControllerUnarchiveResponse403 | ordersControllerUnarchiveResponse404 | ordersControllerUnarchiveResponse409 | ordersControllerUnarchiveResponse412 | ordersControllerUnarchiveResponse422 | ordersControllerUnarchiveResponse429 | ordersControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/unarchive`
+  return `/api/sales-orders/${id}/unarchive`
 }
 
-export const ordersControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<ordersControllerUnarchiveResponse> => {
+export const ordersControllerUnarchive = async (id: string, options?: RequestInit): Promise<ordersControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<ordersControllerUnarchiveResponse>(getOrdersControllerUnarchiveUrl(id),
+  return customFetch<ordersControllerUnarchiveResponseSuccess>(getOrdersControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -505,26 +1132,71 @@ export type ordersControllerAddLineResponse201 = {
   data: OrderResponseDto
   status: 201
 }
+
+export type ordersControllerAddLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerAddLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerAddLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerAddLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerAddLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerAddLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerAddLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerAddLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerAddLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerAddLineResponseSuccess = (ordersControllerAddLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerAddLineResponse = (ordersControllerAddLineResponseSuccess)
+export type ordersControllerAddLineResponseError = (ordersControllerAddLineResponse400 | ordersControllerAddLineResponse401 | ordersControllerAddLineResponse403 | ordersControllerAddLineResponse404 | ordersControllerAddLineResponse409 | ordersControllerAddLineResponse412 | ordersControllerAddLineResponse422 | ordersControllerAddLineResponse429 | ordersControllerAddLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerAddLineUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/lines`
+  return `/api/sales-orders/${id}/lines`
 }
 
 export const ordersControllerAddLine = async (id: string,
-    createOrderLineDto: CreateOrderLineDto, options?: RequestInit): Promise<ordersControllerAddLineResponse> => {
+    createOrderLineDto: CreateOrderLineDto, options?: RequestInit): Promise<ordersControllerAddLineResponseSuccess> => {
   
-  return customFetch<ordersControllerAddLineResponse>(getOrdersControllerAddLineUrl(id),
+  return customFetch<ordersControllerAddLineResponseSuccess>(getOrdersControllerAddLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -543,26 +1215,71 @@ export type ordersControllerReorderLinesResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerReorderLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerReorderLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerReorderLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerReorderLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerReorderLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerReorderLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerReorderLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerReorderLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerReorderLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerReorderLinesResponseSuccess = (ordersControllerReorderLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerReorderLinesResponse = (ordersControllerReorderLinesResponseSuccess)
+export type ordersControllerReorderLinesResponseError = (ordersControllerReorderLinesResponse400 | ordersControllerReorderLinesResponse401 | ordersControllerReorderLinesResponse403 | ordersControllerReorderLinesResponse404 | ordersControllerReorderLinesResponse409 | ordersControllerReorderLinesResponse412 | ordersControllerReorderLinesResponse422 | ordersControllerReorderLinesResponse429 | ordersControllerReorderLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerReorderLinesUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/lines/reorder`
+  return `/api/sales-orders/${id}/lines/reorder`
 }
 
 export const ordersControllerReorderLines = async (id: string,
-    reorderOrderLinesDto: ReorderOrderLinesDto, options?: RequestInit): Promise<ordersControllerReorderLinesResponse> => {
+    reorderOrderLinesDto: ReorderOrderLinesDto, options?: RequestInit): Promise<ordersControllerReorderLinesResponseSuccess> => {
   
-  return customFetch<ordersControllerReorderLinesResponse>(getOrdersControllerReorderLinesUrl(id),
+  return customFetch<ordersControllerReorderLinesResponseSuccess>(getOrdersControllerReorderLinesUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -581,13 +1298,58 @@ export type ordersControllerUpdateLineResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerUpdateLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerUpdateLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerUpdateLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerUpdateLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerUpdateLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerUpdateLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerUpdateLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerUpdateLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerUpdateLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerUpdateLineResponseSuccess = (ordersControllerUpdateLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerUpdateLineResponse = (ordersControllerUpdateLineResponseSuccess)
+export type ordersControllerUpdateLineResponseError = (ordersControllerUpdateLineResponse400 | ordersControllerUpdateLineResponse401 | ordersControllerUpdateLineResponse403 | ordersControllerUpdateLineResponse404 | ordersControllerUpdateLineResponse409 | ordersControllerUpdateLineResponse412 | ordersControllerUpdateLineResponse422 | ordersControllerUpdateLineResponse429 | ordersControllerUpdateLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerUpdateLineUrl = (id: string,
     lineId: string,) => {
@@ -595,14 +1357,14 @@ export const getOrdersControllerUpdateLineUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/lines/${lineId}`
+  return `/api/sales-orders/${id}/lines/${lineId}`
 }
 
 export const ordersControllerUpdateLine = async (id: string,
     lineId: string,
-    updateOrderLineDto: UpdateOrderLineDto, options?: RequestInit): Promise<ordersControllerUpdateLineResponse> => {
+    updateOrderLineDto: UpdateOrderLineDto, options?: RequestInit): Promise<ordersControllerUpdateLineResponseSuccess> => {
   
-  return customFetch<ordersControllerUpdateLineResponse>(getOrdersControllerUpdateLineUrl(id,lineId),
+  return customFetch<ordersControllerUpdateLineResponseSuccess>(getOrdersControllerUpdateLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -621,13 +1383,58 @@ export type ordersControllerRemoveLineResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerRemoveLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerRemoveLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerRemoveLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerRemoveLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerRemoveLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerRemoveLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerRemoveLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerRemoveLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerRemoveLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerRemoveLineResponseSuccess = (ordersControllerRemoveLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerRemoveLineResponse = (ordersControllerRemoveLineResponseSuccess)
+export type ordersControllerRemoveLineResponseError = (ordersControllerRemoveLineResponse400 | ordersControllerRemoveLineResponse401 | ordersControllerRemoveLineResponse403 | ordersControllerRemoveLineResponse404 | ordersControllerRemoveLineResponse409 | ordersControllerRemoveLineResponse412 | ordersControllerRemoveLineResponse422 | ordersControllerRemoveLineResponse429 | ordersControllerRemoveLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerRemoveLineUrl = (id: string,
     lineId: string,) => {
@@ -635,13 +1442,13 @@ export const getOrdersControllerRemoveLineUrl = (id: string,
 
   
 
-  return `/sales-orders/${id}/lines/${lineId}`
+  return `/api/sales-orders/${id}/lines/${lineId}`
 }
 
 export const ordersControllerRemoveLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<ordersControllerRemoveLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<ordersControllerRemoveLineResponseSuccess> => {
   
-  return customFetch<ordersControllerRemoveLineResponse>(getOrdersControllerRemoveLineUrl(id,lineId),
+  return customFetch<ordersControllerRemoveLineResponseSuccess>(getOrdersControllerRemoveLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -659,26 +1466,71 @@ export type ordersControllerAddPostConfirmationLineResponse201 = {
   data: OrderResponseDto
   status: 201
 }
+
+export type ordersControllerAddPostConfirmationLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerAddPostConfirmationLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerAddPostConfirmationLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerAddPostConfirmationLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerAddPostConfirmationLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerAddPostConfirmationLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerAddPostConfirmationLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerAddPostConfirmationLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerAddPostConfirmationLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerAddPostConfirmationLineResponseSuccess = (ordersControllerAddPostConfirmationLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerAddPostConfirmationLineResponse = (ordersControllerAddPostConfirmationLineResponseSuccess)
+export type ordersControllerAddPostConfirmationLineResponseError = (ordersControllerAddPostConfirmationLineResponse400 | ordersControllerAddPostConfirmationLineResponse401 | ordersControllerAddPostConfirmationLineResponse403 | ordersControllerAddPostConfirmationLineResponse404 | ordersControllerAddPostConfirmationLineResponse409 | ordersControllerAddPostConfirmationLineResponse412 | ordersControllerAddPostConfirmationLineResponse422 | ordersControllerAddPostConfirmationLineResponse429 | ordersControllerAddPostConfirmationLineResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerAddPostConfirmationLineUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/post-confirmation-lines`
+  return `/api/sales-orders/${id}/post-confirmation-lines`
 }
 
 export const ordersControllerAddPostConfirmationLine = async (id: string,
-    createOrderLineDto: CreateOrderLineDto, options?: RequestInit): Promise<ordersControllerAddPostConfirmationLineResponse> => {
+    createOrderLineDto: CreateOrderLineDto, options?: RequestInit): Promise<ordersControllerAddPostConfirmationLineResponseSuccess> => {
   
-  return customFetch<ordersControllerAddPostConfirmationLineResponse>(getOrdersControllerAddPostConfirmationLineUrl(id),
+  return customFetch<ordersControllerAddPostConfirmationLineResponseSuccess>(getOrdersControllerAddPostConfirmationLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -697,13 +1549,58 @@ export type ordersControllerFindOneResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerFindOneResponseSuccess = (ordersControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerFindOneResponse = (ordersControllerFindOneResponseSuccess)
+export type ordersControllerFindOneResponseError = (ordersControllerFindOneResponse400 | ordersControllerFindOneResponse401 | ordersControllerFindOneResponse403 | ordersControllerFindOneResponse404 | ordersControllerFindOneResponse409 | ordersControllerFindOneResponse412 | ordersControllerFindOneResponse422 | ordersControllerFindOneResponse429 | ordersControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerFindOneUrl = (id: string,
     params?: OrdersControllerFindOneParams,) => {
@@ -718,13 +1615,13 @@ export const getOrdersControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-orders/${id}?${stringifiedParams}` : `/sales-orders/${id}`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/${id}?${stringifiedParams}` : `/api/sales-orders/${id}`
 }
 
 export const ordersControllerFindOne = async (id: string,
-    params?: OrdersControllerFindOneParams, options?: RequestInit): Promise<ordersControllerFindOneResponse> => {
+    params?: OrdersControllerFindOneParams, options?: RequestInit): Promise<ordersControllerFindOneResponseSuccess> => {
   
-  return customFetch<ordersControllerFindOneResponse>(getOrdersControllerFindOneUrl(id,params),
+  return customFetch<ordersControllerFindOneResponseSuccess>(getOrdersControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -742,26 +1639,71 @@ export type ordersControllerUpdateResponse200 = {
   data: OrderResponseDto
   status: 200
 }
+
+export type ordersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type ordersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type ordersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type ordersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type ordersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type ordersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type ordersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type ordersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type ordersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type ordersControllerUpdateResponseSuccess = (ordersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type ordersControllerUpdateResponse = (ordersControllerUpdateResponseSuccess)
+export type ordersControllerUpdateResponseError = (ordersControllerUpdateResponse400 | ordersControllerUpdateResponse401 | ordersControllerUpdateResponse403 | ordersControllerUpdateResponse404 | ordersControllerUpdateResponse409 | ordersControllerUpdateResponse412 | ordersControllerUpdateResponse422 | ordersControllerUpdateResponse429 | ordersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getOrdersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}`
+  return `/api/sales-orders/${id}`
 }
 
 export const ordersControllerUpdate = async (id: string,
-    updateOrderDto: UpdateOrderDto, options?: RequestInit): Promise<ordersControllerUpdateResponse> => {
+    updateOrderDto: UpdateOrderDto, options?: RequestInit): Promise<ordersControllerUpdateResponseSuccess> => {
   
-  return customFetch<ordersControllerUpdateResponse>(getOrdersControllerUpdateUrl(id),
+  return customFetch<ordersControllerUpdateResponseSuccess>(getOrdersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',

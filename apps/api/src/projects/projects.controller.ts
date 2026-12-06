@@ -21,6 +21,7 @@ import {
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
 import { ApiPaginatedResponse } from '../common/pagination';
 import { SalesInvoiceResponseDto } from '../invoices/dto';
 import {
@@ -33,7 +34,6 @@ import {
   CreateProjectNoteDto,
   CreateProjectResourceDto,
   CreateProjectTaskDto,
-  EmptyBodyDto,
   IssueInventoryDto,
   ProjectBillingResponseDto,
   ProjectBudgetLineResponseDto,
@@ -115,7 +115,12 @@ export class ProjectsController {
   })
   @ApiCreatedResponse({ type: ProjectResponseDto })
   create(@Body() dto: CreateProjectDto, @AuthUser() user: JwtUser) {
-    return this.projectsService.createProject(dto, user.username);
+    return this.projectsService.createProject(
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Get()
@@ -181,34 +186,26 @@ export class ProjectsController {
   }
 
   @Post('resources/:id/archive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Project Resource',
     description: 'Set resource isActive to false',
   })
   @ApiOkResponse({ type: ProjectResourceResponseDto })
-  archiveResource(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  archiveResource(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.projectsResourcesService.archiveResource(id, user.username);
   }
 
   @Post('resources/:id/unarchive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Project Resource',
     description: 'Restore archived resource (setIsActive to true)',
   })
   @ApiOkResponse({ type: ProjectResourceResponseDto })
-  unarchiveResource(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  unarchiveResource(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.projectsResourcesService.unarchiveResource(id, user.username);
   }
 
@@ -238,6 +235,7 @@ export class ProjectsController {
     description:
       'Get project by ID including WBS tasks, budget lines, and ledger actuals',
   })
+  @UseEtag('project')
   @ApiOkResponse({ type: ProjectResponseDto })
   findOne(@Param('id') id: string) {
     return this.projectsService.findOne(id);
@@ -249,13 +247,20 @@ export class ProjectsController {
     summary: 'Update Project',
     description: 'Update project header details',
   })
+  @UseEtag('project')
   @ApiOkResponse({ type: ProjectResponseDto })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProjectDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.projectsService.updateProject(id, dto, user.username);
+    return this.projectsService.updateProject(
+      id,
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Post(':id/state')
@@ -342,7 +347,13 @@ export class ProjectsController {
     @Body() dto: CreateProjectBudgetLineDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.projectsBudgetService.createBudgetLine(id, dto, user.username);
+    return this.projectsBudgetService.createBudgetLine(
+      id,
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Patch(':id/budget-lines/:lineId')
@@ -364,6 +375,8 @@ export class ProjectsController {
       lineId,
       dto,
       user.username,
+      undefined,
+      user,
     );
   }
 
@@ -395,13 +408,14 @@ export class ProjectsController {
   }
 
   @Post(':id/issue-inventory')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Issue Inventory to Project',
     description:
       'Issue physical materials from warehouse bin to a project task',
   })
-  @ApiCreatedResponse({ type: ProjectLedgerEntryResponseDto })
+  @ApiOkResponse({ type: ProjectLedgerEntryResponseDto })
   issueInventory(
     @Param('id') id: string,
     @Body() dto: IssueInventoryDto,
@@ -411,17 +425,20 @@ export class ProjectsController {
       id,
       dto,
       user.username,
+      undefined,
+      user,
     );
   }
 
   @Post(':id/return-inventory')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Return Inventory from Project',
     description:
       'Return unused project materials back to warehouse bin with cost credit',
   })
-  @ApiCreatedResponse({ type: ProjectLedgerEntryResponseDto })
+  @ApiOkResponse({ type: ProjectLedgerEntryResponseDto })
   returnInventory(
     @Param('id') id: string,
     @Body() dto: ReturnInventoryDto,
@@ -435,13 +452,14 @@ export class ProjectsController {
   }
 
   @Post(':id/consume-resource')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Consume Resource on Project',
     description:
       'Record actual labor, contractor, or equipment usage against a project task',
   })
-  @ApiCreatedResponse({ type: ProjectLedgerEntryResponseDto })
+  @ApiOkResponse({ type: ProjectLedgerEntryResponseDto })
   consumeResource(
     @Param('id') id: string,
     @Body() dto: ConsumeResourceDto,
@@ -451,6 +469,8 @@ export class ProjectsController {
       id,
       dto,
       user.username,
+      undefined,
+      user,
     );
   }
 
@@ -525,23 +545,36 @@ export class ProjectsController {
     @Body() dto: ConsumeExpenseDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.projectsLedgerService.consumeExpense(id, dto, user.username);
+    return this.projectsLedgerService.consumeExpense(
+      id,
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Post(':id/consume-expense')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Consume Expense on Project (Alias)',
     description:
       'Record an actual out-of-pocket, permit, lodging, or direct vendor expense against a project task',
   })
-  @ApiCreatedResponse({ type: ProjectLedgerEntryResponseDto })
+  @ApiOkResponse({ type: ProjectLedgerEntryResponseDto })
   consumeExpenseAlias(
     @Param('id') id: string,
     @Body() dto: ConsumeExpenseDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.projectsLedgerService.consumeExpense(id, dto, user.username);
+    return this.projectsLedgerService.consumeExpense(
+      id,
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Get(':id/ledger-entries')
@@ -579,6 +612,8 @@ export class ProjectsController {
       ledgerId,
       dto,
       user.username,
+      undefined,
+      user,
     );
   }
 
@@ -646,6 +681,7 @@ export class ProjectsController {
   }
 
   @Post(':id/bill')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Bill Project (Generate Sales Invoice)',
@@ -653,13 +689,19 @@ export class ProjectsController {
       'Generate a native Sales Invoice for project time & materials, milestones, or progress drawdowns, update project subledger billing status, and post to General Ledger.',
   })
   @ApiBody({ type: BillProjectDto })
-  @ApiCreatedResponse({ type: ProjectBillingResponseDto })
+  @ApiOkResponse({ type: ProjectBillingResponseDto })
   billProject(
     @Param('id') id: string,
     @Body() dto: BillProjectDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.projectsBillingService.billProject(id, dto, user.username);
+    return this.projectsBillingService.billProject(
+      id,
+      dto,
+      user.username,
+      undefined,
+      user,
+    );
   }
 
   @Get(':id/invoices')

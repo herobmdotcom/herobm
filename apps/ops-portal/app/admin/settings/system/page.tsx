@@ -35,10 +35,17 @@ interface Macro {
 
 export default function SystemSettingsPage() {
   const tSettings = useTranslations('admin.settings');
+  const tDm = useTranslations('admin.discountMatrix');
   useDocumentTitle(tSettings('title'));
   const tCommon = useTranslations('admin.common');
   const t = useTranslations();
   const router = useRouter();
+
+  // ── Global Discount Policy state ───────────────────────────────────────────
+  const [globalDiscountRuleId, setGlobalDiscountRuleId] = useState<string | null>(null);
+  const [globalDefaultDiscount, setGlobalDefaultDiscount] = useState<string>('');
+  const [globalMaxDiscount, setGlobalMaxDiscount] = useState<string>('');
+  const [globalDiscountLoading, setGlobalDiscountLoading] = useState(true);
 
   // ── UOM state ──────────────────────────────────────────────────────────────
   const [uoms, setUoms] = useState<UomEntry[]>([]);
@@ -54,8 +61,7 @@ export default function SystemSettingsPage() {
   const [locations, setLocations] = useState<api.InventoryLocationResponseDto[]>([]);
 
   // ── Organization state ─────────────────────────────────────────────────────
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Complex settings state
-  const [orgForm, setOrgForm] = useState<Partial<api.OrganizationResponseDto> & Record<string, any>>({});
+  const [orgForm, setOrgForm] = useState<Partial<api.OrganizationSettingsResponseDto>>({});
   const [orgLoading, setOrgLoading] = useState(true);
   const [orgSaving, setOrgSaving] = useState(false);
   const [isOrgDirty, setIsOrgDirty] = useState(false);
@@ -76,13 +82,11 @@ export default function SystemSettingsPage() {
     }
   };
 
-  const updateOrgField = (field: string, value: unknown) => {
-    setOrgForm((prev: unknown) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Complex settings state
-      const p = (prev as Record<string, any>) || {};
-      if (p[field] === value) return p;
+  const updateOrgField = (field: keyof api.UpdateOrganizationSettingsDto, value: string) => {
+    setOrgForm((prev) => {
+      if (prev[field] === value) return prev;
       setIsOrgDirty(true);
-      return { ...p, [field]: value };
+      return { ...prev, [field]: value };
     });
   };
 
@@ -96,12 +100,28 @@ export default function SystemSettingsPage() {
     setIsOrgDirty(false);
     try {
       setOrgSaving(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Complex settings state
-      const payload: Record<string, any> = { ...orgForm };
-      Object.keys(payload).forEach(key => {
-        if (payload[key] === '') payload[key] = null;
-      });
-      await api.organizationControllerUpdate(payload as unknown as api.UpdateOrganizationSettingsDto);
+      const payload: api.UpdateOrganizationSettingsDto = {
+        name: orgForm.name,
+        addressLine1: orgForm.addressLine1 ?? '',
+        addressLine2: orgForm.addressLine2 ?? '',
+        city: orgForm.city ?? '',
+        state: orgForm.state ?? '',
+        country: orgForm.country ?? '',
+        postCode: orgForm.postCode ?? '',
+        email: orgForm.email ?? '',
+        phone: orgForm.phone ?? '',
+        website: orgForm.website ?? '',
+        companyNumber: orgForm.companyNumber ?? '',
+        taxNumber: orgForm.taxNumber ?? '',
+        logoUrl: orgForm.logoUrl ?? '',
+        bankName: orgForm.bankName ?? '',
+        bankAccountName: orgForm.bankAccountName ?? '',
+        bankAccountNumber: orgForm.bankAccountNumber ?? '',
+        bankSwiftBic: orgForm.bankSwiftBic ?? '',
+        bankIban: orgForm.bankIban ?? '',
+        ...(orgForm.pdfThemeConfig ? { pdfThemeConfig: orgForm.pdfThemeConfig } : {}),
+      };
+      await api.organizationControllerUpdate(payload);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err), { id: 'org-save-error' });
     } finally {
@@ -282,6 +302,53 @@ export default function SystemSettingsPage() {
     }
   };
 
+  const loadGlobalDiscount = async () => {
+    try {
+      setGlobalDiscountLoading(true);
+      const res = await api.discountMatrixControllerList({ ownerType: 'global' });
+      const rules = res.data || [];
+      const globalRow = rules.find((r) => r.productGroupId === null);
+      setGlobalDiscountRuleId(globalRow?.discountMatrixId ?? null);
+      setGlobalDefaultDiscount(globalRow?.discountPercentage ?? '');
+      setGlobalMaxDiscount(globalRow?.maxDiscountPercentage ?? '');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setGlobalDiscountLoading(false);
+    }
+  };
+
+  const saveGlobalDiscount = async (nextDefault: string, nextMax: string) => {
+    const cleanDefault = nextDefault.trim() === '' ? null : nextDefault.trim();
+    const cleanMax = nextMax.trim() === '' ? null : nextMax.trim();
+    try {
+      if (cleanDefault === null && cleanMax === null) {
+        if (globalDiscountRuleId) {
+          await api.discountMatrixControllerDelete(globalDiscountRuleId);
+          setGlobalDiscountRuleId(null);
+          toast.success(tDm('toasts.deleted'));
+        }
+        return;
+      }
+      if (globalDiscountRuleId) {
+        await api.discountMatrixControllerUpdate(globalDiscountRuleId, {
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
+        });
+      } else {
+        const created = await api.discountMatrixControllerCreate({
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
+        });
+        setGlobalDiscountRuleId(created.data.discountMatrixId);
+      }
+      toast.success(tDm('toasts.saved'));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err));
+      loadGlobalDiscount();
+    }
+  };
+
   // ── Init ───────────────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -289,6 +356,7 @@ export default function SystemSettingsPage() {
     loadAppConfig();
     loadUom();
     loadMacros();
+    loadGlobalDiscount();
   }, []);
 
 
@@ -297,14 +365,15 @@ export default function SystemSettingsPage() {
     { id: 'org-section', label: tSettings('sections.company'), show: true },
     { id: 'bank-section', label: tSettings('sections.bank'), show: true },
     { id: 'warehouse-settings-section', label: 'Warehouse Settings', show: true },
+    { id: 'discount-policy-section', label: tDm('globalDiscountPolicy'), show: true },
     { id: 'sales-analysis-codes-section', label: tSettings('sections.salesAnalysisCodes'), show: true },
     { id: 'uom-section', label: tSettings('sections.uom'), show: true },
     { id: 'macros-section', label: tSettings('sections.macros'), show: true },
-  ], [tSettings]);
+  ], [tSettings, tDm]);
 
   const flushCache = async () => {
     try {
-      await api.glControllerReloadSettings({});
+      await api.glControllerReloadSettings();
       toast.success('Settings cache flushed successfully.');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err));
@@ -414,7 +483,7 @@ export default function SystemSettingsPage() {
                   logoUrl={orgForm.logoUrl}
                   companyName={orgForm.name}
                   onLogoUpdated={(newLogoUrl) => {
-                    updateOrgField('logoUrl', newLogoUrl || '');
+                    setOrgForm((prev) => ({ ...prev, logoUrl: newLogoUrl || '' }));
                   }}
                 />
               </div>
@@ -633,6 +702,52 @@ export default function SystemSettingsPage() {
                   </label>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Global Discount Policy ─────────────────────────────────────── */}
+        <div id="discount-policy-section" className="card">
+          <h3 className="section-heading mb-2">
+            {/* eslint-disable-next-line i18next/no-literal-string -- Material UI Icon */}
+            <span className="material-symbols-outlined">percent</span>
+            {tDm('globalDiscountPolicy')}
+          </h3>
+          <p className="text-xs text-[var(--text-muted)] mb-4">
+            {tDm('globalDiscountHint')}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-xl">
+            <div className="flex flex-col gap-1">
+              <label className="block text-xs font-medium mb-1 text-[var(--text-muted)]">
+                {tDm('globalDefaultDiscount')}
+              </label>
+              <input
+                className="input"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                value={globalDefaultDiscount}
+                onChange={(e) => setGlobalDefaultDiscount(e.target.value)}
+                onBlur={() => saveGlobalDiscount(globalDefaultDiscount, globalMaxDiscount)}
+                disabled={globalDiscountLoading}
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="block text-xs font-medium mb-1 text-[var(--text-muted)]">
+                {tDm('globalMaxDiscount')}
+              </label>
+              <input
+                className="input"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                value={globalMaxDiscount}
+                onChange={(e) => setGlobalMaxDiscount(e.target.value)}
+                onBlur={() => saveGlobalDiscount(globalDefaultDiscount, globalMaxDiscount)}
+                disabled={globalDiscountLoading}
+              />
             </div>
           </div>
         </div>

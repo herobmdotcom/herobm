@@ -1,4 +1,4 @@
-.PHONY: help help-install fast-install check-postgres-logs up-db down-db up-portal-api down-portal-api up-portal-api-nginx down-portal-api-nginx up-nginx down-nginx build-worker up-redis down-redis up-maildev down-maildev up-all down-all up down restart logs status ps clean nuke clean-legacy-containers clean-db rebuild-db-keep-raw clean-db-keep-extract db-kill-connections init-db init-env extract extract-dry extract-table sync-table transform transform-seed test-transform transform-dry transform-select transform-select-dry transform-refresh elt elt-no-extract elt-report report import-legacy import-legacy-shipments dev-docs-schema dev-docs-api dev-docs-webhooks dev-docs-all dev-docs-audit check-docs dev-generate-sdk dev-db-generate generate-extensions extract-docker extract-docker-dry dev-local prod-local dev-api dev-mcp dev-pipeline rebuild-api rebuild-portal rebuild-pipeline rebuild-worker build-images rebuild-apps pre-push test-api-unit test-portal-unit test-packages-unit test-api-cov test-api-e2e test-portal-e2e dev-portal migrate check-schema-drift migrate-status migrate-dry seed seed-demo init backup-destination backup-setup backup-run backup-now backup-restore typecheck-portal build-api build-mcp build-portal build-shared build-db-schema build-sdk check-types check-lint lint-portal verify-i18n clean-build install-prereqs setup-python install-npm bootstrap verify-db verify-all verify-fast verify-api verify-portal verify-pipeline test-pipeline test-abm test-odoo check-all test-deps test-unit test-single test-changed test-structural query-drizzle query-postgres query-git git-safe git-ro git-query test-heavy test-data test-all build-all clean-dev demo-help demo-auth demo-sales-order demo-crm bump-version release
+.PHONY: help help-install fast-install check-postgres-logs up-db down-db up-portal-api down-portal-api up-portal-api-nginx down-portal-api-nginx up-nginx down-nginx build-worker up-redis down-redis up-maildev down-maildev up-all down-all up down restart logs status ps clean nuke clean-legacy-containers clean-db rebuild-db-keep-raw clean-db-keep-extract db-kill-connections init-db init-env extract extract-dry extract-table sync-table transform transform-seed test-transform transform-dry transform-select transform-select-dry transform-refresh elt elt-no-extract elt-report report import-legacy import-legacy-shipments dev-docs-schema dev-docs-api dev-docs-webhooks dev-docs-all dev-docs-audit check-docs dev-generate-sdk dev-db-generate generate-extensions extract-docker extract-docker-dry dev-local prod-local dev-api dev-mcp dev-pipeline rebuild-api rebuild-portal rebuild-pipeline rebuild-worker build-images rebuild-apps pre-push test-api-unit test-portal-unit test-packages-unit test-api-cov test-api-e2e test-portal-e2e dev-portal migrate check-schema-drift migrate-status migrate-dry seed seed-demo init backup-destination backup-setup backup-run backup-now backup-restore export-pdf-templates import-pdf-templates typecheck-portal build-api build-mcp build-portal build-shared build-db-schema build-sdk check-types check-lint lint-portal verify-i18n clean-build install-prereqs setup-python install-npm bootstrap verify-db verify-all verify-fast verify-api verify-portal verify-pipeline test-pipeline test-abm test-odoo check-all test-deps test-unit test-single test-changed test-structural query-drizzle query-postgres query-git git-safe git-ro git-query test-heavy test-data test-all build-all clean-dev demo-help demo-auth demo-sales-order demo-crm bump-version release
 
 
 define HELP_TEXT
@@ -34,6 +34,8 @@ Backup & Recovery:
   make backup-setup [CRON=...] [EMAIL=...] [SOURCE=...] - Configure automated recurring backup schedule
   make backup-run [SOURCE=...]       - Trigger an immediate database backup
   make backup-restore FILE=<path>   - Restore database from a backup file
+  make export-pdf-templates [FILE=<path>] - Export PDF templates, hook overrides, and branding via API
+  make import-pdf-templates FILE=<path>   - Import PDF templates, hook overrides, and branding via API
 
 Code Generation:
   make dev-generate-sdk - Regenerate OpenAPI spec and TypeScript SDK client
@@ -81,9 +83,11 @@ Verification & Quality Gates:
    make demo-sales-order - Generate automated human-actor Sales Order flow video
    make demo-crm       - Generate automated human-actor CRM showcase video (Dark Mode)
 
-Codebase & Git Inspection:
-  make query-git [ARGS="..."] - Safe read-only git command executor (grep, ls-files, diff, status, log, blame)
-  make git-safe [ARGS="..."]  - Alias for query-git
+Codebase, Git & Database Inspection (Read-Only):
+  make query-git [ARGS="..."]       - Safe read-only git command executor (grep, ls-files, diff, status, log, blame)
+  make git-safe [ARGS="..."]        - Alias for query-git
+  make query-postgres [SQL="..." | FILE=tmp/...] - Safe read-only SQL query against Postgres
+  make query-drizzle [FILE=tmp/...] - Run a Drizzle ORM inspection script against Postgres
 =========================================
 endef
 export HELP_TEXT
@@ -179,7 +183,7 @@ else
   BACKUP_DB_CMD = $(NODE) scripts/backup-db.mjs
   RESTORE_DB_CMD = $(NODE) scripts/restore-db.mjs
   COMPOSE_CMD := $(shell if command -v podman-compose >/dev/null 2>&1; then echo "podman-compose"; elif [ -x ~/.local/bin/podman-compose ]; then echo "~/.local/bin/podman-compose"; else echo "podman compose"; fi) -f docker-compose.yml $(COMPOSE_OVERRIDE)
-  BIND_IP ?= 0.0.0.0
+  BIND_IP ?= 127.0.0.1
   GIT_VERSION := $(shell git log -1 --format="%cd.%h" --date=format:%Y%m%d 2>/dev/null || true)
   BUILD_TIMESTAMP := $(shell date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || true)
 endif
@@ -415,10 +419,8 @@ endif
 	"$(DBT)" seed $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 	"$(DBT)" run $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 ifeq ($(SOURCE),abm)
-	"$(DBT)" run-operation sync_sales_quotes --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_sales_quote_lines --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_sales_order_shipments --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_purchase_order_lines --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
+	"$(DBT)" run-operation sync_sales_quotes $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
+	"$(DBT)" run-operation sync_sales_quote_lines $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 endif
 endif
 
@@ -470,7 +472,7 @@ else
 	"$(DBT)" run --select $(MODEL) --full-refresh --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 endif
 
-elt: check-postgres-logs extract transform import-legacy
+elt: check-postgres-logs extract transform
 ifeq ($(PIPELINES_EXIST),0)
 	@echo "Pipeline targets require the herobm-ext repository. See documentation."
 else
@@ -478,7 +480,7 @@ else
 	"$(VENV_PYTHON)" tools/elt_report.py --source $(SOURCE) $(if $(EFFECTIVE_PROFILE),--profile $(EFFECTIVE_PROFILE))
 endif
 
-elt-no-extract: check-postgres-logs transform import-legacy
+elt-no-extract: check-postgres-logs transform
 ifeq ($(PIPELINES_EXIST),0)
 	@echo "Pipeline targets require the herobm-ext repository. See documentation."
 else
@@ -498,12 +500,10 @@ report: elt-report
 
 import-legacy: check-postgres-logs
 	$(if $(SOURCE),,$(error Error: SOURCE is required. Usage: make import-legacy SOURCE=<source>))
-	"$(DBT)" run --select tag:import --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
+	"$(DBT)" run $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --select tag:import --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 ifeq ($(SOURCE),abm)
-	"$(DBT)" run-operation sync_sales_quotes --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_sales_quote_lines --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_sales_order_shipments --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
-	"$(DBT)" run-operation sync_purchase_order_lines --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
+	"$(DBT)" run-operation sync_sales_quotes $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
+	"$(DBT)" run-operation sync_sales_quote_lines $(if $(EXTRA_DBT_VARS),--vars '$(EXTRA_DBT_VARS)',) --project-dir $(DBT_DIR) --profiles-dir $(DBT_DIR)
 endif
 
 import-legacy-shipments:
@@ -614,8 +614,8 @@ rebuild-worker:
 	$(COMPOSE_CMD) ps
 
 build-images:
-	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.5-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_custom-api:latest -f Dockerfile.api .
-	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.5-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_ops-portal:latest -f Dockerfile.portal .
+	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.6-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_custom-api:latest -f Dockerfile.api .
+	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.6-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_ops-portal:latest -f Dockerfile.portal .
 	$(if $(wildcard Dockerfile.pipeline),podman build --pull -t localhost/herobm_pipeline-runner:latest -f Dockerfile.pipeline .,)
 	podman build --pull -t localhost/outbox-worker:latest -f Dockerfile.worker .
 
@@ -710,6 +710,13 @@ backup-now: backup-run
 backup-restore:
 	$(if $(FILE),,$(error Error: FILE is required. Usage: make backup-restore FILE=/path/to/backup.sql.gz))
 	$(RESTORE_DB_CMD) $(FILE) $(if $(EFFECTIVE_PROFILE),--profile $(EFFECTIVE_PROFILE))
+
+export-pdf-templates:
+	$(NPX) tsx tools/pdf_templates_bundle.ts export $(if $(FILE),--file "$(FILE)")
+
+import-pdf-templates:
+	$(if $(FILE),,$(error Error: FILE is required. Usage: make import-pdf-templates FILE=/path/to/pdf-templates.json))
+	$(NPX) tsx tools/pdf_templates_bundle.ts import --file "$(FILE)"
 
 # --- Typechecks & Builds ---
 
@@ -858,6 +865,9 @@ verify-portal: build-shared build-sdk
 	$(MAKE) build-portal
 
 verify-pipeline: test-pipeline test-abm test-odoo test-data
+ifeq ($(PIPELINES_EXIST),1)
+	$(MAKE) test-transform SOURCE=$(or $(SOURCE),abm)
+endif
 
 test-pipeline:
 	@$(TEST_PIPELINE_CMD)
@@ -891,10 +901,10 @@ else
 endif
 
 query-drizzle:
-	cd apps/api && $(NPX) tsx tools/query_drizzle.ts ../tmp/test_query.ts
+	cd apps/api && $(NPX) tsx tools/query_drizzle.ts $(or $(FILE),../../tmp/test_query.ts)
 
 query-postgres:
-	cd apps/api && $(NPX) tsx tools/query_pg.ts ../tmp/query.sql
+	cd apps/api && $(NPX) tsx tools/query_pg.ts $(if $(SQL),"$(SQL)",$(or $(FILE),../../tmp/query.sql))
 
 query-git:
 	@$(NPX) tsx tools/query_git.ts $(ARGS)
@@ -925,10 +935,10 @@ demo-crm:
 	@$(NPX) tsx tools/demo/crm-demo.ts
 
 bump-version:
-	@python infra/scripts/bump_version.py $(VERSION)
+	@$(PYTHON_CMD) infra/scripts/bump_version.py $(VERSION)
 
 release:
-	@python infra/scripts/bump_version.py $(VERSION)
+	@$(PYTHON_CMD) infra/scripts/bump_version.py $(VERSION)
 	$(MAKE) verify-fast
 	git add -A
 	git commit -m "Release v$(VERSION): $(MSG)" --author="Norbe Systems <support@herobm.com>"

@@ -4,6 +4,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   Post,
@@ -14,18 +15,19 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 import { EntityType } from '../common/event-types';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
 import {
   CreateDebitNoteDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  PurchaseDebitNoteListQueryDto,
   PurchaseDebitNoteResponseDto,
 } from './dto';
 import { PurchaseDebitNotesService } from './purchase-debit-notes.service';
@@ -43,16 +45,12 @@ export class PurchaseDebitNotesController {
   @CasbinAction('read')
   @ApiOperation({
     summary: 'Find Debit Notes',
-    description: 'Retrieve a list of purchase debit notes.',
+    description: 'Retrieve a paginated list of purchase debit notes.',
   })
-  @ApiQuery({ name: 'vendorId', required: false })
-  @ApiQuery({ name: 'balanceStatus', required: false })
-  @ApiOkResponse({ type: [PurchaseDebitNoteResponseDto] })
-  findAll(
-    @Query('vendorId') vendorId?: string,
-    @Query('balanceStatus') balanceStatus?: string,
-  ) {
-    return this.debitNotesService.findAll(vendorId, balanceStatus);
+  @ApiPaginatedResponse(PurchaseDebitNoteResponseDto)
+  @ApiFieldMask()
+  findAll(@Query() query: PurchaseDebitNoteListQueryDto) {
+    return this.debitNotesService.findAll(query);
   }
 
   @Get(':id')
@@ -85,20 +83,20 @@ export class PurchaseDebitNotesController {
     description: 'Post an existing debit note.',
   })
   @ApiOkResponse({ type: PurchaseDebitNoteResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   postDebitNote(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.debitNotesService.postDebitNote(id, user.username);
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Email Purchase Debit Note Document',
     description:
       'Generates a PDF using the active purchase debit note template/hook and queues an email outbox message to the specified recipient.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

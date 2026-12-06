@@ -5,7 +5,10 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
   UploadedFile,
@@ -37,13 +40,14 @@ import {
   UpdateReconciliationRuleDto,
 } from './dto/bank-feeds.dto';
 
-@ApiTags('General Ledger')
+@ApiTags('Banking & Reconciliation')
 @Controller('gl/bank-feeds')
 @CasbinResource(SystemResource.GL)
 export class BankFeedsController {
   constructor(private readonly bankFeedsService: BankFeedsService) {}
 
   @Post('parse')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Parse CSV',
@@ -51,7 +55,7 @@ export class BankFeedsController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: FileUploadDto })
-  @ApiCreatedResponse({ type: ParseCsvResponseDto })
+  @ApiOkResponse({ type: ParseCsvResponseDto })
   @UseInterceptors(FileInterceptor('file'))
   async parseCsv(@UploadedFile() file: Express.Multer.File) {
     if (!file) throw new BadRequestException('No file uploaded');
@@ -59,6 +63,7 @@ export class BankFeedsController {
   }
 
   @Post('import')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Import CSV',
@@ -67,7 +72,7 @@ export class BankFeedsController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: ImportCsvDto })
-  @ApiCreatedResponse({ type: ImportCsvResponseDto })
+  @ApiOkResponse({ type: ImportCsvResponseDto })
   @UseInterceptors(FileInterceptor('file'))
   async importCsv(
     @UploadedFile() file: Express.Multer.File,
@@ -107,7 +112,7 @@ export class BankFeedsController {
     return this.bankFeedsService.createMappingProfile(dto);
   }
 
-  @Put('profiles/:profileId')
+  @Patch('profiles/:profileId')
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Update Mapping Profile',
@@ -115,6 +120,22 @@ export class BankFeedsController {
   })
   @ApiOkResponse({ type: MappingProfileResponseDto })
   async updateProfile(
+    @Param('profileId') profileId: string,
+    @Body() dto: UpdateMappingProfileDto,
+  ) {
+    return this.bankFeedsService.updateMappingProfile(profileId, dto);
+  }
+
+  @Put('profiles/:profileId')
+  @CasbinAction('write')
+  @ApiOperation({
+    summary: 'Update Mapping Profile (Deprecated)',
+    description:
+      'Legacy PUT alias for updating a CSV mapping profile. Prefer PATCH /api/gl/bank-feeds/profiles/:profileId.',
+    deprecated: true,
+  })
+  @ApiOkResponse({ type: MappingProfileResponseDto })
+  async updateProfileLegacy(
     @Param('profileId') profileId: string,
     @Body() dto: UpdateMappingProfileDto,
   ) {
@@ -154,7 +175,7 @@ export class BankFeedsController {
     return this.bankFeedsService.createReconciliationRule(dto);
   }
 
-  @Put('rules/:ruleId')
+  @Patch('rules/:ruleId')
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Update Rule',
@@ -162,6 +183,22 @@ export class BankFeedsController {
   })
   @ApiOkResponse({ type: ReconciliationRuleResponseDto })
   async updateRule(
+    @Param('ruleId') ruleId: string,
+    @Body() dto: UpdateReconciliationRuleDto,
+  ) {
+    return this.bankFeedsService.updateReconciliationRule(ruleId, dto);
+  }
+
+  @Put('rules/:ruleId')
+  @CasbinAction('write')
+  @ApiOperation({
+    summary: 'Update Rule (Deprecated)',
+    description:
+      'Legacy PUT alias for updating a reconciliation rule. Prefer PATCH /api/gl/bank-feeds/rules/:ruleId.',
+    deprecated: true,
+  })
+  @ApiOkResponse({ type: ReconciliationRuleResponseDto })
+  async updateRuleLegacy(
     @Param('ruleId') ruleId: string,
     @Body() dto: UpdateReconciliationRuleDto,
   ) {

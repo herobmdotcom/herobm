@@ -17,7 +17,7 @@ describe('Locations & Topography (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Use external API Gateway if provided, else use the internal Nest HTTP server
     baseUrl = process.env.TEST_API_URL || app.getHttpServer();
@@ -29,7 +29,7 @@ describe('Locations & Topography (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       });
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(
         `${'adminRes'} login failed: ${adminRes.status} ${JSON.stringify(adminRes.body)}`,
       );

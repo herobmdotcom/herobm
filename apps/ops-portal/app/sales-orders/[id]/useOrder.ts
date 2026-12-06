@@ -41,7 +41,8 @@ export interface NewReturnLine {
 
 /* ── Hook ────────────────────────────────────────────────────────── */
 
-export function useOrder(id: string) {
+export function useOrder(id: string, options?: { canOverrideDiscount?: boolean }) {
+    const canOverrideDiscount = options?.canOverrideDiscount ?? false;
     const router = useRouter();
     const tCommon = useTranslations('common');
     const tToast = useTranslations('toast');
@@ -78,6 +79,10 @@ export function useOrder(id: string) {
     const [editFulfillmentLocationId, setEditFulfillmentLocationId] = useState('');
     const [headerDirty, setHeaderDirty] = useState(false);
     const [discrepanciesAcknowledged, setDiscrepanciesAcknowledged] = useState(false);
+    const [pendingDiscountOverride, setPendingDiscountOverride] = useState<{
+        message: string;
+        retry: (reason: string) => Promise<void>;
+    } | null>(null);
 
     /* ── Delivery Addresses & Shipping Notes ─────────────────────── */
     const [customerDeliveryAddresses, setCustomerDeliveryAddresses] = useState<api.DeliveryAddressResponseDto[]>([]);
@@ -354,7 +359,7 @@ export function useOrder(id: string) {
     const calculateTaxes = async () => {
         setSaving(true);
         try {
-            await api.ordersControllerTriggerTaxCalculation(encodeURIComponent(id), {});
+            await api.ordersControllerTriggerTaxCalculation(encodeURIComponent(id));
             await loadOrder(undefined, false);
             toast.success('Taxes calculated successfully');
         } catch (err) {
@@ -370,7 +375,7 @@ export function useOrder(id: string) {
         if (!confirm(tConfirm('archiveOrder'))) return;
         setSaving(true);
         try {
-            await api.ordersControllerArchive(id, { body: {} });
+            await api.ordersControllerArchive(id);
             toast.success(tToast('orderArchived'));
             await loadOrder(undefined, false);
         } catch (err) {
@@ -383,7 +388,7 @@ export function useOrder(id: string) {
     const unarchiveOrder = async () => {
         setSaving(true);
         try {
-            await api.ordersControllerUnarchive(id, { body: {} });
+            await api.ordersControllerUnarchive(id);
             toast.success(tToast('orderUnarchived'));
             await loadOrder(undefined, false);
         } catch (err) {
@@ -395,12 +400,59 @@ export function useOrder(id: string) {
 
 
 
+    const isDiscountLimitExceeded = (err: unknown): boolean => {
+        if (!err || typeof err !== 'object') return false;
+        const msg = err instanceof Error ? err.message : String(err);
+        const body = (err as { body?: { errorCode?: string } }).body;
+        return (
+            body?.errorCode === 'DISCOUNT_LIMIT_EXCEEDED' ||
+            msg.includes('exceeds maximum allowed discount')
+        );
+    };
+
+    const confirmDiscountOverride = async (reason: string) => {
+        if (!pendingDiscountOverride) return;
+        const { retry } = pendingDiscountOverride;
+        setSaving(true);
+        setError('');
+        try {
+            await retry(reason);
+            setPendingDiscountOverride(null);
+            await loadOrder(undefined, false);
+        } catch (retryErr) {
+            setError(retryErr instanceof Error ? retryErr.message : tCommon('errors.failedToUpdateLine'));
+            throw retryErr;
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const cancelDiscountOverride = () => {
+        if (pendingDiscountOverride) {
+            setError(pendingDiscountOverride.message);
+        }
+        setPendingDiscountOverride(null);
+    };
+
     const updateLine = async (lineId: string, field: string, value: unknown) => {
         setSaving(true);
         try {
             await api.ordersControllerUpdateLine(id, lineId, { [field]: value as string });
             await loadOrder(undefined, false);
         } catch (err) {
+            if (field === 'discountPercentage' && canOverrideDiscount && isDiscountLimitExceeded(err)) {
+                const message = err instanceof Error ? err.message : tCommon('errors.failedToUpdateLine');
+                setPendingDiscountOverride({
+                    message,
+                    retry: async (reason: string) => {
+                        await api.ordersControllerUpdateLine(id, lineId, {
+                            [field]: value as string,
+                            discountOverrideReason: reason,
+                        });
+                    },
+                });
+                return;
+            }
             setError(err instanceof Error ? err.message : tCommon('errors.failedToUpdateLine'));
         } finally {
             setSaving(false);
@@ -414,6 +466,19 @@ export function useOrder(id: string) {
             await api.ordersControllerUpdateLine(id, lineId, payload);
             await loadOrder(undefined, false);
         } catch (err) {
+            if ('discountPercentage' in payload && canOverrideDiscount && isDiscountLimitExceeded(err)) {
+                const message = err instanceof Error ? err.message : tCommon('errors.failedToUpdateLine');
+                setPendingDiscountOverride({
+                    message,
+                    retry: async (reason: string) => {
+                        await api.ordersControllerUpdateLine(id, lineId, {
+                            ...payload,
+                            discountOverrideReason: reason,
+                        });
+                    },
+                });
+                return;
+            }
             setError(err instanceof Error ? err.message : tCommon('errors.failedToUpdateLine'));
         } finally {
             setSaving(false);
@@ -628,6 +693,7 @@ export function useOrder(id: string) {
         editDeliveryPostalCode, setEditDeliveryPostalCode,
         editDeliveryCountry, setEditDeliveryCountry,
         discrepanciesAcknowledged, setDiscrepanciesAcknowledged,
+        pendingDiscountOverride, confirmDiscountOverride, cancelDiscountOverride,
         salesOrderMetadataSchema
     };
 }

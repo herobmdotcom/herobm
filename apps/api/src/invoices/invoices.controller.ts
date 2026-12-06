@@ -12,26 +12,28 @@ import {
   Request,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
 import {
   ApiPaginatedResponse,
-  PaginationQuery,
-  parsePagination,
+  parseCursorPagination,
 } from '../common/pagination';
 import {
   AutoMatchPurchaseOrderDto,
   ChangeInvoiceStateDto,
   CreateSalesInvoiceDto,
   CreateStandaloneInvoiceDto,
+  PurchaseInvoiceListQueryDto,
   PurchaseInvoiceResponseDto,
   ResolveInvoiceLineDto,
+  SalesInvoiceLineListItemDto,
+  SalesInvoiceLinesQueryDto,
+  SalesInvoiceListQueryDto,
   SalesInvoiceResponseDto,
   UpdateInvoiceLineDto,
   UpdatePurchaseInvoiceDto,
@@ -40,8 +42,6 @@ import { PurchaseInvoiceCoreService } from './purchase-invoice-core.service';
 import { PurchaseInvoiceDraftService } from './purchase-invoice-draft.service';
 import { PurchaseInvoicePostingService } from './purchase-invoice-posting.service';
 import { SalesInvoiceService } from './sales-invoice.service';
-
-export class EmptyBodyDto {}
 
 /**
  * Sales-order–scoped invoice endpoints (AR).
@@ -109,7 +109,6 @@ export class PurchaseInvoiceController {
  * Standalone invoice detail endpoints (not scoped to an order).
  */
 @Controller()
-@ApiTags('Sales Invoices')
 export class InvoiceDetailController {
   constructor(
     private readonly salesInvoiceService: SalesInvoiceService,
@@ -119,6 +118,36 @@ export class InvoiceDetailController {
   ) {}
 
   @ApiTags('Sales Invoices')
+  @Get('sales-invoices/lines')
+  @CasbinResource(SystemResource.SALES_ORDERS)
+  @CasbinAction('read')
+  @ApiOperation({
+    summary: 'List Sales Invoice Lines',
+    description:
+      'Retrieve a paginated list of sales invoice line items across invoices, optionally filtered by customer or product.',
+  })
+  @ApiPaginatedResponse(SalesInvoiceLineListItemDto)
+  async getSalesInvoiceLines(@Query() query: SalesInvoiceLinesQueryDto) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
+    const parsedDays =
+      query.days !== undefined
+        ? String(query.days).toLowerCase() === 'mtd'
+          ? 'mtd'
+          : parseInt(String(query.days), 10)
+        : undefined;
+    return this.salesInvoiceService.findInvoiceLines({
+      days: parsedDays,
+      customerId: query.customerId,
+      productId: query.productId,
+      limit,
+      cursor,
+      direction,
+      searchTerm,
+    });
+  }
+
+  @ApiTags('Sales Invoices')
   @Get('sales-invoices/:id')
   @CasbinResource(SystemResource.SALES_ORDERS)
   @CasbinAction('read')
@@ -126,6 +155,7 @@ export class InvoiceDetailController {
     summary: 'Get Sales Invoice Details',
     description: 'Retrieve details for a specific sales invoice',
   })
+  @UseEtag('sales_invoice')
   @ApiOkResponse({ type: SalesInvoiceResponseDto })
   async getSalesInvoiceDetails(@Param('id') id: string) {
     return this.salesInvoiceService.findOne(id);
@@ -162,7 +192,6 @@ export class InvoiceDetailController {
     summary: 'Mark Sales Invoice as Paid (Admin)',
     description: 'Marks a sales invoice as paid without generating a GL entry.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: SalesInvoiceResponseDto })
   async adminMarkSalesInvoicePaid(
     @Param('id') id: string,
@@ -181,32 +210,21 @@ export class InvoiceDetailController {
     description: 'Retrieve all sales invoices across orders',
   })
   @ApiPaginatedResponse(SalesInvoiceResponseDto)
-  @ApiQuery({ name: 'days', required: false, type: Number })
-  @ApiQuery({ name: 'customerId', required: false, type: String })
-  @ApiQuery({ name: 'projectId', required: false, type: String })
-  @ApiQuery({ name: 'invoiceId', required: false, type: String })
-  @ApiQuery({ name: 'balanceStatus', required: false, type: String })
-  async getSalesInvoicesGlobal(
-    @Query() query: PaginationQuery,
-    @Query('days') days?: number | string,
-    @Query('customerId') customerId?: string,
-    @Query('projectId') projectId?: string,
-    @Query('invoiceId') invoiceId?: string,
-    @Query('balanceStatus') balanceStatus?: string,
-  ) {
-    const { limit, cursor, direction, searchTerm } = parsePagination(query);
+  async getSalesInvoicesGlobal(@Query() query: SalesInvoiceListQueryDto) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
     const parsedDays =
-      days !== undefined
-        ? String(days).toLowerCase() === 'mtd'
+      query.days !== undefined
+        ? String(query.days).toLowerCase() === 'mtd'
           ? 'mtd'
-          : parseInt(String(days), 10)
+          : parseInt(String(query.days), 10)
         : undefined;
     const data = await this.salesInvoiceService.findActiveInvoices({
       days: parsedDays,
-      customerId,
-      projectId,
-      invoiceId,
-      balanceStatus,
+      customerId: query.customerId,
+      projectId: query.projectId,
+      invoiceId: query.invoiceId,
+      balanceStatus: query.balanceStatus,
       limit,
       cursor,
       direction,
@@ -224,29 +242,20 @@ export class InvoiceDetailController {
     description: 'Retrieve all purchase invoices across orders',
   })
   @ApiPaginatedResponse(PurchaseInvoiceResponseDto)
-  @ApiQuery({ name: 'days', required: false, type: Number })
-  @ApiQuery({ name: 'vendorId', required: false, type: String })
-  @ApiQuery({ name: 'invoiceId', required: false, type: String })
-  @ApiQuery({ name: 'balanceStatus', required: false, type: String })
-  async getPurchaseInvoicesGlobal(
-    @Query() query: PaginationQuery,
-    @Query('days') days?: number | string,
-    @Query('vendorId') vendorId?: string,
-    @Query('invoiceId') invoiceId?: string,
-    @Query('balanceStatus') balanceStatus?: string,
-  ) {
-    const { limit, cursor, direction, searchTerm } = parsePagination(query);
+  async getPurchaseInvoicesGlobal(@Query() query: PurchaseInvoiceListQueryDto) {
+    const { limit, cursor, direction, searchTerm, supplierId } =
+      parseCursorPagination(query);
     const parsedDays =
-      days !== undefined
-        ? String(days).toLowerCase() === 'mtd'
+      query.days !== undefined
+        ? String(query.days).toLowerCase() === 'mtd'
           ? 'mtd'
-          : parseInt(String(days), 10)
+          : parseInt(String(query.days), 10)
         : undefined;
     const data = await this.purchaseInvoiceCoreService.findActiveInvoices({
       days: parsedDays,
-      vendorId,
-      invoiceId,
-      balanceStatus,
+      vendorId: supplierId,
+      invoiceId: query.invoiceId,
+      balanceStatus: query.balanceStatus,
       limit,
       cursor,
       direction,
@@ -263,6 +272,7 @@ export class InvoiceDetailController {
     summary: 'Get Purchase Invoice Details',
     description: 'Retrieve details for a specific purchase invoice',
   })
+  @UseEtag('purchase_invoice')
   @ApiOkResponse({ type: PurchaseInvoiceResponseDto })
   async getPurchaseBillDetails(@Param('id') id: string) {
     return this.purchaseInvoiceCoreService.findOne(id);
@@ -278,7 +288,6 @@ export class InvoiceDetailController {
     description:
       'Marks a purchase invoice as paid without generating a GL entry.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: PurchaseInvoiceResponseDto })
   async adminMarkPurchaseInvoicePaid(
     @Param('id') id: string,
@@ -314,7 +323,6 @@ export class InvoiceDetailController {
     summary: 'Post Invoice',
     description: 'Post a purchase invoice',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: PurchaseInvoiceResponseDto })
   async postInvoice(
     @Param('id') id: string,
@@ -355,6 +363,7 @@ export class InvoiceDetailController {
     summary: 'Update Invoice',
     description: 'Update a purchase invoice',
   })
+  @UseEtag('purchase_invoice')
   @ApiOkResponse({ type: PurchaseInvoiceResponseDto })
   async updateInvoice(
     @Param('id') id: string,
@@ -460,7 +469,6 @@ export class InvoiceDetailController {
     summary: 'Unresolve Invoice Line',
     description: 'Undo resolution of an invoice line discrepancy',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   @ApiOkResponse({ type: PurchaseInvoiceResponseDto })
   async unresolveInvoiceLine(

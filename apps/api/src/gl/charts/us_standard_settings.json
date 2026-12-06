@@ -11,8 +11,8 @@
     "inventory_account_code": "1300",
     "retained_earnings_account_code": "3200",
     "suspense_account_code": "3300",
-    "otc_cash_account_code": "1010",
-    "otc_card_account_code": "1021"
+    "bank_account_code": "1021",
+    "otc_cash_account_code": "1010"
   },
   "gst_categories": [
     { "code": "STATE", "title": "State Sales Tax (8.25%)", "type": "tax_applies", "rate": 8.25, "is_default": true },

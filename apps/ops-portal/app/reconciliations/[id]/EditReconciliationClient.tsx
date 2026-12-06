@@ -122,7 +122,7 @@ export default function EditReconciliationClient({ id }: { id: string }) {
     
     setPosting(true);
     try {
-      await api.reconciliationControllerPostReconciliation(id, {});
+      await api.reconciliationControllerPostReconciliation(id);
       toast.success(t('postSuccess'));
       router.push('/reconciliations');
     } catch (err) {

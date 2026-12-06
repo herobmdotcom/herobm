@@ -28,7 +28,7 @@ describe('Trading Terms and Credit Assessments (e2e)', () => {
     ).compile();
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     creditAssessmentService = app.get(CreditAssessmentService);
 
@@ -38,7 +38,7 @@ describe('Trading Terms and Credit Assessments (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Fetch GL Accounts

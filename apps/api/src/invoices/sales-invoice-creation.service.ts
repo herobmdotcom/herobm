@@ -610,6 +610,24 @@ export class SalesInvoiceCreationService {
       };
 
       await emitEvent(tx, {
+        entityType: EntityType.SALES_INVOICE,
+        entityId: invoice.invoiceId,
+        eventType: EventType.CREATED,
+        entityDisplayName: invoiceNumber,
+        payload: {
+          invoiceId: invoice.invoiceId,
+          invoiceNumber,
+          salesOrderId,
+          orderNumber: order.orderNumber,
+          customerId: order.customerId,
+          customerName,
+          totalAmount: String(combinedTotal),
+          currency: order.currencyCode,
+        },
+        actor,
+      });
+
+      await emitEvent(tx, {
         entityType: EntityType.SALES_ORDER,
         entityId: salesOrderId,
         eventType: EventType.SALES_INVOICED,

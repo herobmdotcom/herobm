@@ -3,18 +3,27 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface AddSupplierDto {
+  /**
+   * Supplier unit cost price (non-negative decimal string)
+   * @pattern /^(?:\d+\.?\d*|\.\d+)$/
+   */
+  costPrice?: string;
+  /**
+   * Supplier discount percentage (0-100)
+   * @pattern /^(?:\d+\.?\d*|\.\d+)$/
+   */
+  discountPercent?: string;
+  /**
+   * Minimum purchase quantity (non-negative decimal string)
+   * @pattern /^(?:\d+\.?\d*|\.\d+)$/
+   */
+  minPurchaseQty?: string;
   vendorId: string;
   supplierPartNumber?: string;
-  /** @minimum 0 */
-  costPrice?: number;
-  /** @minimum 0 */
-  discountPercent?: number;
-  /** @minimum 0 */
-  minPurchaseQty?: number;
   purchaseUnit?: string;
   purchaseUomId?: string;
   isPreferred?: boolean;

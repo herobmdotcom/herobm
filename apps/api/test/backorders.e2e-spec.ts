@@ -20,7 +20,7 @@ describe('Backorders Workflow (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const loginRes = await request(app.getHttpServer())
@@ -29,8 +29,8 @@ describe('Backorders Workflow (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
-    if (loginRes.status !== 201) {
+      .expect(200);
+    if (loginRes.status !== 200) {
       throw new Error(
         `${'loginRes'} login failed: ${loginRes.status} ${JSON.stringify(loginRes.body)}`,
       );
@@ -80,7 +80,7 @@ describe('Backorders Workflow (e2e)', () => {
         vendorId,
         isPreferred: true,
         costPrice: '10.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
   });

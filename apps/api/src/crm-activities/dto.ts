@@ -1,4 +1,5 @@
 import {
+  CRM_ACTIVITY_STATUS,
   type CrmActivityPriority,
   type CrmActivityStatus,
   type CrmActivityType,
@@ -13,7 +14,7 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
-import { PaginationQuery } from '../common/pagination';
+import { BasePaginationQuery } from '../common/pagination';
 
 export class CreateCrmActivityDto {
   @ApiProperty({
@@ -131,7 +132,7 @@ export class UpdateCrmActivityDto {
   assignedToUserId?: string;
 }
 
-export class CrmActivityQueryDto extends PaginationQuery {
+export class CrmActivityQueryDto extends BasePaginationQuery {
   @ApiPropertyOptional()
   @IsOptional()
   @IsUUID()
@@ -153,6 +154,7 @@ export class CrmActivityQueryDto extends PaginationQuery {
   assignedToUserId?: string;
 
   @ApiPropertyOptional({
+    type: String,
     description:
       'Activity type (e.g. call, meeting, email, task, note or custom type)',
   })
@@ -224,7 +226,7 @@ export class CrmActivityResponseDto {
   @ApiPropertyOptional()
   description?: string | null;
 
-  @ApiProperty()
+  @ApiProperty({ enum: Object.values(CRM_ACTIVITY_STATUS) })
   status!: string;
 
   @ApiProperty()
@@ -272,5 +274,3 @@ export class CrmActivityResponseDto {
   @ApiPropertyOptional()
   assignedToName?: string | null;
 }
-
-export class EmptyBodyDto {}

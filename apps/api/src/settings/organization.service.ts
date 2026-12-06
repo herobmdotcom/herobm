@@ -90,16 +90,10 @@ export class OrganizationService {
     if (!file) {
       throw new BadRequestException('No image file uploaded');
     }
-    const allowed = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'image/svg+xml',
-    ];
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowed.includes(file.mimetype.toLowerCase())) {
       throw new BadRequestException(
-        'Invalid image format. Allowed: JPG, PNG, WebP, GIF, SVG',
+        'Invalid image format. Allowed: JPG, PNG, WebP, GIF',
       );
     }
     if (file.size > 5 * 1024 * 1024) {

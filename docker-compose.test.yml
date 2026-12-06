@@ -26,7 +26,9 @@ services:
     ports:
       - "3005:3000"
     environment:
+      NODE_ENV: test
       PORT: "3000"
+      CORS_ORIGINS: "http://localhost:4305,http://127.0.0.1:4305,http://localhost:8085,http://127.0.0.1:8085,http://localhost:4300,http://localhost:4301"
       POSTGRES_HOST: postgres-test
       POSTGRES_PORT: "5432"
       POSTGRES_USER: ${POSTGRES_USER}
@@ -45,6 +47,7 @@ services:
     container_name: worker-test
     env_file: .env
     environment:
+      NODE_ENV: test
       POSTGRES_HOST: postgres-test
       POSTGRES_PORT: "5432"
       POSTGRES_USER: ${POSTGRES_USER}

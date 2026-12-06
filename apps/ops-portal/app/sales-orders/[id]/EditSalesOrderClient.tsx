@@ -33,6 +33,7 @@ import { formatLocationDisplay } from '@/lib/formatters';
 import OrderDetailsCard from './OrderDetailsCard';
 import DeliveryCard from './DeliveryCard';
 import OverrideCreditHoldModal from './OverrideCreditHoldModal';
+import OverrideDiscountLimitModal from '@/components/shared/OverrideDiscountLimitModal';
 import { DynamicForm } from '@/components/DynamicForm';
 
 import type { TaxCategory, OrderLine } from './types';
@@ -142,9 +143,10 @@ export default function EditSalesOrderClient({ id }: { id: string }) {
     const tToast = useTranslations('toast');
     const tConfirm = useTranslations('confirm');
 
-    const o = useOrder(id);
-
     const { permissions } = useAuth();
+    const canOverrideDiscount = hasPermission(permissions, SystemResource.SETTINGS, 'write');
+    const o = useOrder(id, { canOverrideDiscount });
+
     const canManageCredit = hasPermission(permissions, SystemResource.CREDIT_CONTROL, 'write');
     const canArchive = hasPermission(permissions, SystemResource.SALES_ORDERS, 'archive');
     const [showCreditOverrideModal, setShowCreditOverrideModal] = useState(false);
@@ -434,6 +436,17 @@ export default function EditSalesOrderClient({ id }: { id: string }) {
                     type="warning"
                     title={tSales('creditHold.overriddenTitle')}
                     description={tSales('creditHold.overriddenDesc')}
+                />
+            )}
+            {order.discountLimitOverrideAt && (
+                <EntityBanner
+                    type="warning"
+                    title={tSales('discountLimit.overriddenTitle')}
+                    description={
+                        order.discountLimitOverrideReason
+                            ? `${tSales('discountLimit.overriddenDescWithReason', { reason: order.discountLimitOverrideReason })}${order.discountLimitOverrideBy ? ` (${tSales('discountLimit.overriddenBy', { user: order.discountLimitOverrideBy })})` : ''}`
+                            : tSales('discountLimit.overriddenDesc')
+                    }
                 />
             )}
 
@@ -757,6 +770,13 @@ export default function EditSalesOrderClient({ id }: { id: string }) {
                     }}
                 />
             )}
+
+            <OverrideDiscountLimitModal
+                isOpen={Boolean(o.pendingDiscountOverride)}
+                violationMessage={o.pendingDiscountOverride?.message}
+                onClose={o.cancelDiscountOverride}
+                onConfirm={o.confirmDiscountOverride}
+            />
 
             <style jsx>{`
                 .table-lines {

@@ -42,6 +42,23 @@ const nextConfig = {
     optimizePackageImports: ['@herobm/shared', '@herobm/sdk', 'ag-grid-community', 'ag-grid-react', 'recharts', '@xyflow/react'],
     ...(process.env.NEXT_CPU_COUNT ? { cpus: parseInt(process.env.NEXT_CPU_COUNT, 10) } : {}),
   },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
+  },
+
   async rewrites() {
     const apiPort = process.env.API_PORT || '3001';
     const apiUrl = process.env.API_URL || `http://localhost:${apiPort}`;

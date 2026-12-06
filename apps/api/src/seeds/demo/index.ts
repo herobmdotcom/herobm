@@ -7691,6 +7691,15 @@ export async function runDemoSeeds(
   force = false,
   coaRegion?: string,
 ) {
+  // ADV-276: Unconditionally refuse to run destructive demo seeds (with default credentials) in production
+  if (
+    process.env.NODE_ENV === 'production' ||
+    process.env.DEPLOYMENT_TIER === 'production'
+  ) {
+    throw new Error(
+      'Refusing to execute demo seeds in a production environment (NODE_ENV/DEPLOYMENT_TIER=production).',
+    );
+  }
   const args = process.argv.slice(2);
   const isForce =
     force ||

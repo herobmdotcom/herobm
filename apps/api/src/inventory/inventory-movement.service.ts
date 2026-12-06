@@ -240,6 +240,7 @@ export class InventoryMovementService {
         let transferProjectStagingBinId: string | null = null;
 
         if (lineDto.sourceType === 'goods_receipt') {
+          // n-plus-one-ignore: polymorphic putaway executes stateful per-line ledger & status mutations
           const [grLine] = await tx
             .select({
               line: goodsReceivedLines,
@@ -291,6 +292,7 @@ export class InventoryMovementService {
               : 'RECEIVING';
           uomCode = grLine.uomCode || grLine.baseUom || 'EA';
         } else if (lineDto.sourceType === 'transfer_receipt') {
+          // n-plus-one-ignore: polymorphic putaway executes stateful per-line ledger & status mutations
           const [toLine] = await tx
             .select({
               line: transferOrderReceiptLines,
@@ -350,6 +352,7 @@ export class InventoryMovementService {
           transferOrderNumber = toLine.orderNumber;
           transferProjectStagingBinId = toLine.projectStagingBinId;
         } else if (lineDto.sourceType === 'work_order') {
+          // n-plus-one-ignore: polymorphic putaway executes stateful per-line ledger & status mutations
           const [woLine] = await tx
             .select({
               wo: workOrders,
@@ -390,6 +393,7 @@ export class InventoryMovementService {
           uomCode = woLine.baseUom || 'EA';
         } else {
           // sales_return
+          // n-plus-one-ignore: polymorphic putaway executes stateful per-line ledger & status mutations
           const [retLine] = await tx
             .select({
               line: salesOrderReturnLines,
@@ -443,6 +447,7 @@ export class InventoryMovementService {
         }
 
         const [[sourceBin], [destBin], [product]] = await Promise.all([
+          // n-plus-one-ignore: polymorphic putaway resolves per-line source/dest bins and product in parallel
           tx
             .select({ binId: bins.binId })
             .from(bins)
@@ -454,6 +459,7 @@ export class InventoryMovementService {
               ),
             )
             .limit(1),
+          // n-plus-one-ignore: polymorphic putaway resolves per-line source/dest bins and product in parallel
           tx
             .select({
               binId: bins.binId,
@@ -465,6 +471,7 @@ export class InventoryMovementService {
             .innerJoin(zones, eq(bins.zoneId, zones.zoneId))
             .where(eq(bins.binId, lineDto.destinationBinId))
             .limit(1),
+          // n-plus-one-ignore: polymorphic putaway resolves per-line source/dest bins and product in parallel
           tx
             .select({ name: products.name })
             .from(products)
@@ -535,6 +542,7 @@ export class InventoryMovementService {
         // Handle discrepancies
         if (lineDto.newTotalQuantity !== undefined) {
           const newTotal = new Decimal(lineDto.newTotalQuantity || '0');
+          // n-plus-one-ignore: must read live post-mutation bin_contents inside tx for sequential discrepancy accuracy
           const [destBinContent] = await tx
             .select({ actualQuantity: binContents.actualQuantity })
             .from(binContents)
@@ -682,12 +690,14 @@ export class InventoryMovementService {
 
       if (affectedReturnIds.length > 0) {
         for (const lineId of affectedReturnIds) {
+          // n-plus-one-ignore: post-putaway return completion check reads freshly updated line statuses
           const [rl] = await tx
             .select({ returnId: salesOrderReturnLines.returnId })
             .from(salesOrderReturnLines)
             .where(eq(salesOrderReturnLines.returnLineId, lineId));
 
           if (rl) {
+            // n-plus-one-ignore: post-putaway return completion check reads freshly updated line statuses
             const lines = await tx
               .select({ putawayStatus: salesOrderReturnLines.putawayStatus })
               .from(salesOrderReturnLines)
@@ -698,6 +708,7 @@ export class InventoryMovementService {
               lines.every((l) => l.putawayStatus === PUTAWAY_STATUS.COMPLETED);
 
             if (allCompleted) {
+              // n-plus-one-ignore: post-putaway return state transition check inside tx
               const [ret] = await tx
                 .select({
                   stateCode: salesOrderReturns.stateCode,

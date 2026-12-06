@@ -79,6 +79,19 @@ export class CasbinGuard implements CanActivate {
       );
     }
 
+    if (Array.isArray(user.scopes)) {
+      const hasMatchingScope = user.scopes.some(
+        (scope: { resource?: string; action?: string }) =>
+          (scope.resource === resource || scope.resource === '*') &&
+          (scope.action === action || scope.action === '*'),
+      );
+      if (!hasMatchingScope) {
+        throw new ForbiddenException(
+          `API key scope does not permit '${action}' on '${resource}'`,
+        );
+      }
+    }
+
     return true;
   }
 }

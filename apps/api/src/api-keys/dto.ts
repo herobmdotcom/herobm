@@ -1,5 +1,30 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from 'class-validator';
+
+export class ApiKeyScopeDto {
+  @ApiProperty({
+    description: 'Casbin resource name (e.g. sales-orders, products, or *)',
+  })
+  @IsString()
+  @IsNotEmpty()
+  resource!: string;
+
+  @ApiProperty({
+    description: 'Casbin action name (read, write, or *)',
+  })
+  @IsString()
+  @IsNotEmpty()
+  action!: string;
+}
 
 export class CreateApiKeyDto {
   @ApiProperty()
@@ -14,6 +39,64 @@ export class CreateApiKeyDto {
   @IsString()
   @IsNotEmpty()
   role!: string;
+
+  @ApiPropertyOptional({
+    type: [ApiKeyScopeDto],
+    nullable: true,
+    description:
+      'Optional least-privilege scope list intersected with the assigned Casbin role. Omit or pass null for full role permissions.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ApiKeyScopeDto)
+  scopes?: ApiKeyScopeDto[] | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'Optional ISO-8601 expiration timestamp for the API key.',
+  })
+  @IsOptional()
+  @IsDateString()
+  expiresAt?: string | null;
+}
+
+export class UpdateApiKeyDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  name?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @ApiPropertyOptional({
+    type: [ApiKeyScopeDto],
+    nullable: true,
+    description:
+      'Optional least-privilege scope list intersected with the assigned Casbin role. Pass null to restore full role permissions.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ApiKeyScopeDto)
+  scopes?: ApiKeyScopeDto[] | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'Optional ISO-8601 expiration timestamp (or null for non-expiring).',
+  })
+  @IsOptional()
+  @IsDateString()
+  expiresAt?: string | null;
 }
 
 export class ApiKeyResponseDto {
@@ -28,6 +111,18 @@ export class ApiKeyResponseDto {
 
   @ApiProperty()
   role!: string;
+
+  @ApiProperty()
+  isActive!: boolean;
+
+  @ApiPropertyOptional({ type: [ApiKeyScopeDto], nullable: true })
+  scopes!: ApiKeyScopeDto[] | null;
+
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
+  expiresAt!: Date | null;
+
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
+  lastUsedAt!: Date | null;
 
   @ApiProperty({ format: 'date-time' })
   createdOn!: Date;
@@ -47,16 +142,22 @@ export class ApiKeyFullResponseDto {
   role!: string;
 
   @ApiProperty()
-  keyHash!: string;
+  isActive!: boolean;
+
+  @ApiPropertyOptional({ type: [ApiKeyScopeDto], nullable: true })
+  scopes!: ApiKeyScopeDto[] | null;
+
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
+  expiresAt!: Date | null;
+
+  @ApiPropertyOptional({ type: Date, format: 'date-time', nullable: true })
+  lastUsedAt!: Date | null;
 
   @ApiProperty()
   createdBy!: string;
 
   @ApiProperty({ format: 'date-time' })
   createdOn!: Date;
-
-  @ApiProperty({ format: 'date-time' })
-  modifiedOn!: Date;
 }
 
 export class ApiKeyCreatedResponseDto extends ApiKeyFullResponseDto {

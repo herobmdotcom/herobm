@@ -68,24 +68,102 @@ export class StorageService {
   }
 
   /**
+   * ADV-257: Strict directory containment check immune to sibling-prefix bypasses
+   * (e.g. `/app/data/storage-evil` vs `/app/data/storage`).
+   */
+  public isWithinDirectory(rootDir: string, targetPath: string): boolean {
+    const resolvedRoot = path.resolve(rootDir);
+    const resolvedTarget = path.resolve(targetPath);
+    const rel = path.relative(resolvedRoot, resolvedTarget);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  }
+
+  /**
+   * ADV-252: Validate raster image uploads by magic bytes (disallowing SVG/HTML/script uploads)
+   * and derive canonical extension + MIME type from actual file content rather than originalname.
+   */
+  public validateImageBuffer(file: Express.Multer.File): {
+    ext: string;
+    mimeType: string;
+  } {
+    if (!file || !file.buffer || file.buffer.length < 12) {
+      throw new BadRequestException('Invalid or empty image file');
+    }
+
+    const buf = file.buffer;
+
+    // JPEG: FF D8 FF
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+      return { ext: '.jpg', mimeType: 'image/jpeg' };
+    }
+
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47 &&
+      buf[4] === 0x0d &&
+      buf[5] === 0x0a &&
+      buf[6] === 0x1a &&
+      buf[7] === 0x0a
+    ) {
+      return { ext: '.png', mimeType: 'image/png' };
+    }
+
+    // GIF: GIF87a or GIF89a
+    const header6 = buf.subarray(0, 6).toString('ascii');
+    if (header6 === 'GIF87a' || header6 === 'GIF89a') {
+      return { ext: '.gif', mimeType: 'image/gif' };
+    }
+
+    // WebP: RIFF....WEBP
+    if (
+      buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buf.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return { ext: '.webp', mimeType: 'image/webp' };
+    }
+
+    throw new BadRequestException(
+      'Invalid or disallowed image format. Only verified JPG, PNG, WebP, and GIF images are permitted (SVG is disallowed).',
+    );
+  }
+
+  /**
    * Save an uploaded product image file to disk.
    */
   async saveProductImage(
     productId: string,
     file: Express.Multer.File,
   ): Promise<SavedFileMetadata> {
+    if (!productId || !/^[a-zA-Z0-9_-]{1,128}$/.test(productId)) {
+      throw new BadRequestException('Invalid product ID for image storage');
+    }
+
+    const { ext, mimeType } = this.validateImageBuffer(file);
     const uploadDir = path.join(
       this.storageRoot,
       'products',
       'uploads',
       productId,
     );
+    if (
+      !this.isWithinDirectory(
+        path.join(this.storageRoot, 'products', 'uploads'),
+        uploadDir,
+      )
+    ) {
+      throw new BadRequestException('Invalid product upload directory');
+    }
     this.ensureDirectory(uploadDir);
 
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const baseName = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const origExt = path.extname(file.originalname || '');
+    const baseName =
+      path
+        .basename(file.originalname || 'image', origExt)
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 80) || 'image';
     const safeFileName = `${Date.now()}_${baseName}${ext}`;
     const destinationPath = path.join(uploadDir, safeFileName);
 
@@ -106,7 +184,7 @@ export class StorageService {
     return {
       storagePath: relativeStoragePath,
       fileName: file.originalname,
-      mimeType: file.mimetype,
+      mimeType,
       byteSize: file.size,
     };
   }
@@ -119,6 +197,7 @@ export class StorageService {
     file: Express.Multer.File,
     subDirectory?: string,
   ): Promise<SavedFileMetadata> {
+    const { ext, mimeType } = this.validateImageBuffer(file);
     const safeCategory = category.replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeSubDir = subDirectory
       ? subDirectory.replace(/[^a-zA-Z0-9_-]/g, '_')
@@ -126,12 +205,17 @@ export class StorageService {
     const uploadDir = safeSubDir
       ? path.join(this.storageRoot, safeCategory, safeSubDir)
       : path.join(this.storageRoot, safeCategory);
+    if (!this.isWithinDirectory(this.storageRoot, uploadDir)) {
+      throw new BadRequestException('Invalid storage category');
+    }
     this.ensureDirectory(uploadDir);
 
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const baseName = path
-      .basename(file.originalname, ext)
-      .replace(/[^a-zA-Z0-9_-]/g, '_');
+    const origExt = path.extname(file.originalname || '');
+    const baseName =
+      path
+        .basename(file.originalname || 'image', origExt)
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 80) || 'image';
     const safeFileName = `${Date.now()}_${baseName}${ext}`;
     const destinationPath = path.join(uploadDir, safeFileName);
 
@@ -154,7 +238,7 @@ export class StorageService {
     return {
       storagePath: relativeStoragePath,
       fileName: file.originalname,
-      mimeType: file.mimetype,
+      mimeType,
       byteSize: file.size,
     };
   }
@@ -230,16 +314,23 @@ export class StorageService {
     for (const targetRelative of targetRelatives) {
       const resolvedPath = path.resolve(this.storageRoot, targetRelative);
 
-      // Prevent directory traversal attacks
-      if (!resolvedPath.startsWith(this.storageRoot)) {
+      // ADV-257: Prevent directory traversal and sibling-prefix bypass attacks
+      if (!this.isWithinDirectory(this.storageRoot, resolvedPath)) {
         throw new BadRequestException('Invalid file path');
       }
 
-      // 1. Direct file check
+      // 1. Direct file check (canonicalized via realpathSync to prevent symlink escape)
       if (fs.existsSync(resolvedPath)) {
-        const stat = fs.statSync(resolvedPath);
+        const realRoot = fs.existsSync(this.storageRoot)
+          ? fs.realpathSync(this.storageRoot)
+          : this.storageRoot;
+        const realPath = fs.realpathSync(resolvedPath);
+        if (!this.isWithinDirectory(realRoot, realPath)) {
+          throw new BadRequestException('Invalid file path');
+        }
+        const stat = fs.statSync(realPath);
         if (stat.isFile()) {
-          return { fullPath: resolvedPath, exists: true };
+          return { fullPath: realPath, exists: true };
         }
       }
 
@@ -249,7 +340,14 @@ export class StorageService {
         targetRelative,
       );
       if (fallbackPath) {
-        return { fullPath: fallbackPath, exists: true };
+        const realRoot = fs.existsSync(this.storageRoot)
+          ? fs.realpathSync(this.storageRoot)
+          : this.storageRoot;
+        const realFallback = fs.realpathSync(fallbackPath);
+        if (!this.isWithinDirectory(realRoot, realFallback)) {
+          throw new BadRequestException('Invalid file path');
+        }
+        return { fullPath: realFallback, exists: true };
       }
     }
 
@@ -275,12 +373,17 @@ export class StorageService {
     if (!exists || !fullPath) return false;
 
     // Safety guard: only allow deleting files within designated upload subdirectories
+    const realRoot = fs.existsSync(this.storageRoot)
+      ? fs.realpathSync(this.storageRoot)
+      : this.storageRoot;
     const allowedDirs = [
-      path.resolve(this.storageRoot, 'products', 'uploads'),
-      path.resolve(this.storageRoot, 'organization'),
-      path.resolve(this.storageRoot, 'reports'),
+      path.resolve(realRoot, 'products', 'uploads'),
+      path.resolve(realRoot, 'organization'),
+      path.resolve(realRoot, 'reports'),
     ];
-    const isAllowed = allowedDirs.some((dir) => fullPath.startsWith(dir));
+    const isAllowed = allowedDirs.some((dir) =>
+      this.isWithinDirectory(dir, fullPath),
+    );
     if (!isAllowed) {
       return false;
     }

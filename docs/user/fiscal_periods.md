@@ -35,7 +35,7 @@ related:
   - "general-ledger"
   - "reconciliations"
   - "balances"
-  - "admin_groups_settings"
+  - "admin-settings"
 ---
 
 # Fiscal Periods & Financial Locking

@@ -4,11 +4,12 @@ title: "Dock Receiving & GRNI Accruals"
 description: "Process inbound supplier deliveries, update Moving Weighted Average Cost (WAC), record GRNI accruals, and isolate damaged items to quarantine."
 category: "Inventory"
 order: 12
-resource: "orders"
+resource: "goods-received"
 action: "read"
 routes:
   - "/receiving"
   - "/receiving/new"
+  - "/receiving/:id"
   - "/receiving/returns"
   - "/receiving/transfers"
 tags: ["receiving", "dock", "grn", "grni", "wac", "costing", "quarantine", "inventory"]

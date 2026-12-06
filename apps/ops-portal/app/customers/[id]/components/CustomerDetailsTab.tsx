@@ -31,11 +31,11 @@ import type { Customer } from "../useCustomer";
 
 interface CustomerDetailsTabProps {
   customer: Customer | null;
-  dto: Partial<Customer>;
+  dto: Partial<api.UpdateCustomerDto>;
   isEditable: boolean;
   saving: boolean;
-  updateField: (field: keyof Customer, value: unknown) => void;
-  saveField: (field: keyof Customer, value: unknown) => Promise<void>;
+  updateField: (field: keyof api.UpdateCustomerDto, value: unknown) => void;
+  saveField: (field: keyof api.UpdateCustomerDto, value: unknown) => Promise<void>;
   canManageCredit: boolean;
   taxPositions: api.TaxPositionResponseDto[];
   tradingTerms: api.TradingTermResponseDto[];
@@ -73,6 +73,13 @@ export function CustomerDetailsTab({
   const { baseCurrency, app } = useSettings();
   const [showDiscounts, setShowDiscounts] = useState(false);
   const [customerMetadataSchema, setCustomerMetadataSchema] = useState<Record<string, unknown> | null>(null);
+  const [parentCustomerName, setParentCustomerName] = useState<string>(
+    customer?.parentCustomerName || "",
+  );
+
+  useEffect(() => {
+    setParentCustomerName(customer?.parentCustomerName || "");
+  }, [customer?.parentCustomerId, customer?.parentCustomerName]);
 
   useEffect(() => {
     api.organizationsControllerGetSettings()
@@ -181,18 +188,17 @@ export function CustomerDetailsTab({
                 {t("customers.fields.parentCustomer")}
               </label>
               <CustomerSelect
-                value={(dto as unknown as { parentCustomerId: string | null }).parentCustomerId || null}
+                value={dto.parentCustomerId || null}
                 onChange={(val) => {
                   const id = val?.customerId || null;
                   const name = val?.name || "";
                   updateField("parentCustomerId", id);
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Required to bypass generic field constraint for nested state updates
-                  updateField("parentCustomerName" as any, name);
+                  setParentCustomerName(name);
                   saveField("parentCustomerId", id);
                 }}
                 disabled={!isEditable}
                 excludeId={paramsId}
-                initialSearchTerm={(dto as unknown as { parentCustomerName: string }).parentCustomerName || ""}
+                initialSearchTerm={parentCustomerName}
               />
             </div>
           </div>
@@ -264,7 +270,7 @@ export function CustomerDetailsTab({
             ) || "0"
           );
 
-          const standingStatusText = dto.isSalesBlocked 
+          const standingStatusText = customer.isSalesBlocked 
             ? t('customers.credit.blocked') 
             : t('customers.credit.goodStanding');
 
@@ -280,11 +286,11 @@ export function CustomerDetailsTab({
                     Credit
                   </h3>
                   <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    dto.isSalesBlocked 
+                    customer.isSalesBlocked 
                       ? 'bg-red-500/10 text-red-500 border border-red-500/20' 
                       : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
                   }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${dto.isSalesBlocked ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
+                    <span className={`w-1.5 h-1.5 rounded-full ${customer.isSalesBlocked ? 'bg-red-500' : 'bg-emerald-500'}`}></span>
                     {standingStatusText}
                   </span>
                 </div>
@@ -370,6 +376,18 @@ export function CustomerDetailsTab({
                   <p className={`font-semibold text-lg ${totalCredits > 0 ? 'text-emerald-500' : ''}`}>
                     {creditAssessment ? formatAmount(totalCredits, dto.currencyCode || baseCurrency) : "—"}
                   </p>
+                  {creditAssessment && (creditAssessment.unallocatedPaymentBalance ?? 0) > 0 && (
+                    <p className="text-xs text-[var(--text-muted)] mt-1">
+                      {(creditAssessment.totalCreditNoteBalance ?? 0) > 0
+                        ? t('customers.credit.creditNotesBreakdown', {
+                            creditNotes: formatAmount(creditAssessment.totalCreditNoteBalance ?? 0, dto.currencyCode || baseCurrency),
+                            unallocated: formatAmount(creditAssessment.unallocatedPaymentBalance ?? 0, dto.currencyCode || baseCurrency),
+                          })
+                        : t('customers.credit.unallocatedPayments', {
+                            amount: formatAmount(creditAssessment.unallocatedPaymentBalance ?? 0, dto.currencyCode || baseCurrency),
+                          })}
+                    </p>
+                  )}
                 </div>
 
                 {/* 4. Overdue */}

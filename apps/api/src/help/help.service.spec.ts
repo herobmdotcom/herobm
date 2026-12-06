@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { SystemResource } from '@herobm/shared';
 import { parseHelpMarkdown } from './help-parser';
 import { HelpService } from './help.service';
 
@@ -65,7 +66,7 @@ This is the body content of the test documentation.
       expect(result.id).toBe('plain-doc');
       expect(result.title).toBe('Plain Document');
       expect(result.category).toBe('Architecture & Engineering');
-      expect(result.resource).toBe('system');
+      expect(result.resource).toBe('system_logs');
       expect(result.description).toBe(
         'This is plain text without frontmatter.',
       );
@@ -78,7 +79,7 @@ This is the body content of the test documentation.
         '/path/to/docs/developers/api_helper.md',
       );
       expect(devResult.category).toBe('Developer');
-      expect(devResult.resource).toBe('developers');
+      expect(devResult.resource).toBe('api_keys');
     });
   });
 
@@ -388,6 +389,73 @@ Admin only doc.
       }
 
       expect(violations).toEqual([]);
+    });
+
+    it('should validate Casbin resources, unique topic IDs, related links, and /shipments/returns resolution across all active docs (ADV-302)', async () => {
+      const docsRoot = [
+        path.resolve(__dirname, '../../../../docs'),
+        path.resolve(__dirname, '../../../docs'),
+        path.resolve(process.cwd(), 'docs'),
+        path.resolve(process.cwd(), '../../docs'),
+      ].find((d) => fs.existsSync(d));
+      if (!docsRoot) return;
+
+      const activeDirs = ['user', 'developers', 'technical']
+        .map((sub) => path.join(docsRoot, sub))
+        .filter((d) => fs.existsSync(d));
+
+      const validResources = new Set<string>(Object.values(SystemResource));
+      const seenIds = new Map<string, string>();
+      const parsedTopics: ReturnType<typeof parseHelpMarkdown>[] = [];
+      const duplicateIds: string[] = [];
+      const invalidResources: string[] = [];
+
+      for (const dir of activeDirs) {
+        const files = fs
+          .readdirSync(dir)
+          .filter((f) => f.endsWith('.md') || f.endsWith('.mdx'));
+        for (const file of files) {
+          const fullPath = path.join(dir, file);
+          const relPath = path.relative(docsRoot, fullPath);
+          const topic = parseHelpMarkdown(
+            fs.readFileSync(fullPath, 'utf-8'),
+            fullPath,
+          );
+          parsedTopics.push(topic);
+
+          if (seenIds.has(topic.id)) {
+            duplicateIds.push(
+              `${topic.id}: ${seenIds.get(topic.id)} vs ${relPath}`,
+            );
+          } else {
+            seenIds.set(topic.id, relPath);
+          }
+
+          if (topic.resource && !validResources.has(topic.resource)) {
+            invalidResources.push(`${relPath}: resource="${topic.resource}"`);
+          }
+        }
+      }
+
+      const brokenRelated: string[] = [];
+      for (const topic of parsedTopics) {
+        for (const relId of topic.related ?? []) {
+          if (!seenIds.has(relId)) {
+            brokenRelated.push(`${topic.id} -> "${relId}"`);
+          }
+        }
+      }
+
+      expect(duplicateIds).toEqual([]);
+      expect(invalidResources).toEqual([]);
+      expect(brokenRelated).toEqual([]);
+
+      await service.reloadDocs(activeDirs);
+      const supplierReturnsCtx = await service.getContextHelp(
+        '/shipments/returns',
+        'admin',
+      );
+      expect(supplierReturnsCtx.topic?.id).toBe('purchase-returns');
     });
   });
 });

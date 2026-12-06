@@ -6,31 +6,40 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
 import { and, eq } from 'drizzle-orm';
+import type { JwtUser } from '../auth/auth-user.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import { CreateProjectBudgetLineDto, UpdateProjectBudgetLineDto } from './dto';
 
 @Injectable()
 export class ProjectsBudgetService {
   private readonly logger = new Logger(ProjectsBudgetService.name);
 
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
+  ) {}
 
   async createBudgetLine(
     projectId: string,
     dto: CreateProjectBudgetLineDto,
     username?: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ) {
     const db = tx || this.db;
     const [project] = await db
       .select({
         projectId: projects.projectId,
+        customerId: projects.customerId,
         discountPercentage: projects.discountPercentage,
       })
       .from(projects)
@@ -59,6 +68,36 @@ export class ProjectsBudgetService {
         : project.discountPercentage
           ? new Decimal(project.discountPercentage).toNumber()
           : 0;
+
+    const discountCheck = this.discountControlService
+      ? await this.discountControlService.assertDiscountsWithinLimits(
+          {
+            customerId: project.customerId ?? null,
+            user,
+            overrideReason: dto.discountOverrideReason,
+            lines: [
+              {
+                lineLabel: 'Budget line',
+                productId: dto.productId ?? null,
+                requestedDiscount: lineDiscount,
+              },
+            ],
+          },
+          db,
+        )
+      : { overridden: false, violations: [] };
+
+    if (discountCheck.overridden) {
+      await db
+        .update(projects)
+        .set({
+          discountLimitOverrideAt: new Date(),
+          discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+          discountLimitOverrideReason: discountCheck.overrideReason,
+          modifiedOn: new Date(),
+        })
+        .where(eq(projects.projectId, projectId));
+    }
 
     const totalCost = new Decimal(dto.plannedQuantity)
       .mul(dto.unitCost)
@@ -114,6 +153,7 @@ export class ProjectsBudgetService {
     dto: UpdateProjectBudgetLineDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ) {
     const db = tx || this.db;
     const [existing] = await db
@@ -164,6 +204,42 @@ export class ProjectsBudgetService {
         : existing.discountPercentage
           ? new Decimal(existing.discountPercentage).toNumber()
           : 0;
+
+    if (this.discountControlService) {
+      const [projectRow] = await db
+        .select({ customerId: projects.customerId })
+        .from(projects)
+        .where(eq(projects.projectId, projectId))
+        .limit(1);
+      const discountCheck =
+        await this.discountControlService.assertDiscountsWithinLimits(
+          {
+            customerId: projectRow?.customerId ?? null,
+            user,
+            overrideReason: dto.discountOverrideReason,
+            lines: [
+              {
+                lineLabel: 'Budget line',
+                productId: dto.productId ?? existing.productId ?? null,
+                requestedDiscount: lineDiscount,
+                existingDiscount: existing.discountPercentage ?? '0',
+              },
+            ],
+          },
+          db,
+        );
+      if (discountCheck.overridden) {
+        await db
+          .update(projects)
+          .set({
+            discountLimitOverrideAt: new Date(),
+            discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+            discountLimitOverrideReason: discountCheck.overrideReason,
+            modifiedOn: new Date(),
+          })
+          .where(eq(projects.projectId, projectId));
+      }
+    }
 
     const totalCost = new Decimal(plannedQuantity).mul(unitCost).toNumber();
     const computedPrice = computeLinePrice({

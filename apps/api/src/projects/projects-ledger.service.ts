@@ -20,14 +20,30 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  or,
+  sql,
+} from 'drizzle-orm';
+import type { JwtUser } from '../auth/auth-user.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import { DiscountControlService } from '../pricing/discount-control.service';
 import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
   PaginatedResponse,
-  parsePagination,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -43,7 +59,11 @@ import {
 export class ProjectsLedgerService {
   private readonly logger = new Logger(ProjectsLedgerService.name);
 
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDB) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDB,
+    @Optional()
+    private readonly discountControlService?: DiscountControlService,
+  ) {}
 
   async findLedgerEntries(
     projectId: string,
@@ -63,7 +83,11 @@ export class ProjectsLedgerService {
       throw new NotFoundException(`Project with ID ${projectId} not found`);
     }
 
-    const { page, limit, cursor, direction } = parsePagination(query);
+    const { limit, cursor, direction } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      postingDate: assertValidIsoTimestamp,
+      ledgerId: assertValidUuid,
+    });
 
     const conditions = [eq(projectLedgerEntries.projectId, projectId)];
 
@@ -108,7 +132,13 @@ export class ProjectsLedgerService {
 
     const total = Number(countRes?.count || 0);
 
-    let qb = db.select().from(projectLedgerEntries).$dynamic();
+    let qb = db
+      .select({
+        ...getTableColumns(projectLedgerEntries),
+        postingDateCursor: sql<string>`to_char(${projectLedgerEntries.postingDate} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
+      .from(projectLedgerEntries)
+      .$dynamic();
 
     if (whereClause) {
       qb = qb.where(whereClause);
@@ -121,15 +151,16 @@ export class ProjectsLedgerService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { postingDate: string; ledgerId: string } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
+        const cursorTs = sql`${c.postingDate}::timestamptz`;
         const cursorCond = or(
-          sql`${projectLedgerEntries.postingDate} ${op} ${new Date(c.postingDate)}`,
+          sql`${projectLedgerEntries.postingDate} ${op} ${cursorTs}`,
           and(
-            sql`${projectLedgerEntries.postingDate} = ${new Date(c.postingDate)}`,
+            sql`${projectLedgerEntries.postingDate} = ${cursorTs}`,
             sql`${projectLedgerEntries.ledgerId} ${idOp} ${c.ledgerId}`,
           ),
         );
@@ -144,9 +175,11 @@ export class ProjectsLedgerService {
         );
       },
       encodeRow: (row) => ({
-        postingDate: row.postingDate
-          ? new Date(row.postingDate).toISOString()
-          : new Date().toISOString(),
+        postingDate:
+          row.postingDateCursor ??
+          (row.postingDate
+            ? new Date(row.postingDate).toISOString()
+            : new Date().toISOString()),
         ledgerId: row.ledgerId,
       }),
     });
@@ -154,7 +187,6 @@ export class ProjectsLedgerService {
     if (rawEntries.length === 0) {
       return {
         data: [],
-        page,
         limit,
         total,
         nextCursor,
@@ -247,27 +279,28 @@ export class ProjectsLedgerService {
       }
     }
 
-    const data: ProjectLedgerEntryResponseDto[] = rawEntries.map((entry) => {
-      const lineMatch = entry.salesInvoiceLineId
-        ? invoiceMap.get(`line:${entry.salesInvoiceLineId}`)
-        : undefined;
-      const srcMatch = entry.sourceId
-        ? invoiceMap.get(`src:${entry.sourceId}`)
-        : undefined;
-      const ledgerMatch = invoiceMap.get(`ledger:${entry.ledgerId}`);
+    const data: ProjectLedgerEntryResponseDto[] = rawEntries.map(
+      ({ postingDateCursor: _pc, ...entry }) => {
+        const lineMatch = entry.salesInvoiceLineId
+          ? invoiceMap.get(`line:${entry.salesInvoiceLineId}`)
+          : undefined;
+        const srcMatch = entry.sourceId
+          ? invoiceMap.get(`src:${entry.sourceId}`)
+          : undefined;
+        const ledgerMatch = invoiceMap.get(`ledger:${entry.ledgerId}`);
 
-      const inv = lineMatch || srcMatch || ledgerMatch;
+        const inv = lineMatch || srcMatch || ledgerMatch;
 
-      return {
-        ...entry,
-        salesInvoiceId: inv?.invoiceId || null,
-        salesInvoiceNumber: inv?.invoiceNumber || null,
-      } as unknown as ProjectLedgerEntryResponseDto;
-    });
+        return {
+          ...entry,
+          salesInvoiceId: inv?.invoiceId || null,
+          salesInvoiceNumber: inv?.invoiceNumber || null,
+        } as unknown as ProjectLedgerEntryResponseDto;
+      },
+    );
 
     return {
       data,
-      page,
       limit,
       total,
       nextCursor,
@@ -280,6 +313,7 @@ export class ProjectsLedgerService {
     dto: ConsumeExpenseDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ) {
     const db = tx || this.db;
 
@@ -337,6 +371,36 @@ export class ProjectsLedgerService {
         : project.discountPercentage
           ? new Decimal(project.discountPercentage).toNumber()
           : 0;
+
+    if (this.discountControlService) {
+      const discountCheck =
+        await this.discountControlService.assertDiscountsWithinLimits(
+          {
+            customerId: project.customerId ?? null,
+            user,
+            overrideReason: dto.discountOverrideReason,
+            lines: [
+              {
+                lineLabel: 'Project expense',
+                productGroupId: null,
+                requestedDiscount: lineDiscount,
+              },
+            ],
+          },
+          db,
+        );
+      if (discountCheck.overridden) {
+        await db
+          .update(projects)
+          .set({
+            discountLimitOverrideAt: new Date(),
+            discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+            discountLimitOverrideReason: discountCheck.overrideReason,
+            modifiedOn: new Date(),
+          })
+          .where(eq(projects.projectId, projectId));
+      }
+    }
 
     const totalCost = new Decimal(qty).mul(unitCost).toNumber();
     const computedPrice = computeLinePrice({
@@ -414,6 +478,7 @@ export class ProjectsLedgerService {
     dto: UpdateProjectLedgerEntryDto,
     username: string,
     tx?: DrizzleDB,
+    user?: JwtUser,
   ) {
     const db = tx || this.db;
 
@@ -498,6 +563,42 @@ export class ProjectsLedgerService {
         : existing.discountPercentage
           ? new Decimal(existing.discountPercentage).toNumber()
           : 0;
+
+    if (this.discountControlService) {
+      const [projectRow] = await db
+        .select({ customerId: projects.customerId })
+        .from(projects)
+        .where(eq(projects.projectId, projectId))
+        .limit(1);
+      const discountCheck =
+        await this.discountControlService.assertDiscountsWithinLimits(
+          {
+            customerId: projectRow?.customerId ?? null,
+            user,
+            overrideReason: dto.discountOverrideReason,
+            lines: [
+              {
+                lineLabel: 'Project ledger entry',
+                productId: existing.productId ?? null,
+                requestedDiscount: lineDiscount,
+                existingDiscount: existing.discountPercentage ?? '0',
+              },
+            ],
+          },
+          db,
+        );
+      if (discountCheck.overridden) {
+        await db
+          .update(projects)
+          .set({
+            discountLimitOverrideAt: new Date(),
+            discountLimitOverrideBy: discountCheck.overrideBy ?? username,
+            discountLimitOverrideReason: discountCheck.overrideReason,
+            modifiedOn: new Date(),
+          })
+          .where(eq(projects.projectId, projectId));
+      }
+    }
 
     const totalCost = new Decimal(quantity).mul(unitCost).toNumber();
     const computedPrice = computeLinePrice({

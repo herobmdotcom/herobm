@@ -4,7 +4,7 @@ title: "Engineering Standards, QA & Immune System"
 description: "Quality assurance standards: 5-Tier Verification testing hierarchy, Continuous Improvement protocol, AST structural tests, and Makefile orchestration."
 category: "Architecture & Engineering"
 order: 4
-resource: "system"
+resource: "system_logs"
 action: "read"
 tags: ["testing", "qa", "continuous-improvement", "advisories", "ast", "invariants", "makefile", "standards"]
 ---
@@ -24,8 +24,8 @@ HeroBM balances rapid developer iteration with comprehensive regression testing 
 | **Tier 0** | Dev Inner Loop | Sub-second to 5s | `make check-types`, `make check-lint`, `make test-single TEST=<file>` |
 | **Tier 1** | Fast Verification Gate | < 25s | `make verify-fast` (Types, linting, in-memory unit tests, schema drift, dependency checks) |
 | **Tier 2** | Subsystem Gates | 30s to 60s | `make verify-api` (PostgreSQL transactional tests) & `make verify-portal` (Next.js build) |
-| **Tier 3** | Pre-Push & CI Release | 2 to 3m | `make pre-push` / GitHub Actions CI (AST structural invariants, full monorepo build) |
-| **Tier 4** | Heavy Regression | 5 to 10m | `make test-heavy` (Full container stack, email/webhook relays, Playwright browser suites) |
+| **Tier 3** | CI & Structural Gates | 2 to 3m | `make test-structural` / GitHub Actions CI (AST structural invariants, Knip, sharded unit tests, portal build, Postgres API E2E) |
+| **Tier 4** | Heavy Regression & Pre-Push | 5 to 10m | `make test-heavy` (isolated container stack, relays, Playwright E2E), `make verify-all`, and `make pre-push` (`verify-all` + `build-images`) |
 
 ---
 
@@ -53,15 +53,15 @@ Whenever a code architecture, security, or boundary violation is resolved, an au
 - **Pass-the-TX Completeness (`test_adv_104_no_unpassed_tx.ts`, `test_adv_142_pass_the_tx_completeness.ts`)**: Ensures all service methods participating in transactions receive and propagate the active `tx` handle without falling back to unmanaged pool connections.
 - **Audit Mutation Parity (`test_adv_099_emit_event_mutations.ts`, `test_adv_103_no_spurious_events.ts`)**: Verifies that every mutation emits an audit event and no method emits spurious events without performing writes.
 
-*Note: Non-architectural bugs (such as ELT SQL transforms, dbt schema constraints, or business logic) are immunized in their domain-native test suites (e.g. dbt schema YAML tests, `infra/tests/test_data_counts.py`, or NestJS/RTL spec files) rather than pseudo-structural regex scripts.*
+*Note: Non-architectural bugs (such as ELT SQL transforms, dbt schema constraints, or business logic) are immunized in their domain-native test suites (e.g. dbt schema YAML tests, `tools/test_data_counts.py` via `make test-data`, or NestJS/RTL spec files) rather than pseudo-structural regex scripts.*
 
 ---
 
 ## 3. Observability & Logging Standards
 
-- **Structured JSON Logs**: Applications emit formatted JSON logs directly to the container daemon with automatic 20MB file rotation.
+- **Logging & Rotation**: Container logs use Docker/Podman `json-file` logging with 20MB rotation (`max-file: 3`). `apps/worker` emits native structured JSON logs via Pino (`apps/worker/src/logger.ts`), while `apps/api` writes timestamped plain-text logs via `FileLoggerService` to stdout and `./logs/api.log` (20MB rotation), with structured JSON error payloads emitted by `AllExceptionsFilter`.
 - **Audit Event Trail**: All database mutations emit structured audit events capturing actor, entity ID, action, and payload diffs.
-- **Health Diagnostics**: Real-time status endpoints (`/health`) verify database connectivity, Redis responsiveness, and worker queue health.
+- **Health Diagnostics**: The NestJS API exposes `GET /api/health` returning liveness metadata (`{ status: 'ok', uptime, timestamp }`), while the outbox worker (`apps/worker`) exposes `GET /health` probing live PostgreSQL (`SELECT 1`) and Redis (`PING`) connectivity.
 
 ---
 

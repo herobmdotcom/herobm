@@ -3,28 +3,62 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { Object } from './object';
+import type { GoodsReceivedControllerFindAllLinesDirection } from './goodsReceivedControllerFindAllLinesDirection';
+import type { GoodsReceivedControllerFindAllLinesSortDirection } from './goodsReceivedControllerFindAllLinesSortDirection';
+import type { GoodsReceivedControllerFindAllLinesPutawayStatus } from './goodsReceivedControllerFindAllLinesPutawayStatus';
 
 export type GoodsReceivedControllerFindAllLinesParams = {
+/**
+ * Full-text search term
+ * @maxLength 200
+ */
 q?: string;
-page?: number;
-cursor?: string;
-direction?: Object;
+/**
+ * Maximum results per page (default: 50, max: 2000)
+ * @minimum 1
+ * @maximum 2000
+ */
 limit?: number;
-state?: string;
-includeArchived?: boolean;
-customerId?: string;
-vendorId?: string;
-days?: Object;
-purchaseOrderId?: string;
-productId?: string;
-productType?: string;
-opportunityId?: string;
-projectId?: string;
+/**
+ * Base64 encoded cursor
+ */
+cursor?: string;
+/**
+ * Cursor pagination direction
+ */
+direction?: GoodsReceivedControllerFindAllLinesDirection;
+/**
+ * Field to sort by
+ */
 sort?: string;
-sortDirection?: Object;
-putawayStatus?: string;
+/**
+ * Sort direction
+ */
+sortDirection?: GoodsReceivedControllerFindAllLinesSortDirection;
+/**
+ * Lookback window in days or "mtd" for month-to-date
+ */
+days?: string;
+/**
+ * Filter by purchase order ID
+ */
+purchaseOrderId?: string;
+/**
+ * Filter by putaway status
+ */
+putawayStatus?: GoodsReceivedControllerFindAllLinesPutawayStatus;
+/**
+ * Filter by warehouse location ID
+ */
 locationId?: string;
+/**
+ * Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")
+ */
+fields?: string;
+/**
+ * When true, returns 400 INVALID_FIELD_MASK if any requested top-level field does not exist on the response record
+ */
+strictFields?: boolean;
 };

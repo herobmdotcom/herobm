@@ -6,6 +6,36 @@ import { getErrorMessage, PRODUCT_STATE } from '@herobm/shared';
 import { useAutoSaveEntity } from '@/hooks/useAutoSaveEntity';
 import { reportError } from '@/lib/api';
 
+function mapProductToUpdateDto(e: api.ProductResponseDto): Required<Partial<api.ProductResponseDto>> {
+  return {
+    metadata: (e.metadata ?? undefined) as api.ProductResponseDtoMetadata,
+    productNumber: e.productNumber,
+    name: e.name,
+    productType: e.productType,
+    structureType: e.structureType,
+    barcode: e.barcode ?? undefined,
+    listPrice: e.listPrice,
+    standardCost: e.standardCost,
+    tradePrice: e.tradePrice ?? undefined,
+    priceLevel3: e.priceLevel3 ?? undefined,
+    priceLevel4: e.priceLevel4 ?? undefined,
+    purchaseTaxCategoryId: e.purchaseTaxCategoryId ?? undefined,
+    salesTaxCategoryId: e.salesTaxCategoryId ?? undefined,
+    externalTaxCode: e.externalTaxCode ?? undefined,
+    alternateProductNumber: e.alternateProductNumber ?? undefined,
+    imagePath: e.imagePath ?? undefined,
+    productGroupId: e.productGroupId ?? undefined,
+    notes: e.notes ?? undefined,
+    stateCode: e.stateCode ?? undefined,
+    baseUom: e.baseUom,
+    weight: e.weight ?? undefined,
+    alternateInvoiceDescription: (e as api.ProductResponseDto & { alternateInvoiceDescription?: string | null }).alternateInvoiceDescription ?? undefined,
+    boxQuantity: (e as api.ProductResponseDto & { boxQuantity?: string | null }).boxQuantity ?? undefined,
+    defaultSalesUomId: e.defaultSalesUomId ?? undefined,
+    defaultPurchaseUomId: e.defaultPurchaseUomId ?? undefined,
+  } as unknown as Required<Partial<api.ProductResponseDto>>;
+}
+
 export function useProduct(id: string) {
   const t = useTranslations();
   const [taxCategories, setTaxCategories] = useState<api.TaxCategoryResponseDto[]>([]);
@@ -34,6 +64,7 @@ export function useProduct(id: string) {
     id,
     fetchFn,
     updateFn: (id, dto) => api.productsControllerUpdate(id, dto as api.UpdateProductDto),
+    mapEntityToDto: mapProductToUpdateDto,
   });
 
   useEffect(() => {
@@ -62,7 +93,7 @@ export function useProduct(id: string) {
     if (!window.confirm(t('confirm.archiveOrder'))) return;
     setSaving(true);
     try {
-      await api.productsControllerArchive(id, {});
+      await api.productsControllerArchive(id);
       await loadProduct();
       toast.success(t('toast.productUpdated'));
     } catch (err: unknown) {
@@ -76,7 +107,7 @@ export function useProduct(id: string) {
     if (!product || saving) return;
     setSaving(true);
     try {
-      await api.productsControllerUnarchive(id, {});
+      await api.productsControllerUnarchive(id);
       await loadProduct();
       toast.success(t('toast.productUpdated'));
     } catch (err: unknown) {

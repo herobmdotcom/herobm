@@ -3,9 +3,9 @@ export enum AuditMode {
   DIFF = 'DIFF',
 }
 
-export interface AuditTrail {
-  changes: Record<string, unknown>;
-  previousValues: Record<string, unknown>;
+export interface AuditTrail<T extends object = Record<string, unknown>> {
+  changes: Partial<T>;
+  previousValues: Partial<Record<keyof T, unknown>>;
   hasChanges: boolean;
 }
 
@@ -20,14 +20,15 @@ export function calculateAuditTrail<T extends object, U extends object>(
   dto: T,
   existing: U,
   mode: AuditMode = AuditMode.DIFF,
-): AuditTrail {
-  const changes: Record<string, unknown> = {};
-  const previousValues: Record<string, unknown> = {};
+): AuditTrail<T> {
+  const changes: Partial<T> = {};
+  const previousValues: Partial<Record<keyof T, unknown>> = {};
   let hasChanges = false;
 
   const existingRecord = existing as unknown as Record<string, unknown>;
 
   for (const [key, value] of Object.entries(dto)) {
+    const typedKey = key as keyof T;
     const original = existingRecord[key];
 
     let isDifferent = false;
@@ -48,8 +49,8 @@ export function calculateAuditTrail<T extends object, U extends object>(
     }
 
     if (mode === AuditMode.FULL || isDifferent) {
-      changes[key] = value;
-      previousValues[key] = original;
+      changes[typedKey] = value as T[keyof T];
+      previousValues[typedKey] = original;
       if (isDifferent) hasChanges = true;
     }
   }

@@ -3,11 +3,22 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { ApiKeyScopeDto } from './apiKeyScopeDto';
 
 export interface CreateApiKeyDto {
   name: string;
   /** The Casbin role granted to this API key (e.g. agent, webhook) */
   role: string;
+  /**
+   * Optional least-privilege scope list intersected with the assigned Casbin role. Omit or pass null for full role permissions.
+   * @nullable
+   */
+  scopes?: ApiKeyScopeDto[] | null;
+  /**
+   * Optional ISO-8601 expiration timestamp for the API key.
+   * @nullable
+   */
+  expiresAt?: string | null;
 }

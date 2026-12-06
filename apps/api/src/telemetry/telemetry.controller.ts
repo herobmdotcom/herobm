@@ -5,15 +5,14 @@ import {
   HttpCode,
   Logger,
   Post,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
-  ApiCreatedResponse,
+  ApiNoContentResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { SkipCasbin } from '../auth/casbin.guard';
 import { Public } from '../auth/public.decorator';
 import { RATE_LIMITS } from '../common/config/throttler.config';
@@ -24,7 +23,7 @@ const MAX_STACK_LEN = 2000;
 const MAX_URL_LEN = 500;
 const MAX_COMPONENT_LEN = 100;
 
-import { ClientErrorDto, EmptyBodyDto } from './dto';
+import { ClientErrorDto } from './dto';
 
 /**
  * Telemetry ingestion endpoint for client-side errors.
@@ -46,14 +45,13 @@ import { ClientErrorDto, EmptyBodyDto } from './dto';
 @Controller('telemetry')
 @Public()
 @SkipCasbin()
-@UseGuards(ThrottlerGuard)
 @Throttle({ default: RATE_LIMITS.TELEMETRY })
 export class TelemetryController {
   private readonly logger = new Logger('ClientTelemetry');
 
   @Post('client-errors')
   @ApiBody({ type: ClientErrorDto })
-  @ApiCreatedResponse({ type: EmptyBodyDto })
+  @ApiNoContentResponse({ description: 'Client error accepted' })
   @SkipCasbin()
   @HttpCode(204)
   @ApiOperation({

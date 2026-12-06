@@ -18,7 +18,7 @@ describe('BankFeedsController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login
     const adminRes = await request(app.getHttpServer())
@@ -68,7 +68,7 @@ describe('BankFeedsController (e2e)', () => {
       .post('/api/gl/bank-feeds/parse')
       .set('Authorization', `Bearer ${adminToken}`)
       .attach('file', csvBuffer, 'test.csv')
-      .expect(201);
+      .expect(200);
 
     expect(res.body.headers).toBeDefined();
     expect(res.body.headers).toEqual(
@@ -110,7 +110,7 @@ describe('BankFeedsController (e2e)', () => {
 
   it('should update a mapping profile', async () => {
     const res = await request(app.getHttpServer())
-      .put(`/api/gl/bank-feeds/profiles/${profileId}`)
+      .patch(`/api/gl/bank-feeds/profiles/${profileId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         name: 'Updated Profile Name',
@@ -118,6 +118,16 @@ describe('BankFeedsController (e2e)', () => {
       .expect(200);
 
     expect(res.body.name).toBe('Updated Profile Name');
+
+    const legacyRes = await request(app.getHttpServer())
+      .put(`/api/gl/bank-feeds/profiles/${profileId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Updated Profile Name',
+      })
+      .expect(200);
+
+    expect(legacyRes.body.name).toBe('Updated Profile Name');
   });
 
   it('should delete a mapping profile', async () => {
@@ -202,8 +212,8 @@ describe('BankFeedsController (e2e)', () => {
       .field('profileId', profileId)
       .attach('file', csvBuffer, 'statement.csv');
 
-    if (res.status !== 201) console.error('Import Error:', res.body);
-    expect(res.status).toBe(201);
+    if (res.status !== 200) console.error('Import Error:', res.body);
+    expect(res.status).toBe(200);
 
     expect(res.body.autoMatchedCount).toBe(1);
     expect(res.body.unmatchedCount).toBe(1);

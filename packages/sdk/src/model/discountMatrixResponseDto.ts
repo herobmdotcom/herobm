@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface DiscountMatrixResponseDto {
@@ -14,7 +14,10 @@ export interface DiscountMatrixResponseDto {
   customerId: string | null;
   /** @nullable */
   productGroupId: string | null;
-  discountPercentage: string;
+  /** @nullable */
+  discountPercentage: string | null;
+  /** @nullable */
+  maxDiscountPercentage: string | null;
   /** @nullable */
   createdOn: string | null;
   /** @nullable */

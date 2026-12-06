@@ -36,8 +36,6 @@ interface OpportunityFormDto {
   probability?: number | null;
   actualValue?: string | null;
   description?: string | null;
-  createdOn: string;
-  modifiedOn: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -242,7 +240,7 @@ function GeneralInfoTab({
             <input
               type="text"
               className="input w-full"
-              value={dto.createdOn ? new Date(dto.createdOn).toLocaleString() : ''}
+              value={opportunity?.createdOn ? new Date(opportunity.createdOn).toLocaleString() : ''}
               disabled
             />
           </div>
@@ -563,8 +561,6 @@ export default function EditOpportunityClient({ id }: { id: string }) {
       probability: data.probability ?? null,
       actualValue: data.actualValue ?? null,
       description: data.description ?? null,
-      createdOn: (data.createdOn as unknown as string) || '',
-      modifiedOn: (data.modifiedOn as unknown as string) || '',
       metadata: (data.metadata as Record<string, unknown>) || {},
     }),
   });
@@ -597,7 +593,7 @@ export default function EditOpportunityClient({ id }: { id: string }) {
   const archiveOpportunity = async () => {
     if (!confirm('Are you sure you want to archive this opportunity?')) return;
     try {
-      await api.opportunitiesControllerArchive(id, {});
+      await api.opportunitiesControllerArchive(id);
       toast.success('Opportunity archived');
       loadOpportunity();
     } catch (e) {
@@ -608,7 +604,7 @@ export default function EditOpportunityClient({ id }: { id: string }) {
 
   const unarchiveOpportunity = async () => {
     try {
-      await api.opportunitiesControllerUnarchive(id, {});
+      await api.opportunitiesControllerUnarchive(id);
       toast.success('Opportunity unarchived');
       loadOpportunity();
     } catch (e) {

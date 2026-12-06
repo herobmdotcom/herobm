@@ -24,10 +24,42 @@ rules:
       function: truthy
     severity: error
 
+  operation-4xx-response:
+    description: "Operations must document at least one 4xx error response."
+    given: "$.paths.*[get,post,put,patch,delete]"
+    then:
+      field: "responses"
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          anyOf:
+            - required: ["400"]
+            - required: ["401"]
+            - required: ["403"]
+            - required: ["404"]
+            - required: ["409"]
+            - required: ["412"]
+            - required: ["422"]
+            - required: ["429"]
+    severity: error
+
+  no-dual-post-200-201:
+    description: "POST operations must not document both 200 and 201 responses."
+    given: "$.paths.*.post.responses"
+    then:
+      function: schema
+      functionOptions:
+        schema:
+          type: object
+          not:
+            required: ["200", "201"]
+    severity: error
+
   operation-request-body-required:
-    description: "POST, PUT, and PATCH operations must define a requestBody to ensure the SDK generates a body argument (prevents empty body hacks)."
+    description: "POST, PUT, and PATCH operations should define a requestBody when accepting a payload."
     given: "$.paths.*[post,put,patch]"
     then:
       field: requestBody
       function: truthy
-    severity: error
+    severity: warn

@@ -22,10 +22,20 @@ import {
 } from 'drizzle-orm';
 import { EntityType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidDateOnly,
+  assertValidUuid,
+  parseCursorPagination,
+  parseOffsetPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import {
+  SupplierAgedBalancesQueryDto,
+  SupplierListQueryDto,
+  SupplierRelationQueryDto,
+} from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import {
@@ -65,9 +75,14 @@ export class SuppliersService {
     return resolveSupplierRiskProfile(supplier, group, expiries);
   }
 
-  async findAll(params: PaginationQuery) {
-    const { page, limit, cursor, direction, searchTerm, includeArchived } =
-      parsePagination(params);
+  async findAll(params: SupplierListQueryDto) {
+    const { limit, cursor, direction, searchTerm, includeArchived } =
+      parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      supplierId: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -141,11 +156,7 @@ export class SuppliersService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        name: string;
-        supplierId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -196,7 +207,7 @@ export class SuppliersService {
 
     const [{ count: total }] = await countQb;
 
-    return { data, page, limit, total: Number(total), nextCursor, prevCursor };
+    return { data, limit, total: Number(total), nextCursor, prevCursor };
   }
 
   async findOne(id: string, tx?: DrizzleDB) {
@@ -295,8 +306,15 @@ export class SuppliersService {
   }
 
   /** Expiries for a given vendor */
-  async findSupplierExpiries(vendorId: string, params: PaginationQuery) {
-    const { page, limit, cursor, direction } = parsePagination(params);
+  async findSupplierExpiries(
+    vendorId: string,
+    params: SupplierRelationQueryDto,
+  ) {
+    const { limit, cursor, direction } = parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      date: assertValidDateOnly,
+      id: assertValidUuid,
+    });
 
     const { supplierExpiries } = await import('@herobm/db-schema');
 
@@ -317,23 +335,23 @@ export class SuppliersService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor,
+      cursorObj: validatedCursor,
       direction: direction,
-      applyWhere: (q, c: { date: string; id: string }, dir) => {
+      applyWhere: (q, c, dir) => {
         const cDate = c.date;
         const cursorCond =
           dir === 'next'
             ? or(
-                sql`${supplierExpiries.expiryDate} > ${cDate}::timestamp`,
+                sql`${supplierExpiries.expiryDate} > ${cDate}::date`,
                 and(
-                  eq(supplierExpiries.expiryDate, sql`${cDate}::timestamp`),
+                  eq(supplierExpiries.expiryDate, sql`${cDate}::date`),
                   sql`${supplierExpiries.expiryId} > ${c.id}`,
                 ),
               )
             : or(
-                sql`${supplierExpiries.expiryDate} < ${cDate}::timestamp`,
+                sql`${supplierExpiries.expiryDate} < ${cDate}::date`,
                 and(
-                  eq(supplierExpiries.expiryDate, sql`${cDate}::timestamp`),
+                  eq(supplierExpiries.expiryDate, sql`${cDate}::date`),
                   sql`${supplierExpiries.expiryId} < ${c.id}`,
                 ),
               );
@@ -346,7 +364,10 @@ export class SuppliersService {
           orderFn(supplierExpiries.expiryId),
         );
       },
-      encodeRow: (row) => ({ date: row.expiryDate, id: row.expiryId }),
+      encodeRow: (row) => ({
+        date: String(row.expiryDate).slice(0, 10),
+        id: row.expiryId,
+      }),
     });
 
     const countQuery = this.db
@@ -356,12 +377,19 @@ export class SuppliersService {
 
     const [{ count: total }] = await countQuery;
 
-    return { data, page, limit, total: Number(total), nextCursor, prevCursor };
+    return { data, limit, total: Number(total), nextCursor, prevCursor };
   }
 
   /** Products supplied by a given vendor */
-  async findSupplierProducts(vendorId: string, params: PaginationQuery) {
-    const { page, limit, cursor, direction } = parsePagination(params);
+  async findSupplierProducts(
+    vendorId: string,
+    params: SupplierRelationQueryDto,
+  ) {
+    const { limit, cursor, direction } = parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      name: assertValidCursorString,
+      id: assertValidUuid,
+    });
 
     const { productSuppliers, products, productUoms } =
       await import('@herobm/db-schema');
@@ -399,9 +427,9 @@ export class SuppliersService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor,
+      cursorObj: validatedCursor,
       direction: direction,
-      applyWhere: (q, c: { name: string; id: string }, dir) => {
+      applyWhere: (q, c, dir) => {
         const cursorCond =
           dir === 'next'
             ? or(
@@ -440,12 +468,19 @@ export class SuppliersService {
 
     const [{ count: total }] = await countQuery;
 
-    return { data, page, limit, total: Number(total), nextCursor, prevCursor };
+    return { data, limit, total: Number(total), nextCursor, prevCursor };
   }
 
   /** Suppliers that provide a given product */
-  async findProductSuppliers(productId: string, params: PaginationQuery) {
-    const { page, limit, cursor, direction } = parsePagination(params);
+  async findProductSuppliers(
+    productId: string,
+    params: SupplierRelationQueryDto,
+  ) {
+    const { limit, cursor, direction } = parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      name: assertValidCursorString,
+      id: assertValidUuid,
+    });
 
     const { productSuppliers, suppliers, organizations, productUoms } =
       await import('@herobm/db-schema');
@@ -486,9 +521,9 @@ export class SuppliersService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor,
+      cursorObj: validatedCursor,
       direction: direction,
-      applyWhere: (q, c: { name: string; id: string }, dir) => {
+      applyWhere: (q, c, dir) => {
         const cursorCond =
           dir === 'next'
             ? or(
@@ -524,18 +559,17 @@ export class SuppliersService {
 
     const [{ count: total }] = await countQuery;
 
-    return { data, page, limit, total: Number(total), nextCursor, prevCursor };
+    return { data, limit, total: Number(total), nextCursor, prevCursor };
   }
 
   async getAgedBalances(
     agingBasis: 'invoiceDate' | 'dueDate' = 'dueDate',
-    query?: PaginationQuery,
+    query?: SupplierAgedBalancesQueryDto,
     quickFilter?: string,
   ) {
     const basisCol = agingBasis === 'invoiceDate' ? 'invoice_date' : 'due_date';
-    const { limit, page, searchTerm, sort, sortDirection } =
-      parsePagination(query);
-    const offset = (page - 1) * limit;
+    const { limit, page, offset, searchTerm, sort, sortDirection } =
+      parseOffsetPagination(query);
 
     let conditions = sql`1=1`;
     if (searchTerm) {

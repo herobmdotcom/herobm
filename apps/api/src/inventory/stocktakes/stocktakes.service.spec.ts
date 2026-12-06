@@ -12,9 +12,19 @@ import {
   zones,
 } from '@herobm/db-schema';
 import { PRODUCT_STATE, STOCKTAKE_STATE } from '@herobm/shared';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  INestApplication,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
+import * as http from 'http';
+import { PassThrough } from 'stream';
+import { AllExceptionsFilter } from '../../common/all-exceptions.filter';
+import { ConvertEmptyStringsToNullMiddleware } from '../../common/middleware/convert-empty-strings-to-null.middleware';
+import { requestIdMiddleware } from '../../common/middleware/request-id.middleware';
+import { createGlobalValidationPipe } from '../../common/pipes/api-validation.pipe';
 import { DRIZZLE } from '../../drizzle/drizzle.module';
 import { GlService } from '../../gl/gl.service';
 import { WorkOrdersWriteService } from '../../manufacturing/work-orders-write.service';
@@ -28,6 +38,8 @@ import { UomService } from '../uom.service';
 import { StocktakesCountsWriteService } from './stocktakes-counts-write.service';
 import { StocktakesQueryService } from './stocktakes-query.service';
 import { StocktakesWriteService } from './stocktakes-write.service';
+import { StocktakesController } from './stocktakes.controller';
+import { StocktakeLinesQueryDto } from './dto';
 
 jest.mock('../../common/emit-event', () => ({
   emitEvent: jest.fn().mockResolvedValue(undefined),
@@ -813,6 +825,195 @@ describe('Stocktakes Services (Query & Write)', () => {
         countError = e;
       }
       expect(countError).toBeInstanceOf(BadRequestException);
+    });
+  });
+
+  describe('Line Filtering & Query DTO Validation (M9 Regression)', () => {
+    let stocktakeId: string;
+    let unlistedLineId: string;
+
+    beforeEach(async () => {
+      const created = await writeService.create(
+        {
+          name: 'Filter Regression Stocktake',
+          locationId: LOCATION_ID,
+          scopeType: 'full',
+        },
+        'alice',
+      );
+      stocktakeId = created.stocktakeId;
+
+      const unlisted = await writeService.addUnlistedProduct(
+        stocktakeId,
+        {
+          productId: PRODUCT_3_ID,
+          binId: BIN_A1_ID,
+          countedQuantity: '7',
+          notes: 'Unlisted regression line',
+        },
+        'charlie',
+      );
+      unlistedLineId = unlisted.stocktakeLineId;
+    });
+
+    it('filters findLines accurately by isUnlisted (booleans, omitted, and un-piped string coercion)', async () => {
+      const allLines = await queryService.findLines(stocktakeId, {});
+      expect(allLines.total).toBe(3);
+
+      const unlistedOnly = await queryService.findLines(stocktakeId, {
+        isUnlisted: true,
+      });
+      expect(unlistedOnly.total).toBe(1);
+      expect(unlistedOnly.data[0].stocktakeLineId).toBe(unlistedLineId);
+      expect(unlistedOnly.data[0].isUnlisted).toBe(true);
+
+      const listedOnly = await queryService.findLines(stocktakeId, {
+        isUnlisted: false,
+      });
+      expect(listedOnly.total).toBe(2);
+      expect(listedOnly.data.every((l) => l.isUnlisted === false)).toBe(true);
+
+      // Defense-in-depth: un-piped string values must not mis-serialize in Drizzle/postgres.js
+      const rawTrue = await queryService.findLines(stocktakeId, {
+        isUnlisted: 'true' as unknown as boolean,
+      });
+      expect(rawTrue.total).toBe(1);
+      expect(rawTrue.data[0].stocktakeLineId).toBe(unlistedLineId);
+
+      const rawFalse = await queryService.findLines(stocktakeId, {
+        isUnlisted: 'false' as unknown as boolean,
+      });
+      expect(rawFalse.total).toBe(2);
+      expect(rawFalse.data.every((l) => l.isUnlisted === false)).toBe(true);
+    });
+
+    it('transforms StocktakeLinesQueryDto.isUnlisted strictly via createGlobalValidationPipe and rejects invalid values', async () => {
+      const pipe = createGlobalValidationPipe();
+
+      const trueDto = (await pipe.transform(
+        { isUnlisted: 'true' },
+        { type: 'query', metatype: StocktakeLinesQueryDto },
+      )) as StocktakeLinesQueryDto;
+      expect(trueDto.isUnlisted).toBe(true);
+
+      const falseDto = (await pipe.transform(
+        { isUnlisted: 'false' },
+        { type: 'query', metatype: StocktakeLinesQueryDto },
+      )) as StocktakeLinesQueryDto;
+      expect(falseDto.isUnlisted).toBe(false);
+
+      const emptyDto = (await pipe.transform(
+        { isUnlisted: '' },
+        { type: 'query', metatype: StocktakeLinesQueryDto },
+      )) as StocktakeLinesQueryDto;
+      expect(emptyDto.isUnlisted).toBeUndefined();
+
+      let caught: unknown;
+      try {
+        await pipe.transform(
+          { isUnlisted: 'bogus' },
+          { type: 'query', metatype: StocktakeLinesQueryDto },
+        );
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(BadRequestException);
+      expect((caught as BadRequestException).getResponse()).toMatchObject({
+        errorCode: 'VALIDATION_ERROR',
+      });
+    });
+
+    it('executes GET /api/inventory/stocktakes/:id/lines?isUnlisted=... through Nest HTTP pipeline with AllExceptionsFilter', async () => {
+      const moduleRef = await Test.createTestingModule({
+        controllers: [StocktakesController],
+        providers: [
+          { provide: StocktakesQueryService, useValue: queryService },
+          { provide: StocktakesWriteService, useValue: writeService },
+        ],
+      }).compile();
+
+      const app: INestApplication = moduleRef.createNestApplication();
+      app.use(requestIdMiddleware);
+      app.setGlobalPrefix('api');
+      app.useGlobalFilters(new AllExceptionsFilter());
+      const emptyStringMiddleware = new ConvertEmptyStringsToNullMiddleware();
+      app.use(emptyStringMiddleware.use.bind(emptyStringMiddleware));
+      app.useGlobalPipes(createGlobalValidationPipe());
+      await app.init();
+
+      const dispatch = (url: string) =>
+        new Promise<{ status: number; body: Record<string, unknown> }>(
+          (resolve, reject) => {
+            const expressApp = app.getHttpAdapter().getInstance() as (
+              req: http.IncomingMessage,
+              res: http.ServerResponse,
+            ) => void;
+            const reqSocket = new PassThrough();
+            const resSocket = new PassThrough();
+            const resChunks: Buffer[] = [];
+            resSocket.on('data', (chunk: Buffer) => resChunks.push(chunk));
+
+            const req = new http.IncomingMessage(reqSocket as never);
+            req.method = 'GET';
+            req.url = url;
+            req.headers = { host: 'localhost' };
+            req.push(null);
+
+            const res = new http.ServerResponse(req);
+            res.assignSocket(resSocket as never);
+            res.on('finish', () => {
+              const raw = Buffer.concat(resChunks).toString('utf8');
+              const sep = raw.indexOf('\r\n\r\n');
+              const bodyStr = sep >= 0 ? raw.slice(sep + 4) : raw;
+              try {
+                resolve({
+                  status: res.statusCode,
+                  body: bodyStr
+                    ? (JSON.parse(bodyStr) as Record<string, unknown>)
+                    : {},
+                });
+              } catch (e) {
+                reject(e instanceof Error ? e : new Error(String(e)));
+              }
+            });
+            res.on('error', (e) =>
+              reject(e instanceof Error ? e : new Error(String(e))),
+            );
+            expressApp(req, res);
+          },
+        );
+
+      try {
+        const unlistedRes = await dispatch(
+          `/api/inventory/stocktakes/${stocktakeId}/lines?isUnlisted=true`,
+        );
+        expect(unlistedRes.status).toBe(200);
+        expect(unlistedRes.body.total).toBe(1);
+        expect(
+          (unlistedRes.body.data as Array<{ stocktakeLineId: string }>)[0]
+            .stocktakeLineId,
+        ).toBe(unlistedLineId);
+
+        const listedRes = await dispatch(
+          `/api/inventory/stocktakes/${stocktakeId}/lines?isUnlisted=false`,
+        );
+        expect(listedRes.status).toBe(200);
+        expect(listedRes.body.total).toBe(2);
+
+        const emptyRes = await dispatch(
+          `/api/inventory/stocktakes/${stocktakeId}/lines?isUnlisted=`,
+        );
+        expect(emptyRes.status).toBe(200);
+        expect(emptyRes.body.total).toBe(3);
+
+        const bogusRes = await dispatch(
+          `/api/inventory/stocktakes/${stocktakeId}/lines?isUnlisted=bogus`,
+        );
+        expect(bogusRes.status).toBe(400);
+        expect(bogusRes.body.errorCode).toBe('VALIDATION_ERROR');
+      } finally {
+        await app.close();
+      }
     });
   });
 });

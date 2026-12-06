@@ -3,16 +3,17 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { ReconciliationDetailResponseDtoStatus } from './reconciliationDetailResponseDtoStatus';
 
 export interface ReconciliationDetailResponseDto {
+  status: ReconciliationDetailResponseDtoStatus;
   reconciliationId: string;
   glAccountId: string;
   accountName: string;
   statementDate: string;
   statementBalance: number;
-  status: string;
   openingBalance: number;
   clearedBalance: number;
   variance: number;

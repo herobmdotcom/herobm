@@ -3,15 +3,20 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface WebhookResponseDto {
   webhookId: string;
   targetUrl: string;
   eventTypes: string[];
-  secretKey: string;
+  /** @nullable */
+  secretKey: string | null;
   isActive: boolean;
+  /** @nullable */
+  description: string | null;
+  /** @nullable */
+  previousSecretExpiresAt: string | null;
   /** @nullable */
   createdOn: string | null;
 }

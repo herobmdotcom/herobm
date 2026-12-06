@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { ExecuteEltDtoSource } from '@herobm/sdk';
 import { toast } from 'react-hot-toast';
 import { CURRENCIES, getCurrencyByAbmCode } from '@/lib/currency';
+import { useSettings } from '@/components/SettingsProvider';
 import { getErrorMessage } from '@herobm/shared';
 
 type Step = 'config' | 'preview' | 'executing' | 'finalisation';
@@ -18,6 +19,8 @@ export default function AdminImportPage() {
   const t = useTranslations('setup.dataImport');
   // Re-use extraction translations for the config step
   const tExt = useTranslations('setup.extraction');
+  const { gl: glSettings } = useSettings();
+  const hasEditedFiscalMonthRef = useRef(false);
   
   const [step, setStep] = useState<Step>('config');
   const [loading, setLoading] = useState(false);
@@ -31,12 +34,22 @@ export default function AdminImportPage() {
     extractionMode: 'full' as 'full' | 'resume' | 'skip',
     defaultLocationCode: '',
     baseCurrency: 'AUD',
+    fiscalYearStartMonth: 7,
     defaultTaxCategoryCode: '',
     enableLegacyInvoicesRule: false,
     legacyInvoicesPaidBeforeDate: '',
     glImportMode: 'full' as 'full' | 'codes_only' | 'none',
     glCutoffMode: 'start_of_month' as 'start_of_month' | 'current_date'
   });
+
+  useEffect(() => {
+    if (glSettings?.fiscalYearStartMonth && !hasEditedFiscalMonthRef.current) {
+      setConfig((prev) => ({
+        ...prev,
+        fiscalYearStartMonth: Number(glSettings.fiscalYearStartMonth),
+      }));
+    }
+  }, [glSettings?.fiscalYearStartMonth]);
   
   const [logs, setLogs] = useState<string[]>([]);
   const [status, setStatus] = useState<'pending' | 'starting' | 'running' | 'completed' | 'failed'>('pending');
@@ -161,6 +174,7 @@ export default function AdminImportPage() {
         skipExtraction: config.extractionMode === 'skip',
         defaultLocationCode: config.defaultLocationCode,
         baseCurrency: config.baseCurrency,
+        fiscalYearStartMonth: config.fiscalYearStartMonth,
         defaultTaxCategoryCode: config.defaultTaxCategoryCode,
         legacyInvoicesPaidBeforeDate: config.enableLegacyInvoicesRule ? config.legacyInvoicesPaidBeforeDate : '',
         glImportMode: config.glImportMode,
@@ -206,7 +220,7 @@ export default function AdminImportPage() {
             typeof l === 'string' && (l.includes('DATA IMPORT COMPLETED SUCCESSFULLY') || l.includes('[ RECONCILIATION SUMMARY REPORT SAVED ]'))
           );
 
-          if (progress.status === 'completed' || progress.status === 'done' || hasExitedSuccessfully) {
+          if (progress.status === 'done' || hasExitedSuccessfully) {
             setStatus('completed');
             clearInterval(pollTimerRef.current);
             try {
@@ -365,6 +379,32 @@ export default function AdminImportPage() {
                 {CURRENCIES.map(curr => (
                   <option key={curr.code} value={curr.code}>{curr.name} ({curr.code})</option>
                 ))}
+              </select>
+            </div>
+
+            <div className="col-span-2 mt-2">
+              <h2 className="text-xl font-bold text-[var(--text-primary)] mb-4">{t('fiscalYearStartMonth')}</h2>
+              <p className="text-sm text-[var(--text-muted)] mb-4">{t('fiscalYearStartMonthDesc')}</p>
+              <select
+                className="select w-full"
+                value={config.fiscalYearStartMonth}
+                onChange={(e) => {
+                  hasEditedFiscalMonthRef.current = true;
+                  setConfig({ ...config, fiscalYearStartMonth: Number(e.target.value) });
+                }}
+              >
+                <option value={1}>{t('months.1')}</option>
+                <option value={2}>{t('months.2')}</option>
+                <option value={3}>{t('months.3')}</option>
+                <option value={4}>{t('months.4')}</option>
+                <option value={5}>{t('months.5')}</option>
+                <option value={6}>{t('months.6')}</option>
+                <option value={7}>{t('months.7')}</option>
+                <option value={8}>{t('months.8')}</option>
+                <option value={9}>{t('months.9')}</option>
+                <option value={10}>{t('months.10')}</option>
+                <option value={11}>{t('months.11')}</option>
+                <option value={12}>{t('months.12')}</option>
               </select>
             </div>
             

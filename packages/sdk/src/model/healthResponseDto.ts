@@ -3,7 +3,12 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { HealthResponseDtoStatus } from './healthResponseDtoStatus';
 
-export interface HealthResponseDto { [key: string]: unknown }
+export interface HealthResponseDto {
+  status: HealthResponseDtoStatus;
+  uptime: number;
+  timestamp: string;
+}

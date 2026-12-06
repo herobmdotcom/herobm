@@ -38,11 +38,16 @@ export interface ProjectResource {
   } | null;
 }
 
-export function useProject(projectId: string) {
+export function useProject(projectId: string, options?: { canOverrideDiscount?: boolean }) {
+  const canOverrideDiscount = options?.canOverrideDiscount ?? false;
   const [profitability, setProfitability] = useState<api.ProjectProfitabilityResponseDto | null>(null);
   const [allResources, setAllResources] = useState<ProjectResource[]>([]);
   const [assignedResources, setAssignedResources] = useState<api.ProjectResourceAssignmentResponseDto[]>([]);
   const [invoices, setInvoices] = useState<api.SalesInvoiceResponseDto[]>([]);
+  const [pendingDiscountOverride, setPendingDiscountOverride] = useState<{
+    message: string;
+    retry: (reason: string) => Promise<void>;
+  } | null>(null);
   const [users, setUsers] = useState<api.UserResponseDto[]>([]);
   const [tradingTerms, setTradingTerms] = useState<api.TradingTermResponseDto[]>([]);
   const [actionLoading, setActionLoading] = useState(false);
@@ -54,7 +59,7 @@ export function useProject(projectId: string) {
       api.projectsControllerFindAllResources().catch(() => ({ data: [] as unknown as api.ProjectResourceResponseDto[] })),
       api.usersControllerFindAll().catch(() => ({ data: [] as unknown as api.UserResponseDto[] })),
       api.projectsControllerFindAssignedResources(id).catch(() => ({ data: [] as unknown as api.ProjectResourceAssignmentResponseDto[] })),
-      api.invoiceDetailControllerGetSalesInvoicesGlobal({ projectId: id, days: 0, limit: 100 }).catch(() => ({ data: { data: [] as api.SalesInvoiceResponseDto[] } })),
+      api.invoiceDetailControllerGetSalesInvoicesGlobal({ projectId: id, days: '0', limit: 100 }).catch(() => ({ data: { data: [] as api.SalesInvoiceResponseDto[] } })),
       api.tradingTermsControllerFindAll().catch(() => ({ data: [] as unknown as api.TradingTermResponseDto[] })),
     ]);
 
@@ -77,9 +82,29 @@ export function useProject(projectId: string) {
     return projRes as unknown as { data: api.ProjectResponseDto };
   }, []);
 
-  const updateFn = useCallback(async (id: string, dto: api.UpdateProjectDto) => {
-    return api.projectsControllerUpdate(id, dto) as unknown as Promise<{ data: api.ProjectResponseDto }>;
-  }, []);
+  const updateFn = useCallback(async (id: string, updateDto: api.UpdateProjectDto) => {
+    try {
+      return await (api.projectsControllerUpdate(id, updateDto) as unknown as Promise<{ data: api.ProjectResponseDto }>);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const body = (err as { body?: { errorCode?: string } } | null)?.body;
+      const isLimitExceeded =
+        body?.errorCode === 'DISCOUNT_LIMIT_EXCEEDED' ||
+        msg.includes('exceeds maximum allowed discount');
+      if (canOverrideDiscount && !updateDto.discountOverrideReason && isLimitExceeded) {
+        setPendingDiscountOverride({
+          message: msg,
+          retry: async (reason: string) => {
+            await api.projectsControllerUpdate(id, {
+              ...updateDto,
+              discountOverrideReason: reason,
+            });
+          },
+        });
+      }
+      throw err;
+    }
+  }, [canOverrideDiscount]);
 
   const mapEntityToDto = useCallback((e: api.ProjectResponseDto): Required<api.UpdateProjectDto> => {
     return {
@@ -97,6 +122,7 @@ export function useProject(projectId: string) {
       stagingLocationId: e.stagingLocationId || '',
       stagingBinId: e.stagingBinId || '',
       discountPercentage: e.discountPercentage ? Number(e.discountPercentage) : 0,
+      discountOverrideReason: '',
       tradingTermsId: e.tradingTermsId || '',
       notes: e.notes || '',
       metadata: (e.metadata as api.UpdateProjectDtoMetadata) || {},
@@ -439,6 +465,23 @@ export function useProject(projectId: string) {
     }
   }, []);
 
+  const confirmDiscountOverride = useCallback(async (reason: string) => {
+    if (!pendingDiscountOverride) return;
+    const { retry } = pendingDiscountOverride;
+    setActionLoading(true);
+    try {
+      await retry(reason);
+      setPendingDiscountOverride(null);
+      await reloadProject();
+    } finally {
+      setActionLoading(false);
+    }
+  }, [pendingDiscountOverride, reloadProject]);
+
+  const cancelDiscountOverride = useCallback(() => {
+    setPendingDiscountOverride(null);
+  }, []);
+
   return {
     project,
     setProject,
@@ -459,6 +502,9 @@ export function useProject(projectId: string) {
     updateField,
     saveField,
     handleSave,
+    pendingDiscountOverride,
+    confirmDiscountOverride,
+    cancelDiscountOverride,
     transitionState,
     createTask,
     updateTask,

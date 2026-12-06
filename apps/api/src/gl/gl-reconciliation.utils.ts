@@ -123,11 +123,12 @@ export async function calculateSubledgerReconciliation(
 
   // 4. Goods Received Not Invoiced (GRNI) Parity
   const grniSubledger = await execScalar(sql`
-    SELECT COALESCE(SUM(CASE WHEN gr.state_code = 'received' THEN grl.quantity_received * COALESCE(grl.unit_cost, p.standard_cost, p.weighted_average_cost, 0) ELSE 0 END), 0)::numeric
+    SELECT COALESCE(SUM(CASE WHEN gr.state_code = 'received' AND grl.match_status != 'matched' THEN grl.quantity_received * COALESCE(grl.unit_cost, p.standard_cost, p.weighted_average_cost, 0) ELSE 0 END), 0)::numeric
     FROM herobm_core.goods_received_lines grl
     JOIN herobm_core.goods_received gr ON gr.goods_received_id = grl.goods_received_id
     JOIN herobm_core.products p ON p.product_id = grl.product_id
     WHERE gr.state_code = 'received'
+      AND grl.match_status != 'matched'
   `);
   const grniGl = grniId
     ? await execScalar(sql`

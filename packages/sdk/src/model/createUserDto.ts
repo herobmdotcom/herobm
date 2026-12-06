@@ -3,9 +3,8 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { CreateUserDtoRole } from './createUserDtoRole';
 
 export interface CreateUserDto {
   /**
@@ -19,7 +18,11 @@ export interface CreateUserDto {
    * @maxLength 72
    */
   password: string;
-  role: CreateUserDtoRole;
+  /**
+   * @maxLength 50
+   * @pattern ROLE_NAME_PATTERN
+   */
+  role: string;
   /** @maxLength 100 */
   displayName?: string;
   /** @maxLength 255 */

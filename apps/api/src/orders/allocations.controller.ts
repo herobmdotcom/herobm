@@ -21,18 +21,14 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
   Param,
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  ApiBody,
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { aliasedTable, and, eq, inArray, sql } from 'drizzle-orm';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
@@ -42,20 +38,19 @@ import { DRIZZLE } from '../drizzle/drizzle.module';
 import { BackordersService } from './backorders.service';
 import {
   AllocationResolveResponseDto,
-  AllocationSuccessResponseDto,
   AvailablePoLineDto,
-  EmptyBodyDto,
   GeneratePOsDto,
   GenerateTransfersDto,
   LinkDemandToPoDto,
   OpenDemandDto,
   PoAllocationDto,
   ReallocateDemandDto,
+  SuccessResponseDto,
 } from './dto';
 
 const demandWorkOrders = aliasedTable(workOrders, 'demand_work_orders');
 
-@ApiTags('Warehouse')
+@ApiTags('Fulfillment & Shipments')
 @Controller('allocations')
 @CasbinResource(SystemResource.PURCHASE_ORDERS)
 export class AllocationsController {
@@ -288,7 +283,8 @@ export class AllocationsController {
   }
 
   @Post('link-po')
-  @ApiCreatedResponse({ type: AllocationSuccessResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Link Demand To PO',
@@ -311,14 +307,14 @@ export class AllocationsController {
   }
 
   @Post('resolve')
-  @ApiCreatedResponse({ type: AllocationResolveResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AllocationResolveResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Resolve Open Demands',
     description:
       'Run the MRP engine to automatically resolve backorder demands.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   async resolveOpenDemands(@AuthUser() user: JwtUser) {
     const actor = user?.username || 'system';
     await this.backordersService.resolveOpenDemands(actor);
@@ -326,14 +322,14 @@ export class AllocationsController {
   }
 
   @Post(':id/unlink')
-  @ApiCreatedResponse({ type: AllocationSuccessResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Unlink Demand',
     description:
       'Remove the link between a backorder demand and its allocated purchase order.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   async unlinkDemand(@Param('id') id: string, @AuthUser() user: JwtUser) {
     const actor = user?.username || 'system';
     await this.backordersService.unlinkDemand(id, actor);
@@ -341,7 +337,8 @@ export class AllocationsController {
   }
 
   @Post(':id/reallocate')
-  @ApiCreatedResponse({ type: AllocationSuccessResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Reallocate Demand',
@@ -359,7 +356,8 @@ export class AllocationsController {
   }
 
   @Post('generate-pos')
-  @ApiCreatedResponse({ type: AllocationSuccessResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Generate POs',
@@ -375,7 +373,8 @@ export class AllocationsController {
   }
 
   @Post('generate-transfers')
-  @ApiCreatedResponse({ type: AllocationSuccessResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Generate Transfers',

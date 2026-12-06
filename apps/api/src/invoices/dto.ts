@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
   IsDateString,
@@ -10,6 +10,121 @@ import {
   IsUUID,
   ValidateNested,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  OffsetPaginationQuery,
+} from '../common/pagination.dto';
+import { IsPercentage } from '../common/validators/is-percentage.decorator';
+
+export class GlobalNotesQueryDto extends OffsetPaginationQuery {}
+
+export class SalesInvoiceLinesQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
+
+export class SalesInvoiceListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by customer ID' })
+  @IsOptional()
+  @IsUUID()
+  customerId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by project ID' })
+  @IsOptional()
+  @IsUUID()
+  projectId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by invoice ID' })
+  @IsOptional()
+  @IsUUID()
+  invoiceId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by balance status (e.g. unpaid)',
+  })
+  @IsOptional()
+  @IsString()
+  balanceStatus?: string;
+}
+
+export class PurchaseInvoiceListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by supplier ID' })
+  @IsOptional()
+  @IsUUID()
+  supplierId?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for supplierId',
+  })
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by invoice ID' })
+  @IsOptional()
+  @IsUUID()
+  invoiceId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter by balance status (e.g. unpaid)',
+  })
+  @IsOptional()
+  @IsString()
+  balanceStatus?: string;
+}
 
 export class InvoiceLineResponseDto {
   @ApiProperty() lineId!: string;
@@ -293,4 +408,56 @@ export class GlobalNotesListResponseDto {
 
   @ApiProperty()
   limit!: number;
+}
+
+export class SalesInvoiceLineListItemDto {
+  @ApiProperty()
+  invoiceLineId!: string;
+
+  @ApiProperty()
+  invoiceId!: string;
+
+  @ApiPropertyOptional()
+  salesOrderId?: string | null;
+
+  @ApiProperty()
+  invoiceNumber!: string;
+
+  @ApiPropertyOptional()
+  orderNumber?: string | null;
+
+  @ApiPropertyOptional()
+  invoiceDate?: Date | null;
+
+  @ApiPropertyOptional()
+  createdOn?: Date | null;
+
+  @ApiProperty()
+  stateCode!: string;
+
+  @ApiPropertyOptional()
+  productId?: string | null;
+
+  @ApiPropertyOptional()
+  productNumber?: string | null;
+
+  @ApiProperty()
+  description!: string;
+
+  @ApiProperty()
+  quantityInvoiced!: string;
+
+  @ApiProperty()
+  pricePerUnit!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsPercentage()
+  discountPercentage?: string | null;
+
+  @ApiProperty()
+  amount!: string;
+
+  @ApiPropertyOptional()
+  currencyCode?: string | null;
 }

@@ -358,8 +358,13 @@ export default function PaymentsContent() {
           onClose={() => setSlideOverOpen(false)}
           onNext={(selectedPaymentId && payments.findIndex(p => p.paymentId === selectedPaymentId) < payments.length - 1) ? handleNext : undefined}
           onPrev={(selectedPaymentId && payments.findIndex(p => p.paymentId === selectedPaymentId) > 0) ? handlePrev : undefined}
-          onSaved={(close) => {
-            if (close !== false) setSlideOverOpen(false);
+          onSaved={(close, createdPaymentId) => {
+            if (createdPaymentId) {
+              setSelectedPaymentId(createdPaymentId);
+              setSlideOverOpen(true);
+            } else if (close !== false) {
+              setSlideOverOpen(false);
+            }
             window.dispatchEvent(new CustomEvent('grid-refresh-ops-payments'));
           }}
         />

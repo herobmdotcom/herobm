@@ -38,7 +38,7 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
@@ -47,7 +47,7 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Login as viewer
@@ -57,7 +57,7 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       })
-      .expect(201);
+      .expect(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Create a test product
@@ -400,7 +400,7 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
             },
           ],
         })
-        .expect(201);
+        .expect(200);
 
       expect(res.body.success).toBe(true);
     });
@@ -476,7 +476,7 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
             },
           ],
         })
-        .expect(201);
+        .expect(200);
 
       expect(putawayRes.body.success).toBe(true);
 
@@ -586,10 +586,10 @@ describe('API E2E — Goods Received (Dock Manifest)', () => {
         .post(`/api/goods-received/${cancelGrId}/cancel`)
         .set('Authorization', `Bearer ${adminToken}`);
 
-      if (cancelRes.status !== 201) {
+      if (cancelRes.status !== 200) {
         console.error('CANCEL ERROR:', cancelRes.body);
       }
-      expect(cancelRes.status).toBe(201);
+      expect(cancelRes.status).toBe(200);
     });
 
     it('validates PO state reverted to ordered and quantity_received is 0', async () => {

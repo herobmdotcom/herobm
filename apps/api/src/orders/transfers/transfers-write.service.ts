@@ -208,7 +208,9 @@ export class TransfersWriteService {
       }
     }
 
-    const updates: Record<string, unknown> = { modifiedOn: new Date() };
+    const updates: Partial<typeof transferOrders.$inferInsert> = {
+      modifiedOn: new Date(),
+    };
     if (dto.sourceLocationId) updates.sourceLocationId = dto.sourceLocationId;
     if (dto.destinationLocationId)
       updates.destinationLocationId = dto.destinationLocationId;
@@ -301,7 +303,7 @@ export class TransfersWriteService {
       );
     }
 
-    const lineUpdates: Record<string, unknown> = {};
+    const lineUpdates: Partial<typeof transferOrderLines.$inferInsert> = {};
     if (dto.quantity !== undefined) lineUpdates.quantity = dto.quantity;
     if (dto.projectTaskId !== undefined)
       lineUpdates.projectTaskId = dto.projectTaskId || null;

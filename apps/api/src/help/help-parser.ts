@@ -27,13 +27,13 @@ export function parseHelpMarkdown(
     normalizedPath.includes('/developers/')
   ) {
     fallbackCategory = 'Developer';
-    fallbackResource = 'developers';
+    fallbackResource = 'api_keys';
   } else if (
     normalizedPath.includes('/docs/technical') ||
     normalizedPath.includes('/technical/')
   ) {
     fallbackCategory = 'Architecture & Engineering';
-    fallbackResource = 'system';
+    fallbackResource = 'system_logs';
   }
 
   const extractFirstParagraph = (content: string): string | undefined => {

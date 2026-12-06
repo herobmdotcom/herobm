@@ -37,9 +37,6 @@ export class DrizzleAdapter implements Adapter {
 
   // @herobm-skip-audit
   public async savePolicy(model: Model): Promise<boolean> {
-    // Drop all policies
-    await this.db.delete(casbinRule);
-
     const lines: (typeof casbinRule.$inferInsert)[] = [];
 
     const astMap = model.model.get('p');
@@ -60,9 +57,13 @@ export class DrizzleAdapter implements Adapter {
       }
     }
 
-    if (lines.length > 0) {
-      await this.db.insert(casbinRule).values(lines);
-    }
+    // ADV-267: Perform delete + insert atomically inside a transaction
+    await this.db.transaction(async (tx) => {
+      await tx.delete(casbinRule);
+      if (lines.length > 0) {
+        await tx.insert(casbinRule).values(lines);
+      }
+    });
 
     return true;
   }

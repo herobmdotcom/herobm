@@ -4,25 +4,26 @@ import {
   BadRequestException,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Inject,
+  Logger,
   Param,
   Post,
   Query,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import * as nodemailer from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 import { emitEvent } from '../common/emit-event';
 import { EncryptionService } from '../common/encryption.service';
 import {
@@ -30,84 +31,47 @@ import {
   EventType,
   type EntityTypeValue,
 } from '../common/event-types';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DRIZZLE, type DrizzleDB } from '../drizzle/drizzle.module';
 import { AppConfigService } from '../settings/app-config.service';
+import { EmailListQueryDto, EmailOutboxItemDto } from './dto';
+import { EmailService } from './email.service';
 
-@ApiTags('System')
+@ApiTags('Emails')
 @ApiBearerAuth()
 @Controller('emails')
 @CasbinResource(SystemResource.SETTINGS)
 export class EmailController {
+  private readonly logger = new Logger(EmailController.name);
+
   constructor(
     @Inject(DRIZZLE) private db: DrizzleDB,
     private appConfigService: AppConfigService,
     private encryptionService: EncryptionService,
+    private emailService: EmailService,
   ) {}
 
   @Get()
-  @CasbinAction('read')
+  @CasbinAction('write')
   @ApiOperation({
     summary: 'List emails',
-    description: 'List emails in the outbox queue.',
+    description:
+      'Retrieve a paginated list of emails in the outbox queue (attachment binaries omitted).',
   })
-  @ApiQuery({ name: 'entityType', required: false })
-  @ApiQuery({ name: 'entityId', required: false })
-  @ApiQuery({ name: 'status', required: false })
-  @ApiOkResponse({
-    description: 'List of emails',
-    schema: { type: 'array', items: { type: 'object' } },
-  })
-  async listEmails(
-    @Query('entityType') entityType?: string,
-    @Query('entityId') entityId?: string,
-    @Query('status') status?: string,
-  ) {
-    const conditions = [];
-    if (entityType) conditions.push(eq(emailOutbox.entityType, entityType));
-    if (entityId) conditions.push(eq(emailOutbox.entityId, entityId));
-    if (status) {
-      conditions.push(
-        eq(
-          emailOutbox.status,
-          status as unknown as
-            | 'pending'
-            | 'sending'
-            | 'sent'
-            | 'failed'
-            | 'dismissed',
-        ),
-      );
-    }
-
-    return this.db
-      .select({
-        id: emailOutbox.id,
-        entityType: emailOutbox.entityType,
-        entityId: emailOutbox.entityId,
-        toAddress: emailOutbox.toAddress,
-        subject: emailOutbox.subject,
-        status: emailOutbox.status,
-        retries: emailOutbox.retries,
-        lastError: emailOutbox.lastError,
-        nextRetryAt: emailOutbox.nextRetryAt,
-        createdAt: emailOutbox.createdAt,
-        processedAt: emailOutbox.processedAt,
-        attachments: emailOutbox.attachments,
-      })
-      .from(emailOutbox)
-      .where(conditions.length > 0 ? and(...conditions) : undefined)
-      .orderBy(desc(emailOutbox.createdAt))
-      .limit(100);
+  @ApiPaginatedResponse(EmailOutboxItemDto)
+  @ApiFieldMask()
+  async listEmails(@Query() query: EmailListQueryDto) {
+    return this.emailService.findAll(query);
   }
 
   @Post(':id/retry')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Retry a failed email',
     description: 'Retry sending a failed email.',
   })
-  @ApiBody({ schema: { type: 'object', properties: {} }, required: false })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email updated',
     schema: { type: 'object', properties: {} },
   })
@@ -141,13 +105,13 @@ export class EmailController {
   }
 
   @Post(':id/dismiss')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Dismiss a failed email',
     description: 'Dismiss a failed email so it is no longer shown as an error.',
   })
-  @ApiBody({ schema: { type: 'object', properties: {} }, required: false })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email dismissed',
     schema: { type: 'object', properties: {} },
   })
@@ -186,7 +150,7 @@ export class EmailController {
         eventType: EventType.DISMISSED,
         entityDisplayName: `Email to ${updatedEmail.toAddress}`,
         payload,
-        actor: user.userId,
+        actor: user.username,
       });
 
       // 2. Log to business entity if present
@@ -241,7 +205,10 @@ export class EmailController {
       return { success: true, message: 'SMTP connection successful' };
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
-      throw new BadRequestException(`SMTP connection failed: ${message}`);
+      this.logger.warn(`SMTP connection test failed: ${message}`);
+      throw new BadRequestException(
+        'SMTP connection failed. Verify host, port, TLS settings, and credentials.',
+      );
     }
   }
 }

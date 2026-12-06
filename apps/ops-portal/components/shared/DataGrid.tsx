@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef, useCallback, isValidElement } from "react";
+import { flushSync } from "react-dom";
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { AgGridReact } from "ag-grid-react";
@@ -34,6 +35,7 @@ import {
 } from "./datagrid/DataGridStateHelpers";
 import { numericFormatter } from "./datagrid/DataGridFormatters";
 import { GenericMobileCard } from "./datagrid/GenericMobileCard";
+import { DataGridPrintTable } from "./datagrid/DataGridPrintTable";
 import { exportDataToExcel } from "./datagrid/DataGridExportHelpers";
 import {
   useEntityCustomFields,
@@ -44,7 +46,7 @@ import {
 /* ── Component ────────────────────────────────────────────────────── */
 
 export interface DataGridProps<T> {
-  /** API endpoint to fetch data from (appended with ?page=&limit=&search= params) */
+  /** API endpoint to fetch data from (appended with ?cursor=&direction=&limit=&q= params) */
   endpoint?: string;
   /** Local static row data array (mutually exclusive with endpoint) */
   rowData?: T[];
@@ -224,6 +226,36 @@ export default function DataGrid<T>({
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 1024 : false
   );
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      flushSync(() => setIsPrinting(true));
+    };
+    const handleAfterPrint = () => {
+      setIsPrinting(false);
+    };
+
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+
+    const printMedia = typeof window.matchMedia === 'function' ? window.matchMedia('print') : null;
+    const handleMediaChange = (e: MediaQueryListEvent) => {
+      flushSync(() => setIsPrinting(e.matches));
+    };
+    if (printMedia) {
+      if (printMedia.matches) {
+        setIsPrinting(true);
+      }
+      printMedia.addEventListener?.('change', handleMediaChange);
+    }
+
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+      printMedia?.removeEventListener?.('change', handleMediaChange);
+    };
+  }, []);
 
   // Initialize state from URL params if available, falling back to sessionStorage, then defaults
   const [search, setSearch] = useState(() => {
@@ -256,7 +288,12 @@ export default function DataGrid<T>({
   const [direction, setDirection] = useState<'next' | 'prev'>(() => (searchParams?.get(dirParam) as 'next' | 'prev') ?? 'next');
   const [limit, setLimit] = useState<number>(() => {
     const fromUrl = searchParams?.get(limitParam);
-    if (fromUrl) return Number(fromUrl);
+    if (fromUrl) {
+      const parsedFromUrl = Number(fromUrl);
+      if (Number.isInteger(parsedFromUrl) && parsedFromUrl >= 1) {
+        return parsedFromUrl;
+      }
+    }
     
     const initialIsMobile = typeof window !== 'undefined' ? window.innerWidth < 1024 : false;
 
@@ -266,7 +303,7 @@ export default function DataGrid<T>({
         if (savedLimit) {
           const parsed = Number(savedLimit);
           // Don't restore 99999 from localStorage, and don't use desktop limits on mobile
-          if (parsed !== 99999 && (!initialIsMobile || parsed <= 50)) {
+          if (Number.isInteger(parsed) && parsed >= 1 && parsed !== 99999 && (!initialIsMobile || parsed <= 50)) {
             return parsed;
           }
         }
@@ -526,23 +563,47 @@ export default function DataGrid<T>({
 
   const swrKey = useMemo(() => {
     if (rowData || !endpoint || !isRestored) return null;
-    const params = new URLSearchParams();
+    const [baseEndpoint, existingQuery] = endpoint.split('?');
+    const params = new URLSearchParams(existingQuery || '');
     if (cursor) {
       params.set("cursor", cursor);
       params.set("direction", direction);
     }
-    params.set("limit", String(limit));
+    const safeLimit = Number.isInteger(limit) && limit >= 1 ? Math.min(limit, 2000) : 200;
+    params.set("limit", String(safeLimit));
     if (search) params.set("q", search);
     if (includeArchived) params.set("includeArchived", "true");
     
-    const separator = endpoint.includes('?') ? '&' : '?';
-    return `${endpoint.replace('/api', '')}${separator}${params}`;
+    return `${baseEndpoint}?${params.toString()}`;
   }, [rowData, endpoint, isRestored, cursor, direction, limit, search, includeArchived]);
 
   const { data: swrResponse, error: swrError, isLoading: swrIsLoading, mutate } = useSWR(
     swrKey,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- External API integration boundaries where exact types are unknown.
-    (url: string) => api.customFetch(url, { method: 'GET' }).then((res: any) => res.data),
+    async (url: string) => {
+      type PagePayload = T[] | { data?: T[]; nextCursor?: string; prevCursor?: string };
+      const res = await api.customFetch<{ data: PagePayload }>(url, { method: 'GET' });
+      const firstBody = res.data;
+      if (limit < 99999 || Array.isArray(firstBody) || !firstBody?.nextCursor) {
+        return firstBody;
+      }
+      const allRows = [...(firstBody.data || [])];
+      let next: string | undefined = firstBody.nextCursor;
+      let pages = 1;
+      while (next && pages < 20) {
+        const [pathPart, qs] = url.split('?');
+        const p = new URLSearchParams(qs || '');
+        p.set('cursor', next);
+        p.set('direction', 'next');
+        const pageRes = await api.customFetch<{ data: { data?: T[]; nextCursor?: string } }>(`${pathPart}?${p.toString()}`, { method: 'GET' });
+        const pageBody = pageRes.data;
+        if (Array.isArray(pageBody?.data)) {
+          allRows.push(...pageBody.data);
+        }
+        next = pageBody?.nextCursor;
+        pages += 1;
+      }
+      return { ...firstBody, data: allRows, nextCursor: next };
+    },
     { revalidateOnFocus: false, keepPreviousData: true }
   );
 
@@ -881,12 +942,23 @@ export default function DataGrid<T>({
            params.append(k, v);
          }
       }
-      params.set("limit", "999999");
-      
-      const url = `${baseEndpoint}?${params.toString()}`;
-      
-      const data = await apiFetch<{ data?: Record<string, unknown>[] } | Record<string, unknown>[]>(url);
-      const safeData = Array.isArray(data) ? data : (data?.data || []);
+      params.set("limit", "2000");
+
+      const firstRes = await apiFetch<{ data?: Record<string, unknown>[]; nextCursor?: string } | Record<string, unknown>[]>(`${baseEndpoint}?${params.toString()}`);
+      const safeData = Array.isArray(firstRes) ? [...firstRes] : [...(firstRes?.data || [])];
+      let exportCursor = !Array.isArray(firstRes) ? firstRes?.nextCursor : undefined;
+      let exportPages = 1;
+      while (exportCursor && exportPages < 20) {
+        const nextParams = new URLSearchParams(params.toString());
+        nextParams.set("cursor", exportCursor);
+        nextParams.set("direction", "next");
+        const nextRes = await apiFetch<{ data?: Record<string, unknown>[]; nextCursor?: string }>(`${baseEndpoint}?${nextParams.toString()}`);
+        if (Array.isArray(nextRes?.data)) {
+          safeData.push(...nextRes.data);
+        }
+        exportCursor = nextRes?.nextCursor;
+        exportPages += 1;
+      }
       
       const visibleCols = enhancedColumns.filter(c => !c.hide);
       const headers = visibleCols.map(c => c.headerName || c.colId || c.field).join(',');
@@ -955,12 +1027,23 @@ export default function DataGrid<T>({
            params.append(k, v);
          }
       }
-      params.set("limit", "999999");
-      
-      const url = `${baseEndpoint}?${params.toString()}`;
-      
-      const data = await apiFetch<{ data?: Record<string, unknown>[] } | Record<string, unknown>[]>(url);
-      const safeData = Array.isArray(data) ? data : (data?.data || []);
+      params.set("limit", "2000");
+
+      const firstRes = await apiFetch<{ data?: Record<string, unknown>[]; nextCursor?: string } | Record<string, unknown>[]>(`${baseEndpoint}?${params.toString()}`);
+      const safeData = Array.isArray(firstRes) ? [...firstRes] : [...(firstRes?.data || [])];
+      let exportCursor = !Array.isArray(firstRes) ? firstRes?.nextCursor : undefined;
+      let exportPages = 1;
+      while (exportCursor && exportPages < 20) {
+        const nextParams = new URLSearchParams(params.toString());
+        nextParams.set("cursor", exportCursor);
+        nextParams.set("direction", "next");
+        const nextRes = await apiFetch<{ data?: Record<string, unknown>[]; nextCursor?: string }>(`${baseEndpoint}?${nextParams.toString()}`);
+        if (Array.isArray(nextRes?.data)) {
+          safeData.push(...nextRes.data);
+        }
+        exportCursor = nextRes?.nextCursor;
+        exportPages += 1;
+      }
 
       await exportDataToExcel({
         fileName,
@@ -1332,7 +1415,7 @@ export default function DataGrid<T>({
 
   const gridContent = (
     <div className={`flex-1 flex flex-col relative w-full ${domLayout === 'autoHeight' ? '' : 'lg:min-h-0 lg:h-full'}`}>
-      <div className="flex flex-col-reverse lg:flex-row lg:items-center justify-between w-full px-4 pt-2 pb-2 lg:pt-1 lg:pb-2 bg-[var(--bg-card)] shrink-0 min-h-[48px] gap-2 lg:gap-4 rounded-xl lg:rounded-none lg:border lg:border-t-0 lg:border-x-0 lg:border-b-transparent">
+      <div className="print-hidden flex flex-col-reverse lg:flex-row lg:items-center justify-between w-full px-4 pt-2 pb-2 lg:pt-1 lg:pb-2 bg-[var(--bg-card)] shrink-0 min-h-[48px] gap-2 lg:gap-4 rounded-xl lg:rounded-none lg:border lg:border-t-0 lg:border-x-0 lg:border-b-transparent">
         <div className="flex items-center justify-between w-full lg:w-auto gap-2 lg:gap-3 shrink-0">
           {(shouldShowPagination && mounted) && prevButton}
           
@@ -1374,7 +1457,7 @@ export default function DataGrid<T>({
           </div>
         )}
       </div>
-      <div className={`hidden lg:block flex-1 w-full relative ${domLayout === 'autoHeight' ? '' : 'min-h-0 h-full'}`}>
+      <div className={`datagrid-screen-only hidden lg:block flex-1 w-full relative ${domLayout === 'autoHeight' ? '' : 'min-h-0 h-full'}`}>
         <div ref={containerRef} className={`${gridTheme} ${domLayout === 'autoHeight' ? 'w-full' : 'absolute inset-0'}`}>
           <AgGridReact<T>
             ref={gridRef}
@@ -1477,6 +1560,40 @@ export default function DataGrid<T>({
           />
         </div>
       </div>
+
+      {/* Print-Only Semantic Table (rendered synchronously on beforeprint / print media) */}
+      {isPrinting && (() => {
+        const api = gridRef.current?.api;
+        const printVisibleCols = api
+          ? enhancedColumns.filter((col) => {
+              const colId = (col.colId || col.field || col.headerName) as string;
+              if (!colId) return !col.hide;
+              const gridCol = api.getColumn(colId);
+              return gridCol ? gridCol.isVisible() : !col.hide;
+            })
+          : enhancedColumns.filter((c) => !c.hide);
+
+        let printRows: T[];
+        if (api && typeof api.forEachNodeAfterFilterAndSort === 'function') {
+          const nodes: T[] = [];
+          api.forEachNodeAfterFilterAndSort((node) => {
+            if (node.data) nodes.push(node.data);
+          });
+          printRows = nodes;
+        } else {
+          printRows = isClientData ? clientFilteredData : (effectiveData || []);
+        }
+
+        return (
+          <DataGridPrintTable<T>
+            rows={printRows}
+            columns={printVisibleCols}
+            rowIdField={rowIdField}
+            context={context}
+            emptyMessage={search ? tGrid('noSearchResults') : tGrid('noRowsToShow')}
+          />
+        );
+      })()}
 
       {/* Mobile Generic Card View */}
       <div className="lg:hidden flex-1 w-full flex flex-col gap-3 pb-24 mt-2">

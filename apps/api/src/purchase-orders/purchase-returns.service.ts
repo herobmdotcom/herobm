@@ -1,10 +1,12 @@
 import {
+  organizations,
   purchaseOrderLineItems,
   purchaseOrderReturnLines,
   purchaseOrderReturns,
   purchaseOrderReturnShipmentLines,
   purchaseOrderReturnShipments,
   purchaseOrders,
+  suppliers,
 } from '@herobm/db-schema';
 import {
   getValidStates,
@@ -25,26 +27,40 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Decimal } from 'decimal.js';
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
+import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { GlService } from '../gl/gl.service';
 import { getAccountingStrategy } from '../inventory/inventory-accounting';
 import { InventoryMovementService } from '../inventory/inventory-movement.service';
 import { AppConfigService } from '../settings/app-config.service';
-import { CreatePurchaseReturnDto, ShipPurchaseReturnDto } from './dto';
+import {
+  CreatePurchaseReturnDto,
+  PurchaseReturnListQueryDto,
+  ShipPurchaseReturnDto,
+} from './dto';
 import { evaluatePOLifecycleRules } from './purchase-order-lifecycle-rules';
 import { PurchaseOrdersWriteService } from './purchase-orders-write.service';
 import {
+  buildPurchaseReturnsGlobalWhereClause,
   executeStageReturnMovements,
+  executeUnshipReturnMovements,
   executeUnstageReturnMovements,
+  findOnePurchaseReturn,
+  findReturnsByPurchaseOrder,
   generateReturnNumber,
   generateShipmentNumber,
   getSupplierReturnsBinId,
   recalculateShipReturnWac,
-  recalculateUnshipReturnWac,
 } from './purchase-returns.utils';
 
 const VALID_RETURN_STATES = getValidStates(PURCHASE_RETURN_TRANSITIONS);
@@ -61,6 +77,158 @@ export class PurchaseReturnsService {
   ) {}
 
   private readonly logger = new Logger(PurchaseReturnsService.name);
+
+  async findGlobal(query?: PurchaseReturnListQueryDto) {
+    const normalizedQuery: PurchaseReturnListQueryDto = {
+      ...query,
+      q: query?.q ?? query?.search,
+    };
+    const { limit, cursor, direction, searchTerm, supplierId, states } =
+      parseCursorPagination(normalizedQuery);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      returnId: assertValidUuid,
+    });
+
+    const whereClause = buildPurchaseReturnsGlobalWhereClause({
+      states,
+      supplierId,
+      searchTerm,
+      requireDebitNote: query?.requireDebitNote,
+    });
+
+    let qb = this.db
+      .select({
+        returnId: purchaseOrderReturns.returnId,
+        returnNumber: purchaseOrderReturns.returnNumber,
+        stateCode: purchaseOrderReturns.stateCode,
+        createdOn: purchaseOrderReturns.createdOn,
+        createdOnCursor: sql<string>`to_char(${purchaseOrderReturns.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        notes: purchaseOrderReturns.notes,
+        orderNumber: purchaseOrders.orderNumber,
+        purchaseOrderId: purchaseOrders.purchaseOrderId,
+        vendorId: suppliers.vendorId,
+        vendorCode: suppliers.vendorNumber,
+        vendorName: organizations.name,
+        debitNoteId: sql<string | null>`(
+          SELECT pdn.debit_note_id
+          FROM herobm_core.purchase_debit_notes pdn
+          WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
+          ORDER BY pdn.created_on DESC
+          LIMIT 1
+        )`,
+        debitNoteNumber: sql<string | null>`(
+          SELECT pdn.debit_note_number
+          FROM herobm_core.purchase_debit_notes pdn
+          WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
+          ORDER BY pdn.created_on DESC
+          LIMIT 1
+        )`,
+        debitNoteState: sql<string | null>`(
+          SELECT pdn.state_code
+          FROM herobm_core.purchase_debit_notes pdn
+          WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
+          ORDER BY pdn.created_on DESC
+          LIMIT 1
+        )`,
+        debitNoteTotalAmount: sql<string | null>`(
+          SELECT (COALESCE(pdn.total_amount, 0) + COALESCE(pdn.tax_amount, 0) - COALESCE(pdn.fee_amount, 0))::text
+          FROM herobm_core.purchase_debit_notes pdn
+          WHERE pdn.return_id = ${purchaseOrderReturns.returnId}
+          ORDER BY pdn.created_on DESC
+          LIMIT 1
+        )`,
+      })
+      .from(purchaseOrderReturns)
+      .leftJoin(
+        purchaseOrders,
+        eq(
+          purchaseOrderReturns.purchaseOrderId,
+          purchaseOrders.purchaseOrderId,
+        ),
+      )
+      .leftJoin(suppliers, eq(purchaseOrders.vendorId, suppliers.vendorId))
+      .leftJoin(
+        organizations,
+        eq(suppliers.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+
+    if (whereClause) {
+      qb = qb.where(whereClause);
+    }
+
+    let countQb = this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(purchaseOrderReturns)
+      .leftJoin(
+        purchaseOrders,
+        eq(
+          purchaseOrderReturns.purchaseOrderId,
+          purchaseOrders.purchaseOrderId,
+        ),
+      )
+      .leftJoin(suppliers, eq(purchaseOrders.vendorId, suppliers.vendorId))
+      .leftJoin(
+        organizations,
+        eq(suppliers.organizationId, organizations.organizationId),
+      )
+      .$dynamic();
+    if (whereClause) {
+      countQb = countQb.where(whereClause);
+    }
+    const [{ count }] = await countQb;
+
+    const {
+      data: rows,
+      nextCursor,
+      prevCursor,
+    } = await withCursorPagination({
+      qb,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${purchaseOrderReturns.createdOn} < ${cursorTs}`,
+                and(
+                  sql`${purchaseOrderReturns.createdOn} = ${cursorTs}`,
+                  sql`${purchaseOrderReturns.returnId} < ${c.returnId}`,
+                ),
+              )
+            : or(
+                sql`${purchaseOrderReturns.createdOn} > ${cursorTs}`,
+                and(
+                  sql`${purchaseOrderReturns.createdOn} = ${cursorTs}`,
+                  sql`${purchaseOrderReturns.returnId} > ${c.returnId}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
+      },
+      applyOrderBy: (q, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          orderFn(purchaseOrderReturns.createdOn),
+          orderFn(purchaseOrderReturns.returnId),
+        );
+      },
+      encodeRow: (row) => ({
+        createdOn: row.createdOnCursor,
+        returnId: row.returnId,
+      }),
+    });
+
+    return {
+      data: rows.map(({ createdOnCursor: _c, ...rest }) => rest),
+      limit,
+      total: Number(count || 0),
+      nextCursor,
+      prevCursor,
+    };
+  }
 
   async createReturn(
     purchaseOrderId: string,
@@ -140,49 +308,11 @@ export class PurchaseReturnsService {
   }
 
   async findByOrder(purchaseOrderId: string) {
-    const returns = await this.db
-      .select()
-      .from(purchaseOrderReturns)
-      .where(eq(purchaseOrderReturns.purchaseOrderId, purchaseOrderId))
-      .orderBy(desc(purchaseOrderReturns.createdOn));
-
-    const returnIds = returns.map((r) => r.returnId);
-    const allLines =
-      returnIds.length > 0
-        ? await this.db
-            .select()
-            .from(purchaseOrderReturnLines)
-            .where(inArray(purchaseOrderReturnLines.returnId, returnIds))
-        : [];
-
-    const linesByReturnId = new Map<string, typeof allLines>();
-    for (const l of allLines) {
-      const list = linesByReturnId.get(l.returnId) || [];
-      list.push(l);
-      linesByReturnId.set(l.returnId, list);
-    }
-
-    return returns.map((ret) => ({
-      ...ret,
-      lines: linesByReturnId.get(ret.returnId) || [],
-    }));
+    return findReturnsByPurchaseOrder(this.db, purchaseOrderId);
   }
 
   async findOne(returnId: string) {
-    const [ret] = await this.db
-      .select()
-      .from(purchaseOrderReturns)
-      .where(eq(purchaseOrderReturns.returnId, returnId))
-      .limit(1);
-
-    if (!ret) throw new NotFoundException('Return not found');
-
-    const lines = await this.db
-      .select()
-      .from(purchaseOrderReturnLines)
-      .where(eq(purchaseOrderReturnLines.returnId, returnId));
-
-    return { ...ret, lines };
+    return findOnePurchaseReturn(this.db, returnId);
   }
 
   async stageReturn(returnId: string, actor: string) {
@@ -692,84 +822,17 @@ export class PurchaseReturnsService {
     const result = await this.db.transaction(async (tx: DrizzleDB) => {
       // 1. Re-add stock back into SUPPLIER_RETURNS bin
       if (po.deliveryLocationId && returnLines.length > 0) {
-        const supplierReturnsBinId = await getSupplierReturnsBinId(
+        await executeUnshipReturnMovements({
           tx,
-          po.deliveryLocationId,
-        );
-
-        const poLineIds = returnLines.map((rl) => rl.purchaseOrderLineId);
-        const orderLineRows =
-          poLineIds.length > 0
-            ? await tx
-                .select()
-                .from(purchaseOrderLineItems)
-                .where(
-                  inArray(
-                    purchaseOrderLineItems.purchaseOrderLineId,
-                    poLineIds,
-                  ),
-                )
-            : [];
-
-        const orderLinesMap = new Map(
-          orderLineRows.map((ol) => [ol.purchaseOrderLineId, ol]),
-        );
-
-        for (const rl of returnLines) {
-          const orderLine = orderLinesMap.get(rl.purchaseOrderLineId);
-
-          if (!orderLine || !orderLine.productId) {
-            throw new BadRequestException(
-              `Purchase order line not found for return line ${rl.returnLineId}`,
-            );
-          }
-          const qty = parseFloat(rl.quantityReturned || '0');
-          if (qty <= 0) {
-            throw new BadRequestException(
-              `Invalid quantity returned for return line ${rl.returnLineId}`,
-            );
-          }
-
-          await this.purchaseOrdersWriteService.recordReceiptQuantities(
-            tx,
-            [
-              {
-                purchaseOrderLineId: rl.purchaseOrderLineId,
-                quantity: qty,
-              },
-            ],
-            actor,
-          );
-
-          const valuationMethodCode =
-            this.appConfig?.valuationMethod?.() || 'weighted_average';
-          await recalculateUnshipReturnWac(
-            tx,
-            orderLine.productId,
-            qty,
-            orderLine.pricePerUnit,
-            valuationMethodCode,
-          );
-
-          const movementNumber = `MOV-${Date.now()}`;
-          await this.inventoryMovementService.recordInventoryMovement(tx, {
-            entryNumber: movementNumber,
-            sourceType: 'PURCHASE_RETURN_UNSHIP',
-            sourceId: returnId,
-            userId: actor,
-            lines: [
-              {
-                productId: orderLine.productId,
-                binId: supplierReturnsBinId,
-                quantity: qty,
-                uomCode: orderLine.unitOfMeasure || 'EA',
-                unitCost: orderLine.pricePerUnit
-                  ? String(orderLine.pricePerUnit)
-                  : undefined,
-              },
-            ],
-          });
-        }
+          deliveryLocationId: po.deliveryLocationId,
+          returnId,
+          returnLines,
+          actor,
+          valuationMethodCode:
+            this.appConfig?.valuationMethod?.() || 'weighted_average',
+          purchaseOrdersWriteService: this.purchaseOrdersWriteService,
+          inventoryMovementService: this.inventoryMovementService,
+        });
       }
 
       // 2. Mark shipment record as cancelled

@@ -9,8 +9,10 @@ action: "read"
 routes:
   - "/reconciliations"
   - "/reconciliations/new"
+  - "/reconciliations/:id"
   - "/reconciliations/profiles"
   - "/reconciliations/rules"
+  - "/general-ledger/rules"
 tags: ["reconciliations", "bank", "statements", "matching", "finance", "rules", "subledger", "parity"]
 fields:
   statement_date:

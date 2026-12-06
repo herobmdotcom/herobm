@@ -3,2535 +3,35 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
-  ActiveJobDto,
-  ApiKeyCreatedResponseDto,
-  ApiKeyFullResponseDto,
-  ApiKeyResponseDto,
-  AppConfigResponseDto,
-  BusinessReportResponseDto,
-  BusinessReportsControllerRunReport200Item,
   ClientErrorDto,
-  CreateApiKeyDto,
-  CreateBusinessReportDto,
-  CreateDiscountMatrixDto,
   CreateMacroDto,
-  CreateReportDto,
-  CreateTradingTermDto,
-  CreateUomDto,
-  CreateUserDto,
-  CreateWebhookDto,
-  CsvMetadataDto,
+  DashboardControllerGetSummaryParams,
   DashboardControllerGetTimelineParams,
   DashboardControllerSearchParams,
   DashboardSummaryDto,
-  DataSourceItemDto,
-  DeleteDiscountMatrixResponseDto,
-  DeleteEventsResponseDto,
-  DeleteReportResponseDto,
-  DeleteWebhookResponseDto,
-  Disable2FaDto,
-  Disable2FaResponseDto,
-  DiscountMatrixControllerListParams,
-  DiscountMatrixControllerResolveParams,
-  DiscountMatrixResponseDto,
-  EmailControllerDismissEmail201,
-  EmailControllerDismissEmailBody,
-  EmailControllerListEmails200Item,
-  EmailControllerListEmailsParams,
-  EmailControllerRetryEmail201,
-  EmailControllerRetryEmailBody,
-  EmailControllerTestConnection200,
-  EmptyBodyDto,
-  Enable2FaDto,
-  Enable2FaResponseDto,
-  EnrichmentConfigResponseDto,
-  EnrichmentControllerGetConfig200,
-  EnrichmentControllerGetConfigParams,
-  EnrichmentControllerLookupParams,
-  EnrichmentControllerLookupPost201,
-  EnrichmentControllerLookupPostParams,
-  EnrichmentControllerTestLookupParams,
-  EnrichmentControllerTestLookupPost201,
-  EnrichmentControllerTestLookupPostParams,
-  EnrichmentControllerUpdateConfigParams,
-  EnrichmentPayloadDto,
-  EnrichmentProviderDto,
-  EnrichmentResultDto,
-  ExecuteEltDto,
-  ExternalSyncControllerClearEventsByTypeParams,
-  ExternalSyncControllerGetEventsByTypeParams,
-  ExternalSyncControllerGetSyncStatusParams,
+  EntityStateTransitionsResponseDto,
+  ErrorResponseDto,
+  HealthControllerGetHealthParams,
   HealthResponseDto,
-  HookAssignmentDto,
-  HookDto,
-  ImportSummaryDto,
-  JobProgressDto,
-  JobResultDto,
-  LicenseControllerApplyLicenseBody,
-  LicenseStatusDto,
-  LoginDto,
-  LoginResponseDto,
   MacroResponseDto,
   MacrosControllerFindAllParams,
   MacrosControllerFindOneParams,
-  MeResponseDto,
-  OrganizationControllerUploadLogoBody,
-  OrganizationSettingsResponseDto,
-  PdfTemplatesControllerRunHookParams,
-  PreviewReportDto,
-  PublishEventDto,
-  PublishEventResponseDto,
-  RandomIdData,
-  RegenerateBackupCodesDto,
-  RegenerateBackupCodesResponseDto,
-  ReportDto,
-  Reset2FaResponseDto,
-  ResolveDiscountRuleDto,
-  ResumeStateDto,
-  RoleDetailsDto,
-  RolesSuccessResponseDto,
-  RunBusinessReportDto,
-  RunHookBodyDto,
-  SampleRecordDto,
-  SampleReportDto,
-  SetRolePermissionsDto,
-  SettingsSuccessResponseDto,
-  SetupControllerExecuteCsvBody,
-  SetupControllerExportCsvParams,
-  SetupValidationDto,
-  SuccessResponseDto,
-  SyncEventsResponseDto,
-  SyncStatusResponseDto,
+  MetaControllerGetAllowedEntityTransitionsParams,
+  MetaControllerGetStateMachinesParams,
+  StateMachinesMetaResponseDto,
   SystemControllerGetSystemLogsParams,
+  SystemControllerGetSystemVersionParams,
   SystemLogResponseDto,
   SystemVersionResponseDto,
-  TestAbmConnectionDto,
-  TestConnectionResultDto,
-  TestOdooConnectionDto,
   TimelineEventDto,
-  TradingTermResponseDto,
-  TradingTermsControllerFindAllParams,
-  TwoFactorSetupResponseDto,
-  TwoFactorStatusDto,
   UniversalSearchResponseDto,
-  UomDictionaryControllerFindAllParams,
-  UomDictionaryControllerFindOneParams,
-  UomResponseDto,
-  UpdateAppConfigDto,
-  UpdateBusinessReportDto,
-  UpdateDiscountMatrixDto,
-  UpdateEnrichmentConfigDto,
-  UpdateHookAssignmentDto,
-  UpdateMacroDto,
-  UpdateOrganizationSettingsDto,
-  UpdateReportDto,
-  UpdateTradingTermDto,
-  UpdateUomDto,
-  UpdateUserDto,
-  UpdateUserSettingsDto,
-  UpdateWebhookDto,
-  UserResponseDto,
-  UserSettingsResponseDto,
-  UsersControllerFindAll200,
-  UsersControllerFindAllParams,
-  UsersControllerFindOneParams,
-  Verify2FaLoginDto,
-  WebhookResponseDto
+  UpdateMacroDto
 } from '../../model';
 
 import { customFetch } from '../../mutator';
-
-/**
- * Authenticates a user and returns a JWT token, or a temp token if 2FA is required.
- * @summary Login User
- */
-export type authControllerLoginResponse201 = {
-  data: LoginResponseDto
-  status: 201
-}
-    
-export type authControllerLoginResponseSuccess = (authControllerLoginResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerLoginResponse = (authControllerLoginResponseSuccess)
-
-export const getAuthControllerLoginUrl = () => {
-
-
-  
-
-  return `/auth/login`
-}
-
-export const authControllerLogin = async (loginDto: LoginDto, options?: RequestInit): Promise<authControllerLoginResponse> => {
-  
-  return customFetch<authControllerLoginResponse>(getAuthControllerLoginUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      loginDto,)
-  }
-);}
-
-
-/**
- * Completes the two-factor authentication login by verifying a TOTP code or backup code.
- * @summary Verify 2FA Login
- */
-export type authControllerVerify2FaLoginResponse201 = {
-  data: LoginResponseDto
-  status: 201
-}
-    
-export type authControllerVerify2FaLoginResponseSuccess = (authControllerVerify2FaLoginResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerVerify2FaLoginResponse = (authControllerVerify2FaLoginResponseSuccess)
-
-export const getAuthControllerVerify2FaLoginUrl = () => {
-
-
-  
-
-  return `/auth/2fa/verify-login`
-}
-
-export const authControllerVerify2FaLogin = async (verify2FaLoginDto: Verify2FaLoginDto, options?: RequestInit): Promise<authControllerVerify2FaLoginResponse> => {
-  
-  return customFetch<authControllerVerify2FaLoginResponse>(getAuthControllerVerify2FaLoginUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      verify2FaLoginDto,)
-  }
-);}
-
-
-/**
- * Generates a TOTP secret, QR code, and backup codes for two-factor authentication setup.
- * @summary Setup 2FA
- */
-export type authControllerSetup2FaResponse201 = {
-  data: TwoFactorSetupResponseDto
-  status: 201
-}
-    
-export type authControllerSetup2FaResponseSuccess = (authControllerSetup2FaResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerSetup2FaResponse = (authControllerSetup2FaResponseSuccess)
-
-export const getAuthControllerSetup2FaUrl = () => {
-
-
-  
-
-  return `/auth/2fa/setup`
-}
-
-export const authControllerSetup2Fa = async (emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<authControllerSetup2FaResponse> => {
-  
-  return customFetch<authControllerSetup2FaResponse>(getAuthControllerSetup2FaUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Enables two-factor authentication after verifying the setup code.
- * @summary Enable 2FA
- */
-export type authControllerEnable2FaResponse201 = {
-  data: Enable2FaResponseDto
-  status: 201
-}
-    
-export type authControllerEnable2FaResponseSuccess = (authControllerEnable2FaResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerEnable2FaResponse = (authControllerEnable2FaResponseSuccess)
-
-export const getAuthControllerEnable2FaUrl = () => {
-
-
-  
-
-  return `/auth/2fa/enable`
-}
-
-export const authControllerEnable2Fa = async (enable2FaDto: Enable2FaDto, options?: RequestInit): Promise<authControllerEnable2FaResponse> => {
-  
-  return customFetch<authControllerEnable2FaResponse>(getAuthControllerEnable2FaUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      enable2FaDto,)
-  }
-);}
-
-
-/**
- * Disables two-factor authentication. Requires password and current TOTP code.
- * @summary Disable 2FA
- */
-export type authControllerDisable2FaResponse201 = {
-  data: Disable2FaResponseDto
-  status: 201
-}
-    
-export type authControllerDisable2FaResponseSuccess = (authControllerDisable2FaResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerDisable2FaResponse = (authControllerDisable2FaResponseSuccess)
-
-export const getAuthControllerDisable2FaUrl = () => {
-
-
-  
-
-  return `/auth/2fa/disable`
-}
-
-export const authControllerDisable2Fa = async (disable2FaDto: Disable2FaDto, options?: RequestInit): Promise<authControllerDisable2FaResponse> => {
-  
-  return customFetch<authControllerDisable2FaResponse>(getAuthControllerDisable2FaUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      disable2FaDto,)
-  }
-);}
-
-
-/**
- * Regenerates two-factor authentication backup codes. Requires password and current TOTP code.
- * @summary Regenerate Backup Codes
- */
-export type authControllerRegenerateBackupCodesResponse201 = {
-  data: RegenerateBackupCodesResponseDto
-  status: 201
-}
-    
-export type authControllerRegenerateBackupCodesResponseSuccess = (authControllerRegenerateBackupCodesResponse201) & {
-  headers: Headers;
-};
-;
-
-export type authControllerRegenerateBackupCodesResponse = (authControllerRegenerateBackupCodesResponseSuccess)
-
-export const getAuthControllerRegenerateBackupCodesUrl = () => {
-
-
-  
-
-  return `/auth/2fa/backup-codes/regenerate`
-}
-
-export const authControllerRegenerateBackupCodes = async (regenerateBackupCodesDto: RegenerateBackupCodesDto, options?: RequestInit): Promise<authControllerRegenerateBackupCodesResponse> => {
-  
-  return customFetch<authControllerRegenerateBackupCodesResponse>(getAuthControllerRegenerateBackupCodesUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      regenerateBackupCodesDto,)
-  }
-);}
-
-
-/**
- * Returns whether two-factor authentication is enabled for the current user.
- * @summary Get 2FA Status
- */
-export type authControllerGet2FaStatusResponse200 = {
-  data: TwoFactorStatusDto
-  status: 200
-}
-    
-export type authControllerGet2FaStatusResponseSuccess = (authControllerGet2FaStatusResponse200) & {
-  headers: Headers;
-};
-;
-
-export type authControllerGet2FaStatusResponse = (authControllerGet2FaStatusResponseSuccess)
-
-export const getAuthControllerGet2FaStatusUrl = () => {
-
-
-  
-
-  return `/auth/2fa/status`
-}
-
-export const authControllerGet2FaStatus = async ( options?: RequestInit): Promise<authControllerGet2FaStatusResponse> => {
-  
-  return customFetch<authControllerGet2FaStatusResponse>(getAuthControllerGet2FaStatusUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Returns the identity and role of the currently authenticated user.
- * @summary Get Current User
- */
-export type authControllerMeResponse200 = {
-  data: MeResponseDto
-  status: 200
-}
-    
-export type authControllerMeResponseSuccess = (authControllerMeResponse200) & {
-  headers: Headers;
-};
-;
-
-export type authControllerMeResponse = (authControllerMeResponseSuccess)
-
-export const getAuthControllerMeUrl = () => {
-
-
-  
-
-  return `/auth/me`
-}
-
-export const authControllerMe = async ( options?: RequestInit): Promise<authControllerMeResponse> => {
-  
-  return customFetch<authControllerMeResponse>(getAuthControllerMeUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Returns a list of all roles.
- * @summary Find all roles
- */
-export type rolesControllerFindAllResponse200 = {
-  data: RoleDetailsDto[]
-  status: 200
-}
-    
-export type rolesControllerFindAllResponseSuccess = (rolesControllerFindAllResponse200) & {
-  headers: Headers;
-};
-;
-
-export type rolesControllerFindAllResponse = (rolesControllerFindAllResponseSuccess)
-
-export const getRolesControllerFindAllUrl = () => {
-
-
-  
-
-  return `/roles`
-}
-
-export const rolesControllerFindAll = async ( options?: RequestInit): Promise<rolesControllerFindAllResponse> => {
-  
-  return customFetch<rolesControllerFindAllResponse>(getRolesControllerFindAllUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Returns details for a specific role.
- * @summary Get role details
- */
-export type rolesControllerFindOneResponse200 = {
-  data: RoleDetailsDto
-  status: 200
-}
-    
-export type rolesControllerFindOneResponseSuccess = (rolesControllerFindOneResponse200) & {
-  headers: Headers;
-};
-;
-
-export type rolesControllerFindOneResponse = (rolesControllerFindOneResponseSuccess)
-
-export const getRolesControllerFindOneUrl = (role: string,) => {
-
-
-  
-
-  return `/roles/${role}`
-}
-
-export const rolesControllerFindOne = async (role: string, options?: RequestInit): Promise<rolesControllerFindOneResponse> => {
-  
-  return customFetch<rolesControllerFindOneResponse>(getRolesControllerFindOneUrl(role),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Sets the permissions for a specific role.
- * @summary Set role permissions
- */
-export type rolesControllerSetPermissionsResponse201 = {
-  data: RoleDetailsDto
-  status: 201
-}
-    
-export type rolesControllerSetPermissionsResponseSuccess = (rolesControllerSetPermissionsResponse201) & {
-  headers: Headers;
-};
-;
-
-export type rolesControllerSetPermissionsResponse = (rolesControllerSetPermissionsResponseSuccess)
-
-export const getRolesControllerSetPermissionsUrl = (role: string,) => {
-
-
-  
-
-  return `/roles/${role}`
-}
-
-export const rolesControllerSetPermissions = async (role: string,
-    setRolePermissionsDto: SetRolePermissionsDto, options?: RequestInit): Promise<rolesControllerSetPermissionsResponse> => {
-  
-  return customFetch<rolesControllerSetPermissionsResponse>(getRolesControllerSetPermissionsUrl(role),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      setRolePermissionsDto,)
-  }
-);}
-
-
-/**
- * Deletes a specific role.
- * @summary Delete role
- */
-export type rolesControllerRemoveResponse200 = {
-  data: RolesSuccessResponseDto
-  status: 200
-}
-    
-export type rolesControllerRemoveResponseSuccess = (rolesControllerRemoveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type rolesControllerRemoveResponse = (rolesControllerRemoveResponseSuccess)
-
-export const getRolesControllerRemoveUrl = (role: string,) => {
-
-
-  
-
-  return `/roles/${role}`
-}
-
-export const rolesControllerRemove = async (role: string, options?: RequestInit): Promise<rolesControllerRemoveResponse> => {
-  
-  return customFetch<rolesControllerRemoveResponse>(getRolesControllerRemoveUrl(role),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Execute a specific reporting hook and generate a PDF document.
- * @summary Run Hook
- */
-export type pdfTemplatesControllerRunHookResponse200 = {
-  data: Blob
-  status: 200
-}
-    
-export type pdfTemplatesControllerRunHookResponseSuccess = (pdfTemplatesControllerRunHookResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerRunHookResponse = (pdfTemplatesControllerRunHookResponseSuccess)
-
-export const getPdfTemplatesControllerRunHookUrl = (hookSlug: string,
-    params: PdfTemplatesControllerRunHookParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/pdf-templates/hooks/${hookSlug}/run?${stringifiedParams}` : `/pdf-templates/hooks/${hookSlug}/run`
-}
-
-export const pdfTemplatesControllerRunHook = async (hookSlug: string,
-    runHookBodyDto: RunHookBodyDto,
-    params: PdfTemplatesControllerRunHookParams, options?: RequestInit): Promise<pdfTemplatesControllerRunHookResponse> => {
-  
-  return customFetch<pdfTemplatesControllerRunHookResponse>(getPdfTemplatesControllerRunHookUrl(hookSlug,params),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      runHookBodyDto,)
-  }
-);}
-
-
-/**
- * Retrieve a list of available reporting hooks.
- * @summary Get Hooks
- */
-export type pdfTemplatesControllerGetHooksResponse200 = {
-  data: HookDto[]
-  status: 200
-}
-    
-export type pdfTemplatesControllerGetHooksResponseSuccess = (pdfTemplatesControllerGetHooksResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerGetHooksResponse = (pdfTemplatesControllerGetHooksResponseSuccess)
-
-export const getPdfTemplatesControllerGetHooksUrl = () => {
-
-
-  
-
-  return `/pdf-templates/hooks`
-}
-
-export const pdfTemplatesControllerGetHooks = async ( options?: RequestInit): Promise<pdfTemplatesControllerGetHooksResponse> => {
-  
-  return customFetch<pdfTemplatesControllerGetHooksResponse>(getPdfTemplatesControllerGetHooksUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve current template assignments for reporting hooks.
- * @summary Get Hook Assignments
- */
-export type pdfTemplatesControllerGetAssignmentsResponse200 = {
-  data: HookAssignmentDto[]
-  status: 200
-}
-    
-export type pdfTemplatesControllerGetAssignmentsResponseSuccess = (pdfTemplatesControllerGetAssignmentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerGetAssignmentsResponse = (pdfTemplatesControllerGetAssignmentsResponseSuccess)
-
-export const getPdfTemplatesControllerGetAssignmentsUrl = () => {
-
-
-  
-
-  return `/pdf-templates/hook-assignments`
-}
-
-export const pdfTemplatesControllerGetAssignments = async ( options?: RequestInit): Promise<pdfTemplatesControllerGetAssignmentsResponse> => {
-  
-  return customFetch<pdfTemplatesControllerGetAssignmentsResponse>(getPdfTemplatesControllerGetAssignmentsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Update the assigned template and context for a reporting hook.
- * @summary Update Hook Assignment
- */
-export type pdfTemplatesControllerUpdateAssignmentResponse200 = {
-  data: HookAssignmentDto
-  status: 200
-}
-    
-export type pdfTemplatesControllerUpdateAssignmentResponseSuccess = (pdfTemplatesControllerUpdateAssignmentResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerUpdateAssignmentResponse = (pdfTemplatesControllerUpdateAssignmentResponseSuccess)
-
-export const getPdfTemplatesControllerUpdateAssignmentUrl = (hook: string,) => {
-
-
-  
-
-  return `/pdf-templates/hook-assignments/${hook}`
-}
-
-export const pdfTemplatesControllerUpdateAssignment = async (hook: string,
-    updateHookAssignmentDto: UpdateHookAssignmentDto, options?: RequestInit): Promise<pdfTemplatesControllerUpdateAssignmentResponse> => {
-  
-  return customFetch<pdfTemplatesControllerUpdateAssignmentResponse>(getPdfTemplatesControllerUpdateAssignmentUrl(hook),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateHookAssignmentDto,)
-  }
-);}
-
-
-/**
- * Fetch a random valid entity ID for a given reporting context (used for previewing).
- * @summary Get Random ID
- */
-export type pdfTemplatesControllerGetRandomIdResponse200 = {
-  data: RandomIdData
-  status: 200
-}
-    
-export type pdfTemplatesControllerGetRandomIdResponseSuccess = (pdfTemplatesControllerGetRandomIdResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerGetRandomIdResponse = (pdfTemplatesControllerGetRandomIdResponseSuccess)
-
-export const getPdfTemplatesControllerGetRandomIdUrl = (slug: string,) => {
-
-
-  
-
-  return `/pdf-templates/hooks/${slug}/random-id`
-}
-
-export const pdfTemplatesControllerGetRandomId = async (slug: string, options?: RequestInit): Promise<pdfTemplatesControllerGetRandomIdResponse> => {
-  
-  return customFetch<pdfTemplatesControllerGetRandomIdResponse>(getPdfTemplatesControllerGetRandomIdUrl(slug),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve a list of all configured report templates.
- * @summary Get All Reports
- */
-export type pdfTemplatesControllerGetAllReportsResponse200 = {
-  data: ReportDto[]
-  status: 200
-}
-    
-export type pdfTemplatesControllerGetAllReportsResponseSuccess = (pdfTemplatesControllerGetAllReportsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerGetAllReportsResponse = (pdfTemplatesControllerGetAllReportsResponseSuccess)
-
-export const getPdfTemplatesControllerGetAllReportsUrl = () => {
-
-
-  
-
-  return `/pdf-templates`
-}
-
-export const pdfTemplatesControllerGetAllReports = async ( options?: RequestInit): Promise<pdfTemplatesControllerGetAllReportsResponse> => {
-  
-  return customFetch<pdfTemplatesControllerGetAllReportsResponse>(getPdfTemplatesControllerGetAllReportsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Create a new custom report template.
- * @summary Create Report
- */
-export type pdfTemplatesControllerCreateReportResponse201 = {
-  data: ReportDto
-  status: 201
-}
-    
-export type pdfTemplatesControllerCreateReportResponseSuccess = (pdfTemplatesControllerCreateReportResponse201) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerCreateReportResponse = (pdfTemplatesControllerCreateReportResponseSuccess)
-
-export const getPdfTemplatesControllerCreateReportUrl = () => {
-
-
-  
-
-  return `/pdf-templates`
-}
-
-export const pdfTemplatesControllerCreateReport = async (createReportDto: CreateReportDto, options?: RequestInit): Promise<pdfTemplatesControllerCreateReportResponse> => {
-  
-  return customFetch<pdfTemplatesControllerCreateReportResponse>(getPdfTemplatesControllerCreateReportUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createReportDto,)
-  }
-);}
-
-
-/**
- * Retrieve the details and template content of a specific report.
- * @summary Get Report
- */
-export type pdfTemplatesControllerGetReportResponse200 = {
-  data: ReportDto
-  status: 200
-}
-    
-export type pdfTemplatesControllerGetReportResponseSuccess = (pdfTemplatesControllerGetReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerGetReportResponse = (pdfTemplatesControllerGetReportResponseSuccess)
-
-export const getPdfTemplatesControllerGetReportUrl = (id: string,) => {
-
-
-  
-
-  return `/pdf-templates/${id}`
-}
-
-export const pdfTemplatesControllerGetReport = async (id: string, options?: RequestInit): Promise<pdfTemplatesControllerGetReportResponse> => {
-  
-  return customFetch<pdfTemplatesControllerGetReportResponse>(getPdfTemplatesControllerGetReportUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Modify the configuration or content of an existing report template.
- * @summary Update Report
- */
-export type pdfTemplatesControllerUpdateReportResponse200 = {
-  data: ReportDto
-  status: 200
-}
-    
-export type pdfTemplatesControllerUpdateReportResponseSuccess = (pdfTemplatesControllerUpdateReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerUpdateReportResponse = (pdfTemplatesControllerUpdateReportResponseSuccess)
-
-export const getPdfTemplatesControllerUpdateReportUrl = (id: string,) => {
-
-
-  
-
-  return `/pdf-templates/${id}`
-}
-
-export const pdfTemplatesControllerUpdateReport = async (id: string,
-    updateReportDto: UpdateReportDto, options?: RequestInit): Promise<pdfTemplatesControllerUpdateReportResponse> => {
-  
-  return customFetch<pdfTemplatesControllerUpdateReportResponse>(getPdfTemplatesControllerUpdateReportUrl(id),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateReportDto,)
-  }
-);}
-
-
-/**
- * Remove a report template from the system.
- * @summary Delete Report
- */
-export type pdfTemplatesControllerDeleteReportResponse200 = {
-  data: ReportDto
-  status: 200
-}
-    
-export type pdfTemplatesControllerDeleteReportResponseSuccess = (pdfTemplatesControllerDeleteReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerDeleteReportResponse = (pdfTemplatesControllerDeleteReportResponseSuccess)
-
-export const getPdfTemplatesControllerDeleteReportUrl = (id: string,) => {
-
-
-  
-
-  return `/pdf-templates/${id}`
-}
-
-export const pdfTemplatesControllerDeleteReport = async (id: string, options?: RequestInit): Promise<pdfTemplatesControllerDeleteReportResponse> => {
-  
-  return customFetch<pdfTemplatesControllerDeleteReportResponse>(getPdfTemplatesControllerDeleteReportUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Generate a preview PDF of a report template using mock or real entity data.
- * @summary Preview Report
- */
-export type pdfTemplatesControllerPreviewResponse200 = {
-  data: Blob
-  status: 200
-}
-    
-export type pdfTemplatesControllerPreviewResponseSuccess = (pdfTemplatesControllerPreviewResponse200) & {
-  headers: Headers;
-};
-;
-
-export type pdfTemplatesControllerPreviewResponse = (pdfTemplatesControllerPreviewResponseSuccess)
-
-export const getPdfTemplatesControllerPreviewUrl = () => {
-
-
-  
-
-  return `/pdf-templates/preview`
-}
-
-export const pdfTemplatesControllerPreview = async (previewReportDto: PreviewReportDto, options?: RequestInit): Promise<pdfTemplatesControllerPreviewResponse> => {
-  
-  return customFetch<pdfTemplatesControllerPreviewResponse>(getPdfTemplatesControllerPreviewUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      previewReportDto,)
-  }
-);}
-
-
-/**
- * List emails in the outbox queue.
- * @summary List emails
- */
-export type emailControllerListEmailsResponse200 = {
-  data: EmailControllerListEmails200Item[]
-  status: 200
-}
-    
-export type emailControllerListEmailsResponseSuccess = (emailControllerListEmailsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type emailControllerListEmailsResponse = (emailControllerListEmailsResponseSuccess)
-
-export const getEmailControllerListEmailsUrl = (params?: EmailControllerListEmailsParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/emails?${stringifiedParams}` : `/emails`
-}
-
-export const emailControllerListEmails = async (params?: EmailControllerListEmailsParams, options?: RequestInit): Promise<emailControllerListEmailsResponse> => {
-  
-  return customFetch<emailControllerListEmailsResponse>(getEmailControllerListEmailsUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retry sending a failed email.
- * @summary Retry a failed email
- */
-export type emailControllerRetryEmailResponse201 = {
-  data: EmailControllerRetryEmail201
-  status: 201
-}
-    
-export type emailControllerRetryEmailResponseSuccess = (emailControllerRetryEmailResponse201) & {
-  headers: Headers;
-};
-;
-
-export type emailControllerRetryEmailResponse = (emailControllerRetryEmailResponseSuccess)
-
-export const getEmailControllerRetryEmailUrl = (id: string,) => {
-
-
-  
-
-  return `/emails/${id}/retry`
-}
-
-export const emailControllerRetryEmail = async (id: string,
-    emailControllerRetryEmailBody?: EmailControllerRetryEmailBody, options?: RequestInit): Promise<emailControllerRetryEmailResponse> => {
-  
-  return customFetch<emailControllerRetryEmailResponse>(getEmailControllerRetryEmailUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emailControllerRetryEmailBody,)
-  }
-);}
-
-
-/**
- * Dismiss a failed email so it is no longer shown as an error.
- * @summary Dismiss a failed email
- */
-export type emailControllerDismissEmailResponse201 = {
-  data: EmailControllerDismissEmail201
-  status: 201
-}
-    
-export type emailControllerDismissEmailResponseSuccess = (emailControllerDismissEmailResponse201) & {
-  headers: Headers;
-};
-;
-
-export type emailControllerDismissEmailResponse = (emailControllerDismissEmailResponseSuccess)
-
-export const getEmailControllerDismissEmailUrl = (id: string,) => {
-
-
-  
-
-  return `/emails/${id}/dismiss`
-}
-
-export const emailControllerDismissEmail = async (id: string,
-    emailControllerDismissEmailBody?: EmailControllerDismissEmailBody, options?: RequestInit): Promise<emailControllerDismissEmailResponse> => {
-  
-  return customFetch<emailControllerDismissEmailResponse>(getEmailControllerDismissEmailUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emailControllerDismissEmailBody,)
-  }
-);}
-
-
-/**
- * Test SMTP connection
- * @summary test-connection
- */
-export type emailControllerTestConnectionResponse200 = {
-  data: EmailControllerTestConnection200
-  status: 200
-}
-    
-export type emailControllerTestConnectionResponseSuccess = (emailControllerTestConnectionResponse200) & {
-  headers: Headers;
-};
-;
-
-export type emailControllerTestConnectionResponse = (emailControllerTestConnectionResponseSuccess)
-
-export const getEmailControllerTestConnectionUrl = () => {
-
-
-  
-
-  return `/emails/test-connection`
-}
-
-export const emailControllerTestConnection = async ( options?: RequestInit): Promise<emailControllerTestConnectionResponse> => {
-  
-  return customFetch<emailControllerTestConnectionResponse>(getEmailControllerTestConnectionUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * findAll operation
- * @summary findAll
- */
-export type uomDictionaryControllerFindAllResponse200 = {
-  data: UomResponseDto[]
-  status: 200
-}
-    
-export type uomDictionaryControllerFindAllResponseSuccess = (uomDictionaryControllerFindAllResponse200) & {
-  headers: Headers;
-};
-;
-
-export type uomDictionaryControllerFindAllResponse = (uomDictionaryControllerFindAllResponseSuccess)
-
-export const getUomDictionaryControllerFindAllUrl = (params?: UomDictionaryControllerFindAllParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/uom-dictionary?${stringifiedParams}` : `/settings/uom-dictionary`
-}
-
-export const uomDictionaryControllerFindAll = async (params?: UomDictionaryControllerFindAllParams, options?: RequestInit): Promise<uomDictionaryControllerFindAllResponse> => {
-  
-  return customFetch<uomDictionaryControllerFindAllResponse>(getUomDictionaryControllerFindAllUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * create operation
- * @summary create
- */
-export type uomDictionaryControllerCreateResponse201 = {
-  data: UomResponseDto
-  status: 201
-}
-    
-export type uomDictionaryControllerCreateResponseSuccess = (uomDictionaryControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type uomDictionaryControllerCreateResponse = (uomDictionaryControllerCreateResponseSuccess)
-
-export const getUomDictionaryControllerCreateUrl = () => {
-
-
-  
-
-  return `/settings/uom-dictionary`
-}
-
-export const uomDictionaryControllerCreate = async (createUomDto: CreateUomDto, options?: RequestInit): Promise<uomDictionaryControllerCreateResponse> => {
-  
-  return customFetch<uomDictionaryControllerCreateResponse>(getUomDictionaryControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createUomDto,)
-  }
-);}
-
-
-/**
- * findOne operation
- * @summary findOne
- */
-export type uomDictionaryControllerFindOneResponse200 = {
-  data: UomResponseDto
-  status: 200
-}
-    
-export type uomDictionaryControllerFindOneResponseSuccess = (uomDictionaryControllerFindOneResponse200) & {
-  headers: Headers;
-};
-;
-
-export type uomDictionaryControllerFindOneResponse = (uomDictionaryControllerFindOneResponseSuccess)
-
-export const getUomDictionaryControllerFindOneUrl = (code: string,
-    params?: UomDictionaryControllerFindOneParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/uom-dictionary/${code}?${stringifiedParams}` : `/settings/uom-dictionary/${code}`
-}
-
-export const uomDictionaryControllerFindOne = async (code: string,
-    params?: UomDictionaryControllerFindOneParams, options?: RequestInit): Promise<uomDictionaryControllerFindOneResponse> => {
-  
-  return customFetch<uomDictionaryControllerFindOneResponse>(getUomDictionaryControllerFindOneUrl(code,params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * update operation
- * @summary update
- */
-export type uomDictionaryControllerUpdateResponse200 = {
-  data: UomResponseDto
-  status: 200
-}
-    
-export type uomDictionaryControllerUpdateResponseSuccess = (uomDictionaryControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type uomDictionaryControllerUpdateResponse = (uomDictionaryControllerUpdateResponseSuccess)
-
-export const getUomDictionaryControllerUpdateUrl = (code: string,) => {
-
-
-  
-
-  return `/settings/uom-dictionary/${code}`
-}
-
-export const uomDictionaryControllerUpdate = async (code: string,
-    updateUomDto: UpdateUomDto, options?: RequestInit): Promise<uomDictionaryControllerUpdateResponse> => {
-  
-  return customFetch<uomDictionaryControllerUpdateResponse>(getUomDictionaryControllerUpdateUrl(code),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateUomDto,)
-  }
-);}
-
-
-/**
- * remove operation
- * @summary remove
- */
-export type uomDictionaryControllerRemoveResponse200 = {
-  data: UomResponseDto
-  status: 200
-}
-    
-export type uomDictionaryControllerRemoveResponseSuccess = (uomDictionaryControllerRemoveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type uomDictionaryControllerRemoveResponse = (uomDictionaryControllerRemoveResponseSuccess)
-
-export const getUomDictionaryControllerRemoveUrl = (code: string,) => {
-
-
-  
-
-  return `/settings/uom-dictionary/${code}`
-}
-
-export const uomDictionaryControllerRemove = async (code: string, options?: RequestInit): Promise<uomDictionaryControllerRemoveResponse> => {
-  
-  return customFetch<uomDictionaryControllerRemoveResponse>(getUomDictionaryControllerRemoveUrl(code),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * get operation
- * @summary get
- */
-export type organizationControllerGetResponse200 = {
-  data: OrganizationSettingsResponseDto
-  status: 200
-}
-    
-export type organizationControllerGetResponseSuccess = (organizationControllerGetResponse200) & {
-  headers: Headers;
-};
-;
-
-export type organizationControllerGetResponse = (organizationControllerGetResponseSuccess)
-
-export const getOrganizationControllerGetUrl = () => {
-
-
-  
-
-  return `/settings/organization`
-}
-
-export const organizationControllerGet = async ( options?: RequestInit): Promise<organizationControllerGetResponse> => {
-  
-  return customFetch<organizationControllerGetResponse>(getOrganizationControllerGetUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * update operation
- * @summary update
- */
-export type organizationControllerUpdateResponse200 = {
-  data: OrganizationSettingsResponseDto
-  status: 200
-}
-    
-export type organizationControllerUpdateResponseSuccess = (organizationControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type organizationControllerUpdateResponse = (organizationControllerUpdateResponseSuccess)
-
-export const getOrganizationControllerUpdateUrl = () => {
-
-
-  
-
-  return `/settings/organization`
-}
-
-export const organizationControllerUpdate = async (updateOrganizationSettingsDto: UpdateOrganizationSettingsDto, options?: RequestInit): Promise<organizationControllerUpdateResponse> => {
-  
-  return customFetch<organizationControllerUpdateResponse>(getOrganizationControllerUpdateUrl(),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateOrganizationSettingsDto,)
-  }
-);}
-
-
-/**
- * Upload and set the company logo image (max 5MB).
- * @summary Upload Organization Logo
- */
-export type organizationControllerUploadLogoResponse200 = {
-  data: OrganizationSettingsResponseDto
-  status: 200
-}
-    
-export type organizationControllerUploadLogoResponseSuccess = (organizationControllerUploadLogoResponse200) & {
-  headers: Headers;
-};
-;
-
-export type organizationControllerUploadLogoResponse = (organizationControllerUploadLogoResponseSuccess)
-
-export const getOrganizationControllerUploadLogoUrl = () => {
-
-
-  
-
-  return `/settings/organization/logo`
-}
-
-export const organizationControllerUploadLogo = async (organizationControllerUploadLogoBody: OrganizationControllerUploadLogoBody, options?: RequestInit): Promise<organizationControllerUploadLogoResponse> => {
-    const formData = new FormData();
-if(organizationControllerUploadLogoBody.file !== undefined) {
- formData.append(`file`, organizationControllerUploadLogoBody.file)
- }
-
-  return customFetch<organizationControllerUploadLogoResponse>(getOrganizationControllerUploadLogoUrl(),
-  {      
-    ...options,
-    method: 'POST'
-    ,
-    body: 
-      formData,
-  }
-);}
-
-
-/**
- * Remove the company logo image.
- * @summary Remove Organization Logo
- */
-export type organizationControllerRemoveLogoResponse200 = {
-  data: OrganizationSettingsResponseDto
-  status: 200
-}
-    
-export type organizationControllerRemoveLogoResponseSuccess = (organizationControllerRemoveLogoResponse200) & {
-  headers: Headers;
-};
-;
-
-export type organizationControllerRemoveLogoResponse = (organizationControllerRemoveLogoResponseSuccess)
-
-export const getOrganizationControllerRemoveLogoUrl = () => {
-
-
-  
-
-  return `/settings/organization/logo`
-}
-
-export const organizationControllerRemoveLogo = async ( options?: RequestInit): Promise<organizationControllerRemoveLogoResponse> => {
-  
-  return customFetch<organizationControllerRemoveLogoResponse>(getOrganizationControllerRemoveLogoUrl(),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Publicly stream the company logo image.
- * @summary Stream Organization Logo
- */
-export type organizationControllerStreamLogoResponse200 = {
-  data: Blob
-  status: 200
-}
-    
-export type organizationControllerStreamLogoResponseSuccess = (organizationControllerStreamLogoResponse200) & {
-  headers: Headers;
-};
-;
-
-export type organizationControllerStreamLogoResponse = (organizationControllerStreamLogoResponseSuccess)
-
-export const getOrganizationControllerStreamLogoUrl = () => {
-
-
-  
-
-  return `/settings/organization/logo`
-}
-
-export const organizationControllerStreamLogo = async ( options?: RequestInit): Promise<organizationControllerStreamLogoResponse> => {
-  
-  return customFetch<organizationControllerStreamLogoResponse>(getOrganizationControllerStreamLogoUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * get operation
- * @summary get
- */
-export type appConfigControllerGetResponse200 = {
-  data: AppConfigResponseDto
-  status: 200
-}
-    
-export type appConfigControllerGetResponseSuccess = (appConfigControllerGetResponse200) & {
-  headers: Headers;
-};
-;
-
-export type appConfigControllerGetResponse = (appConfigControllerGetResponseSuccess)
-
-export const getAppConfigControllerGetUrl = () => {
-
-
-  
-
-  return `/settings/app`
-}
-
-export const appConfigControllerGet = async ( options?: RequestInit): Promise<appConfigControllerGetResponse> => {
-  
-  return customFetch<appConfigControllerGetResponse>(getAppConfigControllerGetUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * update operation
- * @summary update
- */
-export type appConfigControllerUpdateResponse200 = {
-  data: AppConfigResponseDto
-  status: 200
-}
-    
-export type appConfigControllerUpdateResponseSuccess = (appConfigControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type appConfigControllerUpdateResponse = (appConfigControllerUpdateResponseSuccess)
-
-export const getAppConfigControllerUpdateUrl = () => {
-
-
-  
-
-  return `/settings/app`
-}
-
-export const appConfigControllerUpdate = async (updateAppConfigDto: UpdateAppConfigDto, options?: RequestInit): Promise<appConfigControllerUpdateResponse> => {
-  
-  return customFetch<appConfigControllerUpdateResponse>(getAppConfigControllerUpdateUrl(),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateAppConfigDto,)
-  }
-);}
-
-
-/**
- * List all trading terms
- * @summary List trading terms
- */
-export type tradingTermsControllerFindAllResponse200 = {
-  data: TradingTermResponseDto[]
-  status: 200
-}
-    
-export type tradingTermsControllerFindAllResponseSuccess = (tradingTermsControllerFindAllResponse200) & {
-  headers: Headers;
-};
-;
-
-export type tradingTermsControllerFindAllResponse = (tradingTermsControllerFindAllResponseSuccess)
-
-export const getTradingTermsControllerFindAllUrl = (params?: TradingTermsControllerFindAllParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/trading-terms?${stringifiedParams}` : `/settings/trading-terms`
-}
-
-export const tradingTermsControllerFindAll = async (params?: TradingTermsControllerFindAllParams, options?: RequestInit): Promise<tradingTermsControllerFindAllResponse> => {
-  
-  return customFetch<tradingTermsControllerFindAllResponse>(getTradingTermsControllerFindAllUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Create a new trading term
- * @summary Create trading term
- */
-export type tradingTermsControllerCreateResponse201 = {
-  data: TradingTermResponseDto
-  status: 201
-}
-    
-export type tradingTermsControllerCreateResponseSuccess = (tradingTermsControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type tradingTermsControllerCreateResponse = (tradingTermsControllerCreateResponseSuccess)
-
-export const getTradingTermsControllerCreateUrl = () => {
-
-
-  
-
-  return `/settings/trading-terms`
-}
-
-export const tradingTermsControllerCreate = async (createTradingTermDto: CreateTradingTermDto, options?: RequestInit): Promise<tradingTermsControllerCreateResponse> => {
-  
-  return customFetch<tradingTermsControllerCreateResponse>(getTradingTermsControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createTradingTermDto,)
-  }
-);}
-
-
-/**
- * Update an existing trading term
- * @summary Update trading term
- */
-export type tradingTermsControllerUpdateResponse200 = {
-  data: TradingTermResponseDto
-  status: 200
-}
-    
-export type tradingTermsControllerUpdateResponseSuccess = (tradingTermsControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type tradingTermsControllerUpdateResponse = (tradingTermsControllerUpdateResponseSuccess)
-
-export const getTradingTermsControllerUpdateUrl = (id: string,) => {
-
-
-  
-
-  return `/settings/trading-terms/${id}`
-}
-
-export const tradingTermsControllerUpdate = async (id: string,
-    updateTradingTermDto: UpdateTradingTermDto, options?: RequestInit): Promise<tradingTermsControllerUpdateResponse> => {
-  
-  return customFetch<tradingTermsControllerUpdateResponse>(getTradingTermsControllerUpdateUrl(id),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateTradingTermDto,)
-  }
-);}
-
-
-/**
- * Delete an existing trading term
- * @summary Delete trading term
- */
-export type tradingTermsControllerDeleteResponse200 = {
-  data: SettingsSuccessResponseDto
-  status: 200
-}
-    
-export type tradingTermsControllerDeleteResponseSuccess = (tradingTermsControllerDeleteResponse200) & {
-  headers: Headers;
-};
-;
-
-export type tradingTermsControllerDeleteResponse = (tradingTermsControllerDeleteResponseSuccess)
-
-export const getTradingTermsControllerDeleteUrl = (id: string,) => {
-
-
-  
-
-  return `/settings/trading-terms/${id}`
-}
-
-export const tradingTermsControllerDelete = async (id: string, options?: RequestInit): Promise<tradingTermsControllerDeleteResponse> => {
-  
-  return customFetch<tradingTermsControllerDeleteResponse>(getTradingTermsControllerDeleteUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Get the current license status.
- * @summary Get License Status
- */
-export type licenseControllerGetStatusResponse200 = {
-  data: LicenseStatusDto
-  status: 200
-}
-    
-export type licenseControllerGetStatusResponseSuccess = (licenseControllerGetStatusResponse200) & {
-  headers: Headers;
-};
-;
-
-export type licenseControllerGetStatusResponse = (licenseControllerGetStatusResponseSuccess)
-
-export const getLicenseControllerGetStatusUrl = () => {
-
-
-  
-
-  return `/settings/license-status`
-}
-
-export const licenseControllerGetStatus = async ( options?: RequestInit): Promise<licenseControllerGetStatusResponse> => {
-  
-  return customFetch<licenseControllerGetStatusResponse>(getLicenseControllerGetStatusUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Apply a new license key.
- * @summary Apply License
- */
-export type licenseControllerApplyLicenseResponse201 = {
-  data: LicenseStatusDto
-  status: 201
-}
-    
-export type licenseControllerApplyLicenseResponseSuccess = (licenseControllerApplyLicenseResponse201) & {
-  headers: Headers;
-};
-;
-
-export type licenseControllerApplyLicenseResponse = (licenseControllerApplyLicenseResponseSuccess)
-
-export const getLicenseControllerApplyLicenseUrl = () => {
-
-
-  
-
-  return `/settings/license`
-}
-
-export const licenseControllerApplyLicense = async (licenseControllerApplyLicenseBody: LicenseControllerApplyLicenseBody, options?: RequestInit): Promise<licenseControllerApplyLicenseResponse> => {
-  
-  return customFetch<licenseControllerApplyLicenseResponse>(getLicenseControllerApplyLicenseUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      licenseControllerApplyLicenseBody,)
-  }
-);}
-
-
-/**
- * Returns a list of available business reports
- * @summary List available business reports
- */
-export type businessReportsControllerGetReportsResponse200 = {
-  data: BusinessReportResponseDto[]
-  status: 200
-}
-    
-export type businessReportsControllerGetReportsResponseSuccess = (businessReportsControllerGetReportsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerGetReportsResponse = (businessReportsControllerGetReportsResponseSuccess)
-
-export const getBusinessReportsControllerGetReportsUrl = () => {
-
-
-  
-
-  return `/business-reports`
-}
-
-export const businessReportsControllerGetReports = async ( options?: RequestInit): Promise<businessReportsControllerGetReportsResponse> => {
-  
-  return customFetch<businessReportsControllerGetReportsResponse>(getBusinessReportsControllerGetReportsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Creates a new business report configuration
- * @summary Create a business report
- */
-export type businessReportsControllerCreateReportResponse201 = {
-  data: BusinessReportResponseDto
-  status: 201
-}
-    
-export type businessReportsControllerCreateReportResponseSuccess = (businessReportsControllerCreateReportResponse201) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerCreateReportResponse = (businessReportsControllerCreateReportResponseSuccess)
-
-export const getBusinessReportsControllerCreateReportUrl = () => {
-
-
-  
-
-  return `/business-reports`
-}
-
-export const businessReportsControllerCreateReport = async (createBusinessReportDto: CreateBusinessReportDto, options?: RequestInit): Promise<businessReportsControllerCreateReportResponse> => {
-  
-  return customFetch<businessReportsControllerCreateReportResponse>(getBusinessReportsControllerCreateReportUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createBusinessReportDto,)
-  }
-);}
-
-
-/**
- * Returns a list of all registered business report data source hooks
- * @summary List available data source hooks
- */
-export type businessReportsControllerGetHooksResponse200 = {
-  data: string[]
-  status: 200
-}
-    
-export type businessReportsControllerGetHooksResponseSuccess = (businessReportsControllerGetHooksResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerGetHooksResponse = (businessReportsControllerGetHooksResponseSuccess)
-
-export const getBusinessReportsControllerGetHooksUrl = () => {
-
-
-  
-
-  return `/business-reports/hooks`
-}
-
-export const businessReportsControllerGetHooks = async ( options?: RequestInit): Promise<businessReportsControllerGetHooksResponse> => {
-  
-  return customFetch<businessReportsControllerGetHooksResponse>(getBusinessReportsControllerGetHooksUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Returns data for a specific business report
- * @summary Fetch data for a business report
- */
-export type businessReportsControllerRunReportResponse200 = {
-  data: BusinessReportsControllerRunReport200Item[]
-  status: 200
-}
-    
-export type businessReportsControllerRunReportResponseSuccess = (businessReportsControllerRunReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerRunReportResponse = (businessReportsControllerRunReportResponseSuccess)
-
-export const getBusinessReportsControllerRunReportUrl = (slug: string,) => {
-
-
-  
-
-  return `/business-reports/${slug}/data`
-}
-
-export const businessReportsControllerRunReport = async (slug: string,
-    runBusinessReportDto: RunBusinessReportDto, options?: RequestInit): Promise<businessReportsControllerRunReportResponse> => {
-  
-  return customFetch<businessReportsControllerRunReportResponse>(getBusinessReportsControllerRunReportUrl(slug),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      runBusinessReportDto,)
-  }
-);}
-
-
-/**
- * Returns the configuration for a specific business report
- * @summary Get a business report by ID
- */
-export type businessReportsControllerGetReportByIdResponse200 = {
-  data: BusinessReportResponseDto
-  status: 200
-}
-    
-export type businessReportsControllerGetReportByIdResponseSuccess = (businessReportsControllerGetReportByIdResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerGetReportByIdResponse = (businessReportsControllerGetReportByIdResponseSuccess)
-
-export const getBusinessReportsControllerGetReportByIdUrl = (id: string,) => {
-
-
-  
-
-  return `/business-reports/${id}`
-}
-
-export const businessReportsControllerGetReportById = async (id: string, options?: RequestInit): Promise<businessReportsControllerGetReportByIdResponse> => {
-  
-  return customFetch<businessReportsControllerGetReportByIdResponse>(getBusinessReportsControllerGetReportByIdUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Updates an existing business report configuration
- * @summary Update a business report
- */
-export type businessReportsControllerUpdateReportResponse200 = {
-  data: BusinessReportResponseDto
-  status: 200
-}
-    
-export type businessReportsControllerUpdateReportResponseSuccess = (businessReportsControllerUpdateReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerUpdateReportResponse = (businessReportsControllerUpdateReportResponseSuccess)
-
-export const getBusinessReportsControllerUpdateReportUrl = (id: string,) => {
-
-
-  
-
-  return `/business-reports/${id}`
-}
-
-export const businessReportsControllerUpdateReport = async (id: string,
-    updateBusinessReportDto: UpdateBusinessReportDto, options?: RequestInit): Promise<businessReportsControllerUpdateReportResponse> => {
-  
-  return customFetch<businessReportsControllerUpdateReportResponse>(getBusinessReportsControllerUpdateReportUrl(id),
-  {      
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateBusinessReportDto,)
-  }
-);}
-
-
-/**
- * Deletes an existing business report configuration
- * @summary Delete a business report
- */
-export type businessReportsControllerDeleteReportResponse200 = {
-  data: DeleteReportResponseDto
-  status: 200
-}
-    
-export type businessReportsControllerDeleteReportResponseSuccess = (businessReportsControllerDeleteReportResponse200) & {
-  headers: Headers;
-};
-;
-
-export type businessReportsControllerDeleteReportResponse = (businessReportsControllerDeleteReportResponseSuccess)
-
-export const getBusinessReportsControllerDeleteReportUrl = (id: string,) => {
-
-
-  
-
-  return `/business-reports/${id}`
-}
-
-export const businessReportsControllerDeleteReport = async (id: string, options?: RequestInit): Promise<businessReportsControllerDeleteReportResponse> => {
-  
-  return customFetch<businessReportsControllerDeleteReportResponse>(getBusinessReportsControllerDeleteReportUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve summary counts and recent events for the external sync dashboard.
- * @summary Get Sync Status
- */
-export type externalSyncControllerGetSyncStatusResponse200 = {
-  data: SyncStatusResponseDto
-  status: 200
-}
-    
-export type externalSyncControllerGetSyncStatusResponseSuccess = (externalSyncControllerGetSyncStatusResponse200) & {
-  headers: Headers;
-};
-;
-
-export type externalSyncControllerGetSyncStatusResponse = (externalSyncControllerGetSyncStatusResponseSuccess)
-
-export const getExternalSyncControllerGetSyncStatusUrl = (params?: ExternalSyncControllerGetSyncStatusParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/external-sync?${stringifiedParams}` : `/settings/external-sync`
-}
-
-export const externalSyncControllerGetSyncStatus = async (params?: ExternalSyncControllerGetSyncStatusParams, options?: RequestInit): Promise<externalSyncControllerGetSyncStatusResponse> => {
-  
-  return customFetch<externalSyncControllerGetSyncStatusResponse>(getExternalSyncControllerGetSyncStatusUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve pending or processed outbox events for a specific type.
- * @summary Get Events By Type
- */
-export type externalSyncControllerGetEventsByTypeResponse200 = {
-  data: SyncEventsResponseDto
-  status: 200
-}
-    
-export type externalSyncControllerGetEventsByTypeResponseSuccess = (externalSyncControllerGetEventsByTypeResponse200) & {
-  headers: Headers;
-};
-;
-
-export type externalSyncControllerGetEventsByTypeResponse = (externalSyncControllerGetEventsByTypeResponseSuccess)
-
-export const getExternalSyncControllerGetEventsByTypeUrl = (params: ExternalSyncControllerGetEventsByTypeParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/external-sync/events?${stringifiedParams}` : `/settings/external-sync/events`
-}
-
-export const externalSyncControllerGetEventsByType = async (params: ExternalSyncControllerGetEventsByTypeParams, options?: RequestInit): Promise<externalSyncControllerGetEventsByTypeResponse> => {
-  
-  return customFetch<externalSyncControllerGetEventsByTypeResponse>(getExternalSyncControllerGetEventsByTypeUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Delete all pending or failed outbox events of a given type.
- * @summary Clear Events By Type
- */
-export type externalSyncControllerClearEventsByTypeResponse200 = {
-  data: DeleteEventsResponseDto
-  status: 200
-}
-    
-export type externalSyncControllerClearEventsByTypeResponseSuccess = (externalSyncControllerClearEventsByTypeResponse200) & {
-  headers: Headers;
-};
-;
-
-export type externalSyncControllerClearEventsByTypeResponse = (externalSyncControllerClearEventsByTypeResponseSuccess)
-
-export const getExternalSyncControllerClearEventsByTypeUrl = (params: ExternalSyncControllerClearEventsByTypeParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/settings/external-sync/events?${stringifiedParams}` : `/settings/external-sync/events`
-}
-
-export const externalSyncControllerClearEventsByType = async (params: ExternalSyncControllerClearEventsByTypeParams, options?: RequestInit): Promise<externalSyncControllerClearEventsByTypeResponse> => {
-  
-  return customFetch<externalSyncControllerClearEventsByTypeResponse>(getExternalSyncControllerClearEventsByTypeUrl(params),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Lookup data by field
- * @summary Lookup data
- */
-export type enrichmentControllerLookupResponse200 = {
-  data: EnrichmentResultDto
-  status: 200
-}
-    
-export type enrichmentControllerLookupResponseSuccess = (enrichmentControllerLookupResponse200) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerLookupResponse = (enrichmentControllerLookupResponseSuccess)
-
-export const getEnrichmentControllerLookupUrl = (params: EnrichmentControllerLookupParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/lookup?${stringifiedParams}` : `/enrichment/lookup`
-}
-
-export const enrichmentControllerLookup = async (params: EnrichmentControllerLookupParams, options?: RequestInit): Promise<enrichmentControllerLookupResponse> => {
-  
-  return customFetch<enrichmentControllerLookupResponse>(getEnrichmentControllerLookupUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Lookup data by field using POST
- * @summary Lookup data (POST)
- */
-export type enrichmentControllerLookupPostResponse200 = {
-  data: EnrichmentResultDto
-  status: 200
-}
-
-export type enrichmentControllerLookupPostResponse201 = {
-  data: EnrichmentControllerLookupPost201
-  status: 201
-}
-    
-export type enrichmentControllerLookupPostResponseSuccess = (enrichmentControllerLookupPostResponse200 | enrichmentControllerLookupPostResponse201) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerLookupPostResponse = (enrichmentControllerLookupPostResponseSuccess)
-
-export const getEnrichmentControllerLookupPostUrl = (params: EnrichmentControllerLookupPostParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/lookup?${stringifiedParams}` : `/enrichment/lookup`
-}
-
-export const enrichmentControllerLookupPost = async (enrichmentPayloadDto: EnrichmentPayloadDto,
-    params: EnrichmentControllerLookupPostParams, options?: RequestInit): Promise<enrichmentControllerLookupPostResponse> => {
-  
-  return customFetch<enrichmentControllerLookupPostResponse>(getEnrichmentControllerLookupPostUrl(params),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      enrichmentPayloadDto,)
-  }
-);}
-
-
-/**
- * Test provider lookup
- * @summary Test provider
- */
-export type enrichmentControllerTestLookupResponse200 = {
-  data: EnrichmentResultDto
-  status: 200
-}
-    
-export type enrichmentControllerTestLookupResponseSuccess = (enrichmentControllerTestLookupResponse200) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerTestLookupResponse = (enrichmentControllerTestLookupResponseSuccess)
-
-export const getEnrichmentControllerTestLookupUrl = (params: EnrichmentControllerTestLookupParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/test?${stringifiedParams}` : `/enrichment/test`
-}
-
-export const enrichmentControllerTestLookup = async (params: EnrichmentControllerTestLookupParams, options?: RequestInit): Promise<enrichmentControllerTestLookupResponse> => {
-  
-  return customFetch<enrichmentControllerTestLookupResponse>(getEnrichmentControllerTestLookupUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Test provider lookup using POST
- * @summary Test provider (POST)
- */
-export type enrichmentControllerTestLookupPostResponse200 = {
-  data: EnrichmentResultDto
-  status: 200
-}
-
-export type enrichmentControllerTestLookupPostResponse201 = {
-  data: EnrichmentControllerTestLookupPost201
-  status: 201
-}
-    
-export type enrichmentControllerTestLookupPostResponseSuccess = (enrichmentControllerTestLookupPostResponse200 | enrichmentControllerTestLookupPostResponse201) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerTestLookupPostResponse = (enrichmentControllerTestLookupPostResponseSuccess)
-
-export const getEnrichmentControllerTestLookupPostUrl = (params: EnrichmentControllerTestLookupPostParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/test?${stringifiedParams}` : `/enrichment/test`
-}
-
-export const enrichmentControllerTestLookupPost = async (enrichmentPayloadDto: EnrichmentPayloadDto,
-    params: EnrichmentControllerTestLookupPostParams, options?: RequestInit): Promise<enrichmentControllerTestLookupPostResponse> => {
-  
-  return customFetch<enrichmentControllerTestLookupPostResponse>(getEnrichmentControllerTestLookupPostUrl(params),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      enrichmentPayloadDto,)
-  }
-);}
-
-
-/**
- * List of available enrichment providers
- * @summary Get providers
- */
-export type enrichmentControllerGetProvidersResponse200 = {
-  data: EnrichmentProviderDto[]
-  status: 200
-}
-    
-export type enrichmentControllerGetProvidersResponseSuccess = (enrichmentControllerGetProvidersResponse200) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerGetProvidersResponse = (enrichmentControllerGetProvidersResponseSuccess)
-
-export const getEnrichmentControllerGetProvidersUrl = () => {
-
-
-  
-
-  return `/enrichment/providers`
-}
-
-export const enrichmentControllerGetProviders = async ( options?: RequestInit): Promise<enrichmentControllerGetProvidersResponse> => {
-  
-  return customFetch<enrichmentControllerGetProvidersResponse>(getEnrichmentControllerGetProvidersUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Get config for provider
- * @summary Get config
- */
-export type enrichmentControllerGetConfigResponse200 = {
-  data: EnrichmentControllerGetConfig200
-  status: 200
-}
-    
-export type enrichmentControllerGetConfigResponseSuccess = (enrichmentControllerGetConfigResponse200) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerGetConfigResponse = (enrichmentControllerGetConfigResponseSuccess)
-
-export const getEnrichmentControllerGetConfigUrl = (params: EnrichmentControllerGetConfigParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/config?${stringifiedParams}` : `/enrichment/config`
-}
-
-export const enrichmentControllerGetConfig = async (params: EnrichmentControllerGetConfigParams, options?: RequestInit): Promise<enrichmentControllerGetConfigResponse> => {
-  
-  return customFetch<enrichmentControllerGetConfigResponse>(getEnrichmentControllerGetConfigUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Update config for provider
- * @summary Update config
- */
-export type enrichmentControllerUpdateConfigResponse200 = {
-  data: EnrichmentConfigResponseDto
-  status: 200
-}
-    
-export type enrichmentControllerUpdateConfigResponseSuccess = (enrichmentControllerUpdateConfigResponse200) & {
-  headers: Headers;
-};
-;
-
-export type enrichmentControllerUpdateConfigResponse = (enrichmentControllerUpdateConfigResponseSuccess)
-
-export const getEnrichmentControllerUpdateConfigUrl = (params: EnrichmentControllerUpdateConfigParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/enrichment/config?${stringifiedParams}` : `/enrichment/config`
-}
-
-export const enrichmentControllerUpdateConfig = async (updateEnrichmentConfigDto: UpdateEnrichmentConfigDto,
-    params: EnrichmentControllerUpdateConfigParams, options?: RequestInit): Promise<enrichmentControllerUpdateConfigResponse> => {
-  
-  return customFetch<enrichmentControllerUpdateConfigResponse>(getEnrichmentControllerUpdateConfigUrl(params),
-  {      
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateEnrichmentConfigDto,)
-  }
-);}
-
 
 /**
  * Retrieves key metrics and statistics for the dashboard.
@@ -2541,25 +41,77 @@ export type dashboardControllerGetSummaryResponse200 = {
   data: DashboardSummaryDto
   status: 200
 }
+
+export type dashboardControllerGetSummaryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type dashboardControllerGetSummaryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type dashboardControllerGetSummaryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type dashboardControllerGetSummaryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type dashboardControllerGetSummaryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type dashboardControllerGetSummaryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type dashboardControllerGetSummaryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type dashboardControllerGetSummaryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type dashboardControllerGetSummaryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type dashboardControllerGetSummaryResponseSuccess = (dashboardControllerGetSummaryResponse200) & {
   headers: Headers;
 };
-;
+export type dashboardControllerGetSummaryResponseError = (dashboardControllerGetSummaryResponse400 | dashboardControllerGetSummaryResponse401 | dashboardControllerGetSummaryResponse403 | dashboardControllerGetSummaryResponse404 | dashboardControllerGetSummaryResponse409 | dashboardControllerGetSummaryResponse412 | dashboardControllerGetSummaryResponse422 | dashboardControllerGetSummaryResponse429 | dashboardControllerGetSummaryResponse500) & {
+  headers: Headers;
+};
 
-export type dashboardControllerGetSummaryResponse = (dashboardControllerGetSummaryResponseSuccess)
+export const getDashboardControllerGetSummaryUrl = (params?: DashboardControllerGetSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getDashboardControllerGetSummaryUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/dashboard/summary`
+  return stringifiedParams.length > 0 ? `/api/dashboard/summary?${stringifiedParams}` : `/api/dashboard/summary`
 }
 
-export const dashboardControllerGetSummary = async ( options?: RequestInit): Promise<dashboardControllerGetSummaryResponse> => {
+export const dashboardControllerGetSummary = async (params?: DashboardControllerGetSummaryParams, options?: RequestInit): Promise<dashboardControllerGetSummaryResponseSuccess> => {
   
-  return customFetch<dashboardControllerGetSummaryResponse>(getDashboardControllerGetSummaryUrl(),
+  return customFetch<dashboardControllerGetSummaryResponseSuccess>(getDashboardControllerGetSummaryUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2577,13 +129,58 @@ export type dashboardControllerSearchResponse200 = {
   data: UniversalSearchResponseDto
   status: 200
 }
+
+export type dashboardControllerSearchResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type dashboardControllerSearchResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type dashboardControllerSearchResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type dashboardControllerSearchResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type dashboardControllerSearchResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type dashboardControllerSearchResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type dashboardControllerSearchResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type dashboardControllerSearchResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type dashboardControllerSearchResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type dashboardControllerSearchResponseSuccess = (dashboardControllerSearchResponse200) & {
   headers: Headers;
 };
-;
-
-export type dashboardControllerSearchResponse = (dashboardControllerSearchResponseSuccess)
+export type dashboardControllerSearchResponseError = (dashboardControllerSearchResponse400 | dashboardControllerSearchResponse401 | dashboardControllerSearchResponse403 | dashboardControllerSearchResponse404 | dashboardControllerSearchResponse409 | dashboardControllerSearchResponse412 | dashboardControllerSearchResponse422 | dashboardControllerSearchResponse429 | dashboardControllerSearchResponse500) & {
+  headers: Headers;
+};
 
 export const getDashboardControllerSearchUrl = (params: DashboardControllerSearchParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2597,12 +194,12 @@ export const getDashboardControllerSearchUrl = (params: DashboardControllerSearc
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/dashboard/search?${stringifiedParams}` : `/dashboard/search`
+  return stringifiedParams.length > 0 ? `/api/dashboard/search?${stringifiedParams}` : `/api/dashboard/search`
 }
 
-export const dashboardControllerSearch = async (params: DashboardControllerSearchParams, options?: RequestInit): Promise<dashboardControllerSearchResponse> => {
+export const dashboardControllerSearch = async (params: DashboardControllerSearchParams, options?: RequestInit): Promise<dashboardControllerSearchResponseSuccess> => {
   
-  return customFetch<dashboardControllerSearchResponse>(getDashboardControllerSearchUrl(params),
+  return customFetch<dashboardControllerSearchResponseSuccess>(getDashboardControllerSearchUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2620,13 +217,58 @@ export type dashboardControllerGetTimelineResponse200 = {
   data: TimelineEventDto[]
   status: 200
 }
+
+export type dashboardControllerGetTimelineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type dashboardControllerGetTimelineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type dashboardControllerGetTimelineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type dashboardControllerGetTimelineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type dashboardControllerGetTimelineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type dashboardControllerGetTimelineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type dashboardControllerGetTimelineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type dashboardControllerGetTimelineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type dashboardControllerGetTimelineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type dashboardControllerGetTimelineResponseSuccess = (dashboardControllerGetTimelineResponse200) & {
   headers: Headers;
 };
-;
-
-export type dashboardControllerGetTimelineResponse = (dashboardControllerGetTimelineResponseSuccess)
+export type dashboardControllerGetTimelineResponseError = (dashboardControllerGetTimelineResponse400 | dashboardControllerGetTimelineResponse401 | dashboardControllerGetTimelineResponse403 | dashboardControllerGetTimelineResponse404 | dashboardControllerGetTimelineResponse409 | dashboardControllerGetTimelineResponse412 | dashboardControllerGetTimelineResponse422 | dashboardControllerGetTimelineResponse429 | dashboardControllerGetTimelineResponse500) & {
+  headers: Headers;
+};
 
 export const getDashboardControllerGetTimelineUrl = (params?: DashboardControllerGetTimelineParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2640,12 +282,12 @@ export const getDashboardControllerGetTimelineUrl = (params?: DashboardControlle
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/dashboard/timeline?${stringifiedParams}` : `/dashboard/timeline`
+  return stringifiedParams.length > 0 ? `/api/dashboard/timeline?${stringifiedParams}` : `/api/dashboard/timeline`
 }
 
-export const dashboardControllerGetTimeline = async (params?: DashboardControllerGetTimelineParams, options?: RequestInit): Promise<dashboardControllerGetTimelineResponse> => {
+export const dashboardControllerGetTimeline = async (params?: DashboardControllerGetTimelineParams, options?: RequestInit): Promise<dashboardControllerGetTimelineResponseSuccess> => {
   
-  return customFetch<dashboardControllerGetTimelineResponse>(getDashboardControllerGetTimelineUrl(params),
+  return customFetch<dashboardControllerGetTimelineResponseSuccess>(getDashboardControllerGetTimelineUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2659,34 +301,64 @@ export const dashboardControllerGetTimeline = async (params?: DashboardControlle
  * Ingests frontend application errors for monitoring.
  * @summary Report Client Error
  */
-export type telemetryControllerReportClientErrorResponse201 = {
-  data: EmptyBodyDto
-  status: 201
-}
-
 export type telemetryControllerReportClientErrorResponse204 = {
   data: void
   status: 204
 }
+
+export type telemetryControllerReportClientErrorResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type telemetryControllerReportClientErrorResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type telemetryControllerReportClientErrorResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type telemetryControllerReportClientErrorResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type telemetryControllerReportClientErrorResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type telemetryControllerReportClientErrorResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type telemetryControllerReportClientErrorResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
-export type telemetryControllerReportClientErrorResponseSuccess = (telemetryControllerReportClientErrorResponse201 | telemetryControllerReportClientErrorResponse204) & {
+export type telemetryControllerReportClientErrorResponseSuccess = (telemetryControllerReportClientErrorResponse204) & {
   headers: Headers;
 };
-;
-
-export type telemetryControllerReportClientErrorResponse = (telemetryControllerReportClientErrorResponseSuccess)
+export type telemetryControllerReportClientErrorResponseError = (telemetryControllerReportClientErrorResponse400 | telemetryControllerReportClientErrorResponse404 | telemetryControllerReportClientErrorResponse409 | telemetryControllerReportClientErrorResponse412 | telemetryControllerReportClientErrorResponse422 | telemetryControllerReportClientErrorResponse429 | telemetryControllerReportClientErrorResponse500) & {
+  headers: Headers;
+};
 
 export const getTelemetryControllerReportClientErrorUrl = () => {
 
 
   
 
-  return `/telemetry/client-errors`
+  return `/api/telemetry/client-errors`
 }
 
-export const telemetryControllerReportClientError = async (clientErrorDto: ClientErrorDto, options?: RequestInit): Promise<telemetryControllerReportClientErrorResponse> => {
+export const telemetryControllerReportClientError = async (clientErrorDto: ClientErrorDto, options?: RequestInit): Promise<telemetryControllerReportClientErrorResponseSuccess> => {
   
-  return customFetch<telemetryControllerReportClientErrorResponse>(getTelemetryControllerReportClientErrorUrl(),
+  return customFetch<telemetryControllerReportClientErrorResponseSuccess>(getTelemetryControllerReportClientErrorUrl(),
   {      
     ...options,
     method: 'POST',
@@ -2705,25 +377,67 @@ export type healthControllerGetHealthResponse200 = {
   data: HealthResponseDto
   status: 200
 }
+
+export type healthControllerGetHealthResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type healthControllerGetHealthResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type healthControllerGetHealthResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type healthControllerGetHealthResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type healthControllerGetHealthResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type healthControllerGetHealthResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type healthControllerGetHealthResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type healthControllerGetHealthResponseSuccess = (healthControllerGetHealthResponse200) & {
   headers: Headers;
 };
-;
+export type healthControllerGetHealthResponseError = (healthControllerGetHealthResponse400 | healthControllerGetHealthResponse404 | healthControllerGetHealthResponse409 | healthControllerGetHealthResponse412 | healthControllerGetHealthResponse422 | healthControllerGetHealthResponse429 | healthControllerGetHealthResponse500) & {
+  headers: Headers;
+};
 
-export type healthControllerGetHealthResponse = (healthControllerGetHealthResponseSuccess)
+export const getHealthControllerGetHealthUrl = (params?: HealthControllerGetHealthParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getHealthControllerGetHealthUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/health`
+  return stringifiedParams.length > 0 ? `/api/health?${stringifiedParams}` : `/api/health`
 }
 
-export const healthControllerGetHealth = async ( options?: RequestInit): Promise<healthControllerGetHealthResponse> => {
+export const healthControllerGetHealth = async (params?: HealthControllerGetHealthParams, options?: RequestInit): Promise<healthControllerGetHealthResponseSuccess> => {
   
-  return customFetch<healthControllerGetHealthResponse>(getHealthControllerGetHealthUrl(),
+  return customFetch<healthControllerGetHealthResponseSuccess>(getHealthControllerGetHealthUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2734,104 +448,67 @@ export const healthControllerGetHealth = async ( options?: RequestInit): Promise
 
 
 /**
- * Retrieves a list of all available data sources registered in the system.
- * @summary List all registered data sources
+ * Returns a concise plain-text integration guide for AI agents and automated API clients.
+ * @summary Agent Integration Guide (llms.txt)
  */
-export type dataSourcesControllerListResponse200 = {
-  data: DataSourceItemDto[]
+export type llmsTxtControllerGetLlmsTxtResponse200 = {
+  data: string
   status: 200
 }
+
+export type llmsTxtControllerGetLlmsTxtResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type llmsTxtControllerGetLlmsTxtResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
-export type dataSourcesControllerListResponseSuccess = (dataSourcesControllerListResponse200) & {
+export type llmsTxtControllerGetLlmsTxtResponseSuccess = (llmsTxtControllerGetLlmsTxtResponse200) & {
   headers: Headers;
 };
-;
-
-export type dataSourcesControllerListResponse = (dataSourcesControllerListResponseSuccess)
-
-export const getDataSourcesControllerListUrl = () => {
-
-
-  
-
-  return `/data-sources`
-}
-
-export const dataSourcesControllerList = async ( options?: RequestInit): Promise<dataSourcesControllerListResponse> => {
-  
-  return customFetch<dataSourcesControllerListResponse>(getDataSourcesControllerListUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves sample data suitable for Business Reports preview.
- * @summary Get sample data for Business Reports (fetchData format)
- */
-export type dataSourcesControllerGetSampleReportResponse200 = {
-  data: SampleReportDto
-  status: 200
-}
-    
-export type dataSourcesControllerGetSampleReportResponseSuccess = (dataSourcesControllerGetSampleReportResponse200) & {
+export type llmsTxtControllerGetLlmsTxtResponseError = (llmsTxtControllerGetLlmsTxtResponse400 | llmsTxtControllerGetLlmsTxtResponse404 | llmsTxtControllerGetLlmsTxtResponse409 | llmsTxtControllerGetLlmsTxtResponse412 | llmsTxtControllerGetLlmsTxtResponse422 | llmsTxtControllerGetLlmsTxtResponse429 | llmsTxtControllerGetLlmsTxtResponse500) & {
   headers: Headers;
 };
-;
 
-export type dataSourcesControllerGetSampleReportResponse = (dataSourcesControllerGetSampleReportResponseSuccess)
-
-export const getDataSourcesControllerGetSampleReportUrl = (slug: string,) => {
+export const getLlmsTxtControllerGetLlmsTxtUrl = () => {
 
 
   
 
-  return `/data-sources/${slug}/sample-report`
+  return `/llms.txt`
 }
 
-export const dataSourcesControllerGetSampleReport = async (slug: string, options?: RequestInit): Promise<dataSourcesControllerGetSampleReportResponse> => {
+export const llmsTxtControllerGetLlmsTxt = async ( options?: RequestInit): Promise<llmsTxtControllerGetLlmsTxtResponseSuccess> => {
   
-  return customFetch<dataSourcesControllerGetSampleReportResponse>(getDataSourcesControllerGetSampleReportUrl(slug),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves a sample record suitable for PDF template preview and context generation.
- * @summary Get sample data for PDF Templates (resolveData format)
- */
-export type dataSourcesControllerGetSampleRecordResponse200 = {
-  data: SampleRecordDto
-  status: 200
-}
-    
-export type dataSourcesControllerGetSampleRecordResponseSuccess = (dataSourcesControllerGetSampleRecordResponse200) & {
-  headers: Headers;
-};
-;
-
-export type dataSourcesControllerGetSampleRecordResponse = (dataSourcesControllerGetSampleRecordResponseSuccess)
-
-export const getDataSourcesControllerGetSampleRecordUrl = (slug: string,) => {
-
-
-  
-
-  return `/data-sources/${slug}/sample-record`
-}
-
-export const dataSourcesControllerGetSampleRecord = async (slug: string, options?: RequestInit): Promise<dataSourcesControllerGetSampleRecordResponse> => {
-  
-  return customFetch<dataSourcesControllerGetSampleRecordResponse>(getDataSourcesControllerGetSampleRecordUrl(slug),
+  return customFetch<llmsTxtControllerGetLlmsTxtResponseSuccess>(getLlmsTxtControllerGetLlmsTxtUrl(),
   {      
     ...options,
     method: 'GET'
@@ -2849,13 +526,58 @@ export type systemControllerGetSystemLogsResponse200 = {
   data: SystemLogResponseDto
   status: 200
 }
+
+export type systemControllerGetSystemLogsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type systemControllerGetSystemLogsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type systemControllerGetSystemLogsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type systemControllerGetSystemLogsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type systemControllerGetSystemLogsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type systemControllerGetSystemLogsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type systemControllerGetSystemLogsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type systemControllerGetSystemLogsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type systemControllerGetSystemLogsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type systemControllerGetSystemLogsResponseSuccess = (systemControllerGetSystemLogsResponse200) & {
   headers: Headers;
 };
-;
-
-export type systemControllerGetSystemLogsResponse = (systemControllerGetSystemLogsResponseSuccess)
+export type systemControllerGetSystemLogsResponseError = (systemControllerGetSystemLogsResponse400 | systemControllerGetSystemLogsResponse401 | systemControllerGetSystemLogsResponse403 | systemControllerGetSystemLogsResponse404 | systemControllerGetSystemLogsResponse409 | systemControllerGetSystemLogsResponse412 | systemControllerGetSystemLogsResponse422 | systemControllerGetSystemLogsResponse429 | systemControllerGetSystemLogsResponse500) & {
+  headers: Headers;
+};
 
 export const getSystemControllerGetSystemLogsUrl = (params?: SystemControllerGetSystemLogsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -2869,12 +591,12 @@ export const getSystemControllerGetSystemLogsUrl = (params?: SystemControllerGet
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/admin/system-logs?${stringifiedParams}` : `/admin/system-logs`
+  return stringifiedParams.length > 0 ? `/api/admin/system-logs?${stringifiedParams}` : `/api/admin/system-logs`
 }
 
-export const systemControllerGetSystemLogs = async (params?: SystemControllerGetSystemLogsParams, options?: RequestInit): Promise<systemControllerGetSystemLogsResponse> => {
+export const systemControllerGetSystemLogs = async (params?: SystemControllerGetSystemLogsParams, options?: RequestInit): Promise<systemControllerGetSystemLogsResponseSuccess> => {
   
-  return customFetch<systemControllerGetSystemLogsResponse>(getSystemControllerGetSystemLogsUrl(params),
+  return customFetch<systemControllerGetSystemLogsResponseSuccess>(getSystemControllerGetSystemLogsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -2892,451 +614,60 @@ export type systemControllerGetSystemVersionResponse200 = {
   data: SystemVersionResponseDto
   status: 200
 }
+
+export type systemControllerGetSystemVersionResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type systemControllerGetSystemVersionResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type systemControllerGetSystemVersionResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type systemControllerGetSystemVersionResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type systemControllerGetSystemVersionResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type systemControllerGetSystemVersionResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type systemControllerGetSystemVersionResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type systemControllerGetSystemVersionResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type systemControllerGetSystemVersionResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type systemControllerGetSystemVersionResponseSuccess = (systemControllerGetSystemVersionResponse200) & {
   headers: Headers;
 };
-;
-
-export type systemControllerGetSystemVersionResponse = (systemControllerGetSystemVersionResponseSuccess)
-
-export const getSystemControllerGetSystemVersionUrl = () => {
-
-
-  
-
-  return `/admin/version`
-}
-
-export const systemControllerGetSystemVersion = async ( options?: RequestInit): Promise<systemControllerGetSystemVersionResponse> => {
-  
-  return customFetch<systemControllerGetSystemVersionResponse>(getSystemControllerGetSystemVersionUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Tests connectivity to the legacy ABM database.
- * @summary Test ABM Connection
- */
-export type setupControllerTestAbmResponse201 = {
-  data: TestConnectionResultDto
-  status: 201
-}
-    
-export type setupControllerTestAbmResponseSuccess = (setupControllerTestAbmResponse201) & {
+export type systemControllerGetSystemVersionResponseError = (systemControllerGetSystemVersionResponse400 | systemControllerGetSystemVersionResponse401 | systemControllerGetSystemVersionResponse403 | systemControllerGetSystemVersionResponse404 | systemControllerGetSystemVersionResponse409 | systemControllerGetSystemVersionResponse412 | systemControllerGetSystemVersionResponse422 | systemControllerGetSystemVersionResponse429 | systemControllerGetSystemVersionResponse500) & {
   headers: Headers;
 };
-;
 
-export type setupControllerTestAbmResponse = (setupControllerTestAbmResponseSuccess)
-
-export const getSetupControllerTestAbmUrl = () => {
-
-
-  
-
-  return `/setup/test-abm`
-}
-
-export const setupControllerTestAbm = async (testAbmConnectionDto: TestAbmConnectionDto, options?: RequestInit): Promise<setupControllerTestAbmResponse> => {
-  
-  return customFetch<setupControllerTestAbmResponse>(getSetupControllerTestAbmUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      testAbmConnectionDto,)
-  }
-);}
-
-
-/**
- * Tests connectivity to the legacy Odoo database.
- * @summary Test Odoo Connection
- */
-export type setupControllerTestOdooResponse201 = {
-  data: TestConnectionResultDto
-  status: 201
-}
-    
-export type setupControllerTestOdooResponseSuccess = (setupControllerTestOdooResponse201) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerTestOdooResponse = (setupControllerTestOdooResponseSuccess)
-
-export const getSetupControllerTestOdooUrl = () => {
-
-
-  
-
-  return `/setup/test-odoo`
-}
-
-export const setupControllerTestOdoo = async (testOdooConnectionDto: TestOdooConnectionDto, options?: RequestInit): Promise<setupControllerTestOdooResponse> => {
-  
-  return customFetch<setupControllerTestOdooResponse>(getSetupControllerTestOdooUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      testOdooConnectionDto,)
-  }
-);}
-
-
-/**
- * Retrieves the resume state for ABM data migrations.
- * @summary Get Resume State
- */
-export type setupControllerGetResumeStateResponse200 = {
-  data: ResumeStateDto
-  status: 200
-}
-    
-export type setupControllerGetResumeStateResponseSuccess = (setupControllerGetResumeStateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetResumeStateResponse = (setupControllerGetResumeStateResponseSuccess)
-
-export const getSetupControllerGetResumeStateUrl = () => {
-
-
-  
-
-  return `/setup/resume-state`
-}
-
-export const setupControllerGetResumeState = async ( options?: RequestInit): Promise<setupControllerGetResumeStateResponse> => {
-  
-  return customFetch<setupControllerGetResumeStateResponse>(getSetupControllerGetResumeStateUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves the resume state for Odoo data migrations.
- * @summary Get Odoo Resume State
- */
-export type setupControllerGetResumeStateOdooResponse200 = {
-  data: ResumeStateDto
-  status: 200
-}
-    
-export type setupControllerGetResumeStateOdooResponseSuccess = (setupControllerGetResumeStateOdooResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetResumeStateOdooResponse = (setupControllerGetResumeStateOdooResponseSuccess)
-
-export const getSetupControllerGetResumeStateOdooUrl = () => {
-
-
-  
-
-  return `/setup/resume-state-odoo`
-}
-
-export const setupControllerGetResumeStateOdoo = async ( options?: RequestInit): Promise<setupControllerGetResumeStateOdooResponse> => {
-  
-  return customFetch<setupControllerGetResumeStateOdooResponse>(getSetupControllerGetResumeStateOdooUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Triggers a data extraction and load pipeline job.
- * @summary Execute ELT Job
- */
-export type setupControllerExecuteEltResponse201 = {
-  data: JobResultDto
-  status: 201
-}
-    
-export type setupControllerExecuteEltResponseSuccess = (setupControllerExecuteEltResponse201) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerExecuteEltResponse = (setupControllerExecuteEltResponseSuccess)
-
-export const getSetupControllerExecuteEltUrl = () => {
-
-
-  
-
-  return `/setup/execute-elt`
-}
-
-export const setupControllerExecuteElt = async (executeEltDto: ExecuteEltDto, options?: RequestInit): Promise<setupControllerExecuteEltResponse> => {
-  
-  return customFetch<setupControllerExecuteEltResponse>(getSetupControllerExecuteEltUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      executeEltDto,)
-  }
-);}
-
-
-/**
- * Returns the ID and type of the currently running job, if any.
- * @summary Get Active Job
- */
-export type setupControllerGetActiveJobResponse200 = {
-  data: ActiveJobDto
-  status: 200
-}
-    
-export type setupControllerGetActiveJobResponseSuccess = (setupControllerGetActiveJobResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetActiveJobResponse = (setupControllerGetActiveJobResponseSuccess)
-
-export const getSetupControllerGetActiveJobUrl = () => {
-
-
-  
-
-  return `/setup/active-job`
-}
-
-export const setupControllerGetActiveJob = async ( options?: RequestInit): Promise<setupControllerGetActiveJobResponse> => {
-  
-  return customFetch<setupControllerGetActiveJobResponse>(getSetupControllerGetActiveJobUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Forcibly terminates a running background job.
- * @summary Stop Active Job
- */
-export type setupControllerStopJobResponse200 = {
-  data: SuccessResponseDto
-  status: 200
-}
-    
-export type setupControllerStopJobResponseSuccess = (setupControllerStopJobResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerStopJobResponse = (setupControllerStopJobResponseSuccess)
-
-export const getSetupControllerStopJobUrl = (jobId: string,) => {
-
-
-  
-
-  return `/setup/active-job/${jobId}`
-}
-
-export const setupControllerStopJob = async (jobId: string, options?: RequestInit): Promise<setupControllerStopJobResponse> => {
-  
-  return customFetch<setupControllerStopJobResponse>(getSetupControllerStopJobUrl(jobId),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves real-time progress for a background job.
- * @summary Get Job Progress
- */
-export type setupControllerGetProgressResponse200 = {
-  data: JobProgressDto
-  status: 200
-}
-    
-export type setupControllerGetProgressResponseSuccess = (setupControllerGetProgressResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetProgressResponse = (setupControllerGetProgressResponseSuccess)
-
-export const getSetupControllerGetProgressUrl = (jobId: string,) => {
-
-
-  
-
-  return `/setup/progress/${jobId}`
-}
-
-export const setupControllerGetProgress = async (jobId: string, options?: RequestInit): Promise<setupControllerGetProgressResponse> => {
-  
-  return customFetch<setupControllerGetProgressResponse>(getSetupControllerGetProgressUrl(jobId),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves validation summary for migrated data.
- * @summary Get Validation State
- */
-export type setupControllerGetValidationResponse200 = {
-  data: SetupValidationDto
-  status: 200
-}
-    
-export type setupControllerGetValidationResponseSuccess = (setupControllerGetValidationResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetValidationResponse = (setupControllerGetValidationResponseSuccess)
-
-export const getSetupControllerGetValidationUrl = () => {
-
-
-  
-
-  return `/setup/validation`
-}
-
-export const setupControllerGetValidation = async ( options?: RequestInit): Promise<setupControllerGetValidationResponse> => {
-  
-  return customFetch<setupControllerGetValidationResponse>(getSetupControllerGetValidationUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves statistical summary of all imported data.
- * @summary Get Import Summary
- */
-export type setupControllerGetImportSummaryResponse200 = {
-  data: ImportSummaryDto
-  status: 200
-}
-    
-export type setupControllerGetImportSummaryResponseSuccess = (setupControllerGetImportSummaryResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetImportSummaryResponse = (setupControllerGetImportSummaryResponseSuccess)
-
-export const getSetupControllerGetImportSummaryUrl = () => {
-
-
-  
-
-  return `/setup/import-summary`
-}
-
-export const setupControllerGetImportSummary = async ( options?: RequestInit): Promise<setupControllerGetImportSummaryResponse> => {
-  
-  return customFetch<setupControllerGetImportSummaryResponse>(getSetupControllerGetImportSummaryUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves metadata for configured CSV imports.
- * @summary Get CSV Metadata
- */
-export type setupControllerGetCsvMetadataResponse200 = {
-  data: CsvMetadataDto[]
-  status: 200
-}
-    
-export type setupControllerGetCsvMetadataResponseSuccess = (setupControllerGetCsvMetadataResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerGetCsvMetadataResponse = (setupControllerGetCsvMetadataResponseSuccess)
-
-export const getSetupControllerGetCsvMetadataUrl = () => {
-
-
-  
-
-  return `/setup/csv-metadata`
-}
-
-export const setupControllerGetCsvMetadata = async ( options?: RequestInit): Promise<setupControllerGetCsvMetadataResponse> => {
-  
-  return customFetch<setupControllerGetCsvMetadataResponse>(getSetupControllerGetCsvMetadataUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Exports table records as a CSV file compatible with CSV import.
- * @summary Export Table as CSV
- */
-export type setupControllerExportCsvResponse200 = {
-  data: Blob
-  status: 200
-}
-    
-export type setupControllerExportCsvResponseSuccess = (setupControllerExportCsvResponse200) & {
-  headers: Headers;
-};
-;
-
-export type setupControllerExportCsvResponse = (setupControllerExportCsvResponseSuccess)
-
-export const getSetupControllerExportCsvUrl = (tableName: string,
-    params?: SetupControllerExportCsvParams,) => {
+export const getSystemControllerGetSystemVersionUrl = (params?: SystemControllerGetSystemVersionParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -3348,13 +679,12 @@ export const getSetupControllerExportCsvUrl = (tableName: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/setup/export-csv/${tableName}?${stringifiedParams}` : `/setup/export-csv/${tableName}`
+  return stringifiedParams.length > 0 ? `/api/admin/version?${stringifiedParams}` : `/api/admin/version`
 }
 
-export const setupControllerExportCsv = async (tableName: string,
-    params?: SetupControllerExportCsvParams, options?: RequestInit): Promise<setupControllerExportCsvResponse> => {
+export const systemControllerGetSystemVersion = async (params?: SystemControllerGetSystemVersionParams, options?: RequestInit): Promise<systemControllerGetSystemVersionResponseSuccess> => {
   
-  return customFetch<setupControllerExportCsvResponse>(getSetupControllerExportCsvUrl(tableName,params),
+  return customFetch<systemControllerGetSystemVersionResponseSuccess>(getSystemControllerGetSystemVersionUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -3365,42 +695,181 @@ export const setupControllerExportCsv = async (tableName: string,
 
 
 /**
- * Uploads and processes a CSV file for data import.
- * @summary Execute CSV Import
+ * Returns the authoritative state machine definitions (states, allowed transitions, and lifecycle ordinals) from @herobm/shared.
+ * @summary List All Entity State Machines
  */
-export type setupControllerExecuteCsvResponse201 = {
-  data: JobResultDto
-  status: 201
+export type metaControllerGetStateMachinesResponse200 = {
+  data: StateMachinesMetaResponseDto
+  status: 200
+}
+
+export type metaControllerGetStateMachinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type metaControllerGetStateMachinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type metaControllerGetStateMachinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type metaControllerGetStateMachinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type metaControllerGetStateMachinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type metaControllerGetStateMachinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type metaControllerGetStateMachinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type metaControllerGetStateMachinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type metaControllerGetStateMachinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type setupControllerExecuteCsvResponseSuccess = (setupControllerExecuteCsvResponse201) & {
+export type metaControllerGetStateMachinesResponseSuccess = (metaControllerGetStateMachinesResponse200) & {
   headers: Headers;
 };
-;
+export type metaControllerGetStateMachinesResponseError = (metaControllerGetStateMachinesResponse400 | metaControllerGetStateMachinesResponse401 | metaControllerGetStateMachinesResponse403 | metaControllerGetStateMachinesResponse404 | metaControllerGetStateMachinesResponse409 | metaControllerGetStateMachinesResponse412 | metaControllerGetStateMachinesResponse422 | metaControllerGetStateMachinesResponse429 | metaControllerGetStateMachinesResponse500) & {
+  headers: Headers;
+};
 
-export type setupControllerExecuteCsvResponse = (setupControllerExecuteCsvResponseSuccess)
+export const getMetaControllerGetStateMachinesUrl = (params?: MetaControllerGetStateMachinesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getSetupControllerExecuteCsvUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/setup/execute-csv`
+  return stringifiedParams.length > 0 ? `/api/meta/state-machines?${stringifiedParams}` : `/api/meta/state-machines`
 }
 
-export const setupControllerExecuteCsv = async (setupControllerExecuteCsvBody: SetupControllerExecuteCsvBody, options?: RequestInit): Promise<setupControllerExecuteCsvResponse> => {
-    const formData = new FormData();
-formData.append(`tableName`, setupControllerExecuteCsvBody.tableName)
-formData.append(`strategy`, setupControllerExecuteCsvBody.strategy)
-formData.append(`file`, setupControllerExecuteCsvBody.file)
-
-  return customFetch<setupControllerExecuteCsvResponse>(getSetupControllerExecuteCsvUrl(),
+export const metaControllerGetStateMachines = async (params?: MetaControllerGetStateMachinesParams, options?: RequestInit): Promise<metaControllerGetStateMachinesResponseSuccess> => {
+  
+  return customFetch<metaControllerGetStateMachinesResponseSuccess>(getMetaControllerGetStateMachinesUrl(params),
   {      
     ...options,
-    method: 'POST'
-    ,
-    body: 
-      formData,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+/**
+ * Returns the allowed next states, lifecycle ordinal, and backward-transition flags for a specific entity and current state.
+ * @summary Get Allowed State Transitions for Entity State
+ */
+export type metaControllerGetAllowedEntityTransitionsResponse200 = {
+  data: EntityStateTransitionsResponseDto
+  status: 200
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type metaControllerGetAllowedEntityTransitionsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type metaControllerGetAllowedEntityTransitionsResponseSuccess = (metaControllerGetAllowedEntityTransitionsResponse200) & {
+  headers: Headers;
+};
+export type metaControllerGetAllowedEntityTransitionsResponseError = (metaControllerGetAllowedEntityTransitionsResponse400 | metaControllerGetAllowedEntityTransitionsResponse401 | metaControllerGetAllowedEntityTransitionsResponse403 | metaControllerGetAllowedEntityTransitionsResponse404 | metaControllerGetAllowedEntityTransitionsResponse409 | metaControllerGetAllowedEntityTransitionsResponse412 | metaControllerGetAllowedEntityTransitionsResponse422 | metaControllerGetAllowedEntityTransitionsResponse429 | metaControllerGetAllowedEntityTransitionsResponse500) & {
+  headers: Headers;
+};
+
+export const getMetaControllerGetAllowedEntityTransitionsUrl = (entity: string,
+    currentState: string,
+    params?: MetaControllerGetAllowedEntityTransitionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/meta/state-machines/${entity}/${currentState}?${stringifiedParams}` : `/api/meta/state-machines/${entity}/${currentState}`
+}
+
+export const metaControllerGetAllowedEntityTransitions = async (entity: string,
+    currentState: string,
+    params?: MetaControllerGetAllowedEntityTransitionsParams, options?: RequestInit): Promise<metaControllerGetAllowedEntityTransitionsResponseSuccess> => {
+  
+  return customFetch<metaControllerGetAllowedEntityTransitionsResponseSuccess>(getMetaControllerGetAllowedEntityTransitionsUrl(entity,currentState,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
   }
 );}
 
@@ -3413,25 +882,70 @@ export type macrosControllerCreateResponse201 = {
   data: MacroResponseDto
   status: 201
 }
+
+export type macrosControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type macrosControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type macrosControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type macrosControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type macrosControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type macrosControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type macrosControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type macrosControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type macrosControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type macrosControllerCreateResponseSuccess = (macrosControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type macrosControllerCreateResponse = (macrosControllerCreateResponseSuccess)
+export type macrosControllerCreateResponseError = (macrosControllerCreateResponse400 | macrosControllerCreateResponse401 | macrosControllerCreateResponse403 | macrosControllerCreateResponse404 | macrosControllerCreateResponse409 | macrosControllerCreateResponse412 | macrosControllerCreateResponse422 | macrosControllerCreateResponse429 | macrosControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getMacrosControllerCreateUrl = () => {
 
 
   
 
-  return `/macros`
+  return `/api/macros`
 }
 
-export const macrosControllerCreate = async (createMacroDto: CreateMacroDto, options?: RequestInit): Promise<macrosControllerCreateResponse> => {
+export const macrosControllerCreate = async (createMacroDto: CreateMacroDto, options?: RequestInit): Promise<macrosControllerCreateResponseSuccess> => {
   
-  return customFetch<macrosControllerCreateResponse>(getMacrosControllerCreateUrl(),
+  return customFetch<macrosControllerCreateResponseSuccess>(getMacrosControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -3450,13 +964,58 @@ export type macrosControllerFindAllResponse200 = {
   data: MacroResponseDto[]
   status: 200
 }
+
+export type macrosControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type macrosControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type macrosControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type macrosControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type macrosControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type macrosControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type macrosControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type macrosControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type macrosControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type macrosControllerFindAllResponseSuccess = (macrosControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type macrosControllerFindAllResponse = (macrosControllerFindAllResponseSuccess)
+export type macrosControllerFindAllResponseError = (macrosControllerFindAllResponse400 | macrosControllerFindAllResponse401 | macrosControllerFindAllResponse403 | macrosControllerFindAllResponse404 | macrosControllerFindAllResponse409 | macrosControllerFindAllResponse412 | macrosControllerFindAllResponse422 | macrosControllerFindAllResponse429 | macrosControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getMacrosControllerFindAllUrl = (params?: MacrosControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -3470,12 +1029,12 @@ export const getMacrosControllerFindAllUrl = (params?: MacrosControllerFindAllPa
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/macros?${stringifiedParams}` : `/macros`
+  return stringifiedParams.length > 0 ? `/api/macros?${stringifiedParams}` : `/api/macros`
 }
 
-export const macrosControllerFindAll = async (params?: MacrosControllerFindAllParams, options?: RequestInit): Promise<macrosControllerFindAllResponse> => {
+export const macrosControllerFindAll = async (params?: MacrosControllerFindAllParams, options?: RequestInit): Promise<macrosControllerFindAllResponseSuccess> => {
   
-  return customFetch<macrosControllerFindAllResponse>(getMacrosControllerFindAllUrl(params),
+  return customFetch<macrosControllerFindAllResponseSuccess>(getMacrosControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -3493,13 +1052,58 @@ export type macrosControllerFindOneResponse200 = {
   data: MacroResponseDto
   status: 200
 }
+
+export type macrosControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type macrosControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type macrosControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type macrosControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type macrosControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type macrosControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type macrosControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type macrosControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type macrosControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type macrosControllerFindOneResponseSuccess = (macrosControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type macrosControllerFindOneResponse = (macrosControllerFindOneResponseSuccess)
+export type macrosControllerFindOneResponseError = (macrosControllerFindOneResponse400 | macrosControllerFindOneResponse401 | macrosControllerFindOneResponse403 | macrosControllerFindOneResponse404 | macrosControllerFindOneResponse409 | macrosControllerFindOneResponse412 | macrosControllerFindOneResponse422 | macrosControllerFindOneResponse429 | macrosControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getMacrosControllerFindOneUrl = (id: string,
     params?: MacrosControllerFindOneParams,) => {
@@ -3514,13 +1118,13 @@ export const getMacrosControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/macros/${id}?${stringifiedParams}` : `/macros/${id}`
+  return stringifiedParams.length > 0 ? `/api/macros/${id}?${stringifiedParams}` : `/api/macros/${id}`
 }
 
 export const macrosControllerFindOne = async (id: string,
-    params?: MacrosControllerFindOneParams, options?: RequestInit): Promise<macrosControllerFindOneResponse> => {
+    params?: MacrosControllerFindOneParams, options?: RequestInit): Promise<macrosControllerFindOneResponseSuccess> => {
   
-  return customFetch<macrosControllerFindOneResponse>(getMacrosControllerFindOneUrl(id,params),
+  return customFetch<macrosControllerFindOneResponseSuccess>(getMacrosControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -3538,26 +1142,71 @@ export type macrosControllerUpdateResponse200 = {
   data: MacroResponseDto
   status: 200
 }
+
+export type macrosControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type macrosControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type macrosControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type macrosControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type macrosControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type macrosControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type macrosControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type macrosControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type macrosControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type macrosControllerUpdateResponseSuccess = (macrosControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type macrosControllerUpdateResponse = (macrosControllerUpdateResponseSuccess)
+export type macrosControllerUpdateResponseError = (macrosControllerUpdateResponse400 | macrosControllerUpdateResponse401 | macrosControllerUpdateResponse403 | macrosControllerUpdateResponse404 | macrosControllerUpdateResponse409 | macrosControllerUpdateResponse412 | macrosControllerUpdateResponse422 | macrosControllerUpdateResponse429 | macrosControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getMacrosControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/macros/${id}`
+  return `/api/macros/${id}`
 }
 
 export const macrosControllerUpdate = async (id: string,
-    updateMacroDto: UpdateMacroDto, options?: RequestInit): Promise<macrosControllerUpdateResponse> => {
+    updateMacroDto: UpdateMacroDto, options?: RequestInit): Promise<macrosControllerUpdateResponseSuccess> => {
   
-  return customFetch<macrosControllerUpdateResponse>(getMacrosControllerUpdateUrl(id),
+  return customFetch<macrosControllerUpdateResponseSuccess>(getMacrosControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -3576,940 +1225,75 @@ export type macrosControllerRemoveResponse200 = {
   data: MacroResponseDto
   status: 200
 }
+
+export type macrosControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type macrosControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type macrosControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type macrosControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type macrosControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type macrosControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type macrosControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type macrosControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type macrosControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type macrosControllerRemoveResponseSuccess = (macrosControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type macrosControllerRemoveResponse = (macrosControllerRemoveResponseSuccess)
+export type macrosControllerRemoveResponseError = (macrosControllerRemoveResponse400 | macrosControllerRemoveResponse401 | macrosControllerRemoveResponse403 | macrosControllerRemoveResponse404 | macrosControllerRemoveResponse409 | macrosControllerRemoveResponse412 | macrosControllerRemoveResponse422 | macrosControllerRemoveResponse429 | macrosControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getMacrosControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/macros/${id}`
+  return `/api/macros/${id}`
 }
 
-export const macrosControllerRemove = async (id: string, options?: RequestInit): Promise<macrosControllerRemoveResponse> => {
+export const macrosControllerRemove = async (id: string, options?: RequestInit): Promise<macrosControllerRemoveResponseSuccess> => {
   
-  return customFetch<macrosControllerRemoveResponse>(getMacrosControllerRemoveUrl(id),
+  return customFetch<macrosControllerRemoveResponseSuccess>(getMacrosControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
     
     
-  }
-);}
-
-
-/**
- * Retrieves a paginated list of all system users.
- * @summary List Users
- */
-export type usersControllerFindAllResponse200 = {
-  data: UsersControllerFindAll200
-  status: 200
-}
-    
-export type usersControllerFindAllResponseSuccess = (usersControllerFindAllResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerFindAllResponse = (usersControllerFindAllResponseSuccess)
-
-export const getUsersControllerFindAllUrl = (params?: UsersControllerFindAllParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/users?${stringifiedParams}` : `/users`
-}
-
-export const usersControllerFindAll = async (params?: UsersControllerFindAllParams, options?: RequestInit): Promise<usersControllerFindAllResponse> => {
-  
-  return customFetch<usersControllerFindAllResponse>(getUsersControllerFindAllUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Provisions a new user account in the system.
- * @summary Create User
- */
-export type usersControllerCreateResponse201 = {
-  data: UserResponseDto
-  status: 201
-}
-    
-export type usersControllerCreateResponseSuccess = (usersControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerCreateResponse = (usersControllerCreateResponseSuccess)
-
-export const getUsersControllerCreateUrl = () => {
-
-
-  
-
-  return `/users`
-}
-
-export const usersControllerCreate = async (createUserDto: CreateUserDto, options?: RequestInit): Promise<usersControllerCreateResponse> => {
-  
-  return customFetch<usersControllerCreateResponse>(getUsersControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createUserDto,)
-  }
-);}
-
-
-/**
- * Retrieves all user domain audit events in chronological order.
- * @summary List User Activity Events
- */
-export type usersControllerGetEventsResponse200 = {
-  data: TimelineEventDto[]
-  status: 200
-}
-    
-export type usersControllerGetEventsResponseSuccess = (usersControllerGetEventsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerGetEventsResponse = (usersControllerGetEventsResponseSuccess)
-
-export const getUsersControllerGetEventsUrl = () => {
-
-
-  
-
-  return `/users/events`
-}
-
-export const usersControllerGetEvents = async ( options?: RequestInit): Promise<usersControllerGetEventsResponse> => {
-  
-  return customFetch<usersControllerGetEventsResponse>(getUsersControllerGetEventsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves a single user by their unique identifier.
- * @summary Get User
- */
-export type usersControllerFindOneResponse200 = {
-  data: UserResponseDto
-  status: 200
-}
-    
-export type usersControllerFindOneResponseSuccess = (usersControllerFindOneResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerFindOneResponse = (usersControllerFindOneResponseSuccess)
-
-export const getUsersControllerFindOneUrl = (id: string,
-    params?: UsersControllerFindOneParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/users/${id}?${stringifiedParams}` : `/users/${id}`
-}
-
-export const usersControllerFindOne = async (id: string,
-    params?: UsersControllerFindOneParams, options?: RequestInit): Promise<usersControllerFindOneResponse> => {
-  
-  return customFetch<usersControllerFindOneResponse>(getUsersControllerFindOneUrl(id,params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Modifies an existing user profile or permissions.
- * @summary Update User
- */
-export type usersControllerUpdateResponse200 = {
-  data: UserResponseDto
-  status: 200
-}
-    
-export type usersControllerUpdateResponseSuccess = (usersControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerUpdateResponse = (usersControllerUpdateResponseSuccess)
-
-export const getUsersControllerUpdateUrl = (id: string,) => {
-
-
-  
-
-  return `/users/${id}`
-}
-
-export const usersControllerUpdate = async (id: string,
-    updateUserDto: UpdateUserDto, options?: RequestInit): Promise<usersControllerUpdateResponse> => {
-  
-  return customFetch<usersControllerUpdateResponse>(getUsersControllerUpdateUrl(id),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateUserDto,)
-  }
-);}
-
-
-/**
- * Permanently removes a user from the system.
- * @summary Delete User
- */
-export type usersControllerRemoveResponse200 = {
-  data: UserResponseDto
-  status: 200
-}
-    
-export type usersControllerRemoveResponseSuccess = (usersControllerRemoveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerRemoveResponse = (usersControllerRemoveResponseSuccess)
-
-export const getUsersControllerRemoveUrl = (id: string,) => {
-
-
-  
-
-  return `/users/${id}`
-}
-
-export const usersControllerRemove = async (id: string, options?: RequestInit): Promise<usersControllerRemoveResponse> => {
-  
-  return customFetch<usersControllerRemoveResponse>(getUsersControllerRemoveUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Activates or deactivates a user account.
- * @summary Toggle User Status
- */
-export type usersControllerToggleActiveResponse200 = {
-  data: UserResponseDto
-  status: 200
-}
-    
-export type usersControllerToggleActiveResponseSuccess = (usersControllerToggleActiveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerToggleActiveResponse = (usersControllerToggleActiveResponseSuccess)
-
-export const getUsersControllerToggleActiveUrl = (id: string,) => {
-
-
-  
-
-  return `/users/${id}/toggle-active`
-}
-
-export const usersControllerToggleActive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<usersControllerToggleActiveResponse> => {
-  
-  return customFetch<usersControllerToggleActiveResponse>(getUsersControllerToggleActiveUrl(id),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Administratively resets two-factor authentication for a user, allowing them to re-enroll.
- * @summary Reset User 2FA
- */
-export type usersControllerReset2FaResponse201 = {
-  data: Reset2FaResponseDto
-  status: 201
-}
-    
-export type usersControllerReset2FaResponseSuccess = (usersControllerReset2FaResponse201) & {
-  headers: Headers;
-};
-;
-
-export type usersControllerReset2FaResponse = (usersControllerReset2FaResponseSuccess)
-
-export const getUsersControllerReset2FaUrl = (id: string,) => {
-
-
-  
-
-  return `/users/${id}/2fa/reset`
-}
-
-export const usersControllerReset2Fa = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<usersControllerReset2FaResponse> => {
-  
-  return customFetch<usersControllerReset2FaResponse>(getUsersControllerReset2FaUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Retrieve discount rules based on query filters.
- * @summary List Rules
- */
-export type discountMatrixControllerListResponse200 = {
-  data: DiscountMatrixResponseDto[]
-  status: 200
-}
-    
-export type discountMatrixControllerListResponseSuccess = (discountMatrixControllerListResponse200) & {
-  headers: Headers;
-};
-;
-
-export type discountMatrixControllerListResponse = (discountMatrixControllerListResponseSuccess)
-
-export const getDiscountMatrixControllerListUrl = (params?: DiscountMatrixControllerListParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/discount-matrix?${stringifiedParams}` : `/discount-matrix`
-}
-
-export const discountMatrixControllerList = async (params?: DiscountMatrixControllerListParams, options?: RequestInit): Promise<discountMatrixControllerListResponse> => {
-  
-  return customFetch<discountMatrixControllerListResponse>(getDiscountMatrixControllerListUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Add a new discount rule to the matrix.
- * @summary Create Rule
- */
-export type discountMatrixControllerCreateResponse201 = {
-  data: DiscountMatrixResponseDto
-  status: 201
-}
-    
-export type discountMatrixControllerCreateResponseSuccess = (discountMatrixControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type discountMatrixControllerCreateResponse = (discountMatrixControllerCreateResponseSuccess)
-
-export const getDiscountMatrixControllerCreateUrl = () => {
-
-
-  
-
-  return `/discount-matrix`
-}
-
-export const discountMatrixControllerCreate = async (createDiscountMatrixDto: CreateDiscountMatrixDto, options?: RequestInit): Promise<discountMatrixControllerCreateResponse> => {
-  
-  return customFetch<discountMatrixControllerCreateResponse>(getDiscountMatrixControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createDiscountMatrixDto,)
-  }
-);}
-
-
-/**
- * Retrieve the fully resolved discount rules for a specific customer.
- * @summary Resolve Rules
- */
-export type discountMatrixControllerResolveResponse200 = {
-  data: ResolveDiscountRuleDto[]
-  status: 200
-}
-    
-export type discountMatrixControllerResolveResponseSuccess = (discountMatrixControllerResolveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type discountMatrixControllerResolveResponse = (discountMatrixControllerResolveResponseSuccess)
-
-export const getDiscountMatrixControllerResolveUrl = (params: DiscountMatrixControllerResolveParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : value.toString())
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/discount-matrix/resolve?${stringifiedParams}` : `/discount-matrix/resolve`
-}
-
-export const discountMatrixControllerResolve = async (params: DiscountMatrixControllerResolveParams, options?: RequestInit): Promise<discountMatrixControllerResolveResponse> => {
-  
-  return customFetch<discountMatrixControllerResolveResponse>(getDiscountMatrixControllerResolveUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Modify an existing discount rule.
- * @summary Update Rule
- */
-export type discountMatrixControllerUpdateResponse200 = {
-  data: DiscountMatrixResponseDto
-  status: 200
-}
-    
-export type discountMatrixControllerUpdateResponseSuccess = (discountMatrixControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type discountMatrixControllerUpdateResponse = (discountMatrixControllerUpdateResponseSuccess)
-
-export const getDiscountMatrixControllerUpdateUrl = (id: string,) => {
-
-
-  
-
-  return `/discount-matrix/${id}`
-}
-
-export const discountMatrixControllerUpdate = async (id: string,
-    updateDiscountMatrixDto: UpdateDiscountMatrixDto, options?: RequestInit): Promise<discountMatrixControllerUpdateResponse> => {
-  
-  return customFetch<discountMatrixControllerUpdateResponse>(getDiscountMatrixControllerUpdateUrl(id),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateDiscountMatrixDto,)
-  }
-);}
-
-
-/**
- * Remove a discount rule from the matrix.
- * @summary Delete Rule
- */
-export type discountMatrixControllerDeleteResponse200 = {
-  data: DeleteDiscountMatrixResponseDto
-  status: 200
-}
-    
-export type discountMatrixControllerDeleteResponseSuccess = (discountMatrixControllerDeleteResponse200) & {
-  headers: Headers;
-};
-;
-
-export type discountMatrixControllerDeleteResponse = (discountMatrixControllerDeleteResponseSuccess)
-
-export const getDiscountMatrixControllerDeleteUrl = (id: string,) => {
-
-
-  
-
-  return `/discount-matrix/${id}`
-}
-
-export const discountMatrixControllerDelete = async (id: string, options?: RequestInit): Promise<discountMatrixControllerDeleteResponse> => {
-  
-  return customFetch<discountMatrixControllerDeleteResponse>(getDiscountMatrixControllerDeleteUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves all registered outbound webhooks.
- * @summary List Webhooks
- */
-export type webhooksControllerListResponse200 = {
-  data: WebhookResponseDto[]
-  status: 200
-}
-    
-export type webhooksControllerListResponseSuccess = (webhooksControllerListResponse200) & {
-  headers: Headers;
-};
-;
-
-export type webhooksControllerListResponse = (webhooksControllerListResponseSuccess)
-
-export const getWebhooksControllerListUrl = () => {
-
-
-  
-
-  return `/webhooks`
-}
-
-export const webhooksControllerList = async ( options?: RequestInit): Promise<webhooksControllerListResponse> => {
-  
-  return customFetch<webhooksControllerListResponse>(getWebhooksControllerListUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Registers a new webhook endpoint for system events.
- * @summary Create Webhook
- */
-export type webhooksControllerCreateResponse201 = {
-  data: WebhookResponseDto
-  status: 201
-}
-    
-export type webhooksControllerCreateResponseSuccess = (webhooksControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type webhooksControllerCreateResponse = (webhooksControllerCreateResponseSuccess)
-
-export const getWebhooksControllerCreateUrl = () => {
-
-
-  
-
-  return `/webhooks`
-}
-
-export const webhooksControllerCreate = async (createWebhookDto: CreateWebhookDto, options?: RequestInit): Promise<webhooksControllerCreateResponse> => {
-  
-  return customFetch<webhooksControllerCreateResponse>(getWebhooksControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createWebhookDto,)
-  }
-);}
-
-
-/**
- * Retrieves all possible event types that webhooks can subscribe to.
- * @summary List Available Events
- */
-export type webhooksControllerListEventsResponse200 = {
-  data: string[]
-  status: 200
-}
-    
-export type webhooksControllerListEventsResponseSuccess = (webhooksControllerListEventsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type webhooksControllerListEventsResponse = (webhooksControllerListEventsResponseSuccess)
-
-export const getWebhooksControllerListEventsUrl = () => {
-
-
-  
-
-  return `/webhooks/events`
-}
-
-export const webhooksControllerListEvents = async ( options?: RequestInit): Promise<webhooksControllerListEventsResponse> => {
-  
-  return customFetch<webhooksControllerListEventsResponse>(getWebhooksControllerListEventsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Modifies an existing webhook configuration.
- * @summary Update Webhook
- */
-export type webhooksControllerUpdateResponse200 = {
-  data: WebhookResponseDto
-  status: 200
-}
-    
-export type webhooksControllerUpdateResponseSuccess = (webhooksControllerUpdateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type webhooksControllerUpdateResponse = (webhooksControllerUpdateResponseSuccess)
-
-export const getWebhooksControllerUpdateUrl = (id: string,) => {
-
-
-  
-
-  return `/webhooks/${id}`
-}
-
-export const webhooksControllerUpdate = async (id: string,
-    updateWebhookDto: UpdateWebhookDto, options?: RequestInit): Promise<webhooksControllerUpdateResponse> => {
-  
-  return customFetch<webhooksControllerUpdateResponse>(getWebhooksControllerUpdateUrl(id),
-  {      
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateWebhookDto,)
-  }
-);}
-
-
-/**
- * Removes a webhook subscription.
- * @summary Delete Webhook
- */
-export type webhooksControllerRemoveResponse200 = {
-  data: DeleteWebhookResponseDto
-  status: 200
-}
-    
-export type webhooksControllerRemoveResponseSuccess = (webhooksControllerRemoveResponse200) & {
-  headers: Headers;
-};
-;
-
-export type webhooksControllerRemoveResponse = (webhooksControllerRemoveResponseSuccess)
-
-export const getWebhooksControllerRemoveUrl = (id: string,) => {
-
-
-  
-
-  return `/webhooks/${id}`
-}
-
-export const webhooksControllerRemove = async (id: string, options?: RequestInit): Promise<webhooksControllerRemoveResponse> => {
-  
-  return customFetch<webhooksControllerRemoveResponse>(getWebhooksControllerRemoveUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves all service API keys (without raw secrets).
- * @summary List API Keys
- */
-export type apiKeysControllerListResponse200 = {
-  data: ApiKeyResponseDto[]
-  status: 200
-}
-    
-export type apiKeysControllerListResponseSuccess = (apiKeysControllerListResponse200) & {
-  headers: Headers;
-};
-;
-
-export type apiKeysControllerListResponse = (apiKeysControllerListResponseSuccess)
-
-export const getApiKeysControllerListUrl = () => {
-
-
-  
-
-  return `/api-keys`
-}
-
-export const apiKeysControllerList = async ( options?: RequestInit): Promise<apiKeysControllerListResponse> => {
-  
-  return customFetch<apiKeysControllerListResponse>(getApiKeysControllerListUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Generates a new API key. Secret is only returned once.
- * @summary Create API Key
- */
-export type apiKeysControllerCreateResponse201 = {
-  data: ApiKeyCreatedResponseDto
-  status: 201
-}
-    
-export type apiKeysControllerCreateResponseSuccess = (apiKeysControllerCreateResponse201) & {
-  headers: Headers;
-};
-;
-
-export type apiKeysControllerCreateResponse = (apiKeysControllerCreateResponseSuccess)
-
-export const getApiKeysControllerCreateUrl = () => {
-
-
-  
-
-  return `/api-keys`
-}
-
-export const apiKeysControllerCreate = async (createApiKeyDto: CreateApiKeyDto, options?: RequestInit): Promise<apiKeysControllerCreateResponse> => {
-  
-  return customFetch<apiKeysControllerCreateResponse>(getApiKeysControllerCreateUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createApiKeyDto,)
-  }
-);}
-
-
-/**
- * Permanently deletes and revokes an API key.
- * @summary Revoke API Key
- */
-export type apiKeysControllerRevokeResponse200 = {
-  data: ApiKeyFullResponseDto
-  status: 200
-}
-    
-export type apiKeysControllerRevokeResponseSuccess = (apiKeysControllerRevokeResponse200) & {
-  headers: Headers;
-};
-;
-
-export type apiKeysControllerRevokeResponse = (apiKeysControllerRevokeResponseSuccess)
-
-export const getApiKeysControllerRevokeUrl = (id: string,) => {
-
-
-  
-
-  return `/api-keys/${id}`
-}
-
-export const apiKeysControllerRevoke = async (id: string, options?: RequestInit): Promise<apiKeysControllerRevokeResponse> => {
-  
-  return customFetch<apiKeysControllerRevokeResponse>(getApiKeysControllerRevokeUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Publishes an event to the backend message queue (outbox) to trigger workflows or webhooks.
- * @summary Publish Event
- */
-export type eventsControllerPublishResponse201 = {
-  data: PublishEventResponseDto
-  status: 201
-}
-    
-export type eventsControllerPublishResponseSuccess = (eventsControllerPublishResponse201) & {
-  headers: Headers;
-};
-;
-
-export type eventsControllerPublishResponse = (eventsControllerPublishResponseSuccess)
-
-export const getEventsControllerPublishUrl = () => {
-
-
-  
-
-  return `/events/publish`
-}
-
-export const eventsControllerPublish = async (publishEventDto: PublishEventDto, options?: RequestInit): Promise<eventsControllerPublishResponse> => {
-  
-  return customFetch<eventsControllerPublishResponse>(getEventsControllerPublishUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      publishEventDto,)
-  }
-);}
-
-
-/**
- * Retrieves the settings for the currently authenticated user.
- * @summary Get user settings
- */
-export type userSettingsControllerGetSettingsResponse200 = {
-  data: UserSettingsResponseDto
-  status: 200
-}
-    
-export type userSettingsControllerGetSettingsResponseSuccess = (userSettingsControllerGetSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type userSettingsControllerGetSettingsResponse = (userSettingsControllerGetSettingsResponseSuccess)
-
-export const getUserSettingsControllerGetSettingsUrl = () => {
-
-
-  
-
-  return `/user-settings`
-}
-
-export const userSettingsControllerGetSettings = async ( options?: RequestInit): Promise<userSettingsControllerGetSettingsResponse> => {
-  
-  return customFetch<userSettingsControllerGetSettingsResponse>(getUserSettingsControllerGetSettingsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Updates specific sections of the settings for the currently authenticated user.
- * @summary Update user settings
- */
-export type userSettingsControllerUpdateSettingsResponse200 = {
-  data: UserSettingsResponseDto
-  status: 200
-}
-    
-export type userSettingsControllerUpdateSettingsResponseSuccess = (userSettingsControllerUpdateSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type userSettingsControllerUpdateSettingsResponse = (userSettingsControllerUpdateSettingsResponseSuccess)
-
-export const getUserSettingsControllerUpdateSettingsUrl = () => {
-
-
-  
-
-  return `/user-settings`
-}
-
-export const userSettingsControllerUpdateSettings = async (updateUserSettingsDto: UpdateUserSettingsDto, options?: RequestInit): Promise<userSettingsControllerUpdateSettingsResponse> => {
-  
-  return customFetch<userSettingsControllerUpdateSettingsResponse>(getUserSettingsControllerUpdateSettingsUrl(),
-  {      
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateUserSettingsDto,)
   }
 );}
 

@@ -4,7 +4,7 @@ title: "Payments & Settlements"
 description: "Record customer receipts, allocate payments against invoices, execute supplier payment runs, and print remittance advice."
 category: "Finance"
 order: 25
-resource: "finance"
+resource: "payments"
 action: "read"
 routes:
   - "/payments"
@@ -62,11 +62,16 @@ flowchart LR
 
 ### 1. Recording a Customer Payment
 1. Go to **Finance** → **Payments** (`/payments`).
-2. Click **New Receipt**.
-3. Select the **Customer** and the target **Bank Account**.
-4. Enter the **Payment Date**, **Payment Method**, and **Amount Received**.
-5. In the open invoices table, check the invoices being settled (or click **Auto-Allocate Oldest First**).
-6. Click **Post Payment**.
+2. Click **New Payment**.
+3. Choose the **Type** (`Customer Receipt`) and **Mode** (`EFT`, `Cash`, `Credit Card`, or `Cheque`). The **GL Bank Account** is automatically pre-filled from **Financial Settings** based on the selected mode (and can be overridden manually if needed).
+4. Select the **Customer**, enter the **Total Amount** and **Date**, and click **Create Entry**.
+5. The slide-over transitions directly into the **Allocate** view with that customer's open invoices loaded.
+6. Toggle individual invoices, use **Partial** for partial settlements, or click **Auto-Allocate (Oldest First)** to apply funds chronologically.
+7. Click **Save Allocations** to keep the payment in draft, or **Save & Submit** to allocate and post to the General Ledger in one step.
+
+> **Default Bank Account Inheritance:** In **Administration** → **Settings** → **Financial**, configure a **Default Bank Account**. **EFT** and **Cheque** entries pre-fill this account directly, while **Cash** and **Credit Card** use their respective OTC Cash / OTC Card accounts — automatically inheriting the **Default Bank Account** when no separate override is configured.
+>
+> **Front-Line Customer Receipts (`payments:handle`):** Sales and OTC staff with `payments:handle` (without `payments:write`) do not see **Finance → Payments**, and instead accept and apply customer receipts directly from **Counter Sales**, **Customer** profiles, and **Sales Invoices**. Cash, Card, and EFT receipts post immediately; **Cheque** receipts are saved as **Draft** for Finance to review and submit here once cleared in the bank.
 
 ### 2. Creating a Supplier Payment Run
 1. In the payments desk, select **Supplier Payment Run**.

@@ -3,12 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AddStocktakeUnlistedProductDto,
   BatchRecordStocktakeCountsDto,
   CreateStocktakeDto,
+  ErrorResponseDto,
   MarkStocktakeBinEmptyDto,
   RecordStocktakeCountDto,
   StocktakeLineResponseDto,
@@ -21,6 +22,7 @@ import type {
   StocktakesControllerFindCountsParams,
   StocktakesControllerFindLines200,
   StocktakesControllerFindLinesParams,
+  StocktakesControllerFindOneParams,
   SubmitStocktakeDto,
   UpdateStocktakeDto,
   UpdateStocktakeLineDto
@@ -36,25 +38,70 @@ export type stocktakesControllerCreateResponse201 = {
   data: StocktakeResponseDto
   status: 201
 }
+
+export type stocktakesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerCreateResponseSuccess = (stocktakesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerCreateResponse = (stocktakesControllerCreateResponseSuccess)
+export type stocktakesControllerCreateResponseError = (stocktakesControllerCreateResponse400 | stocktakesControllerCreateResponse401 | stocktakesControllerCreateResponse403 | stocktakesControllerCreateResponse404 | stocktakesControllerCreateResponse409 | stocktakesControllerCreateResponse412 | stocktakesControllerCreateResponse422 | stocktakesControllerCreateResponse429 | stocktakesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerCreateUrl = () => {
 
 
   
 
-  return `/inventory/stocktakes`
+  return `/api/inventory/stocktakes`
 }
 
-export const stocktakesControllerCreate = async (createStocktakeDto: CreateStocktakeDto, options?: RequestInit): Promise<stocktakesControllerCreateResponse> => {
+export const stocktakesControllerCreate = async (createStocktakeDto: CreateStocktakeDto, options?: RequestInit): Promise<stocktakesControllerCreateResponseSuccess> => {
   
-  return customFetch<stocktakesControllerCreateResponse>(getStocktakesControllerCreateUrl(),
+  return customFetch<stocktakesControllerCreateResponseSuccess>(getStocktakesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -73,13 +120,58 @@ export type stocktakesControllerFindAllResponse200 = {
   data: StocktakesControllerFindAll200
   status: 200
 }
+
+export type stocktakesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerFindAllResponseSuccess = (stocktakesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerFindAllResponse = (stocktakesControllerFindAllResponseSuccess)
+export type stocktakesControllerFindAllResponseError = (stocktakesControllerFindAllResponse400 | stocktakesControllerFindAllResponse401 | stocktakesControllerFindAllResponse403 | stocktakesControllerFindAllResponse404 | stocktakesControllerFindAllResponse409 | stocktakesControllerFindAllResponse412 | stocktakesControllerFindAllResponse422 | stocktakesControllerFindAllResponse429 | stocktakesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerFindAllUrl = (params?: StocktakesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -93,12 +185,12 @@ export const getStocktakesControllerFindAllUrl = (params?: StocktakesControllerF
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/stocktakes?${stringifiedParams}` : `/inventory/stocktakes`
+  return stringifiedParams.length > 0 ? `/api/inventory/stocktakes?${stringifiedParams}` : `/api/inventory/stocktakes`
 }
 
-export const stocktakesControllerFindAll = async (params?: StocktakesControllerFindAllParams, options?: RequestInit): Promise<stocktakesControllerFindAllResponse> => {
+export const stocktakesControllerFindAll = async (params?: StocktakesControllerFindAllParams, options?: RequestInit): Promise<stocktakesControllerFindAllResponseSuccess> => {
   
-  return customFetch<stocktakesControllerFindAllResponse>(getStocktakesControllerFindAllUrl(params),
+  return customFetch<stocktakesControllerFindAllResponseSuccess>(getStocktakesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -116,25 +208,79 @@ export type stocktakesControllerFindOneResponse200 = {
   data: StocktakeResponseDto
   status: 200
 }
+
+export type stocktakesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerFindOneResponseSuccess = (stocktakesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type stocktakesControllerFindOneResponseError = (stocktakesControllerFindOneResponse400 | stocktakesControllerFindOneResponse401 | stocktakesControllerFindOneResponse403 | stocktakesControllerFindOneResponse404 | stocktakesControllerFindOneResponse409 | stocktakesControllerFindOneResponse412 | stocktakesControllerFindOneResponse422 | stocktakesControllerFindOneResponse429 | stocktakesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type stocktakesControllerFindOneResponse = (stocktakesControllerFindOneResponseSuccess)
+export const getStocktakesControllerFindOneUrl = (id: string,
+    params?: StocktakesControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getStocktakesControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/inventory/stocktakes/${id}`
+  return stringifiedParams.length > 0 ? `/api/inventory/stocktakes/${id}?${stringifiedParams}` : `/api/inventory/stocktakes/${id}`
 }
 
-export const stocktakesControllerFindOne = async (id: string, options?: RequestInit): Promise<stocktakesControllerFindOneResponse> => {
+export const stocktakesControllerFindOne = async (id: string,
+    params?: StocktakesControllerFindOneParams, options?: RequestInit): Promise<stocktakesControllerFindOneResponseSuccess> => {
   
-  return customFetch<stocktakesControllerFindOneResponse>(getStocktakesControllerFindOneUrl(id),
+  return customFetch<stocktakesControllerFindOneResponseSuccess>(getStocktakesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -152,26 +298,71 @@ export type stocktakesControllerUpdateResponse200 = {
   data: StocktakeResponseDto
   status: 200
 }
+
+export type stocktakesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerUpdateResponseSuccess = (stocktakesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerUpdateResponse = (stocktakesControllerUpdateResponseSuccess)
+export type stocktakesControllerUpdateResponseError = (stocktakesControllerUpdateResponse400 | stocktakesControllerUpdateResponse401 | stocktakesControllerUpdateResponse403 | stocktakesControllerUpdateResponse404 | stocktakesControllerUpdateResponse409 | stocktakesControllerUpdateResponse412 | stocktakesControllerUpdateResponse422 | stocktakesControllerUpdateResponse429 | stocktakesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}`
+  return `/api/inventory/stocktakes/${id}`
 }
 
 export const stocktakesControllerUpdate = async (id: string,
-    updateStocktakeDto: UpdateStocktakeDto, options?: RequestInit): Promise<stocktakesControllerUpdateResponse> => {
+    updateStocktakeDto: UpdateStocktakeDto, options?: RequestInit): Promise<stocktakesControllerUpdateResponseSuccess> => {
   
-  return customFetch<stocktakesControllerUpdateResponse>(getStocktakesControllerUpdateUrl(id),
+  return customFetch<stocktakesControllerUpdateResponseSuccess>(getStocktakesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -190,25 +381,70 @@ export type stocktakesControllerDeleteResponse200 = {
   data: StocktakeSuccessResponseDto
   status: 200
 }
+
+export type stocktakesControllerDeleteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerDeleteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerDeleteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerDeleteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerDeleteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerDeleteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerDeleteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerDeleteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerDeleteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerDeleteResponseSuccess = (stocktakesControllerDeleteResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerDeleteResponse = (stocktakesControllerDeleteResponseSuccess)
+export type stocktakesControllerDeleteResponseError = (stocktakesControllerDeleteResponse400 | stocktakesControllerDeleteResponse401 | stocktakesControllerDeleteResponse403 | stocktakesControllerDeleteResponse404 | stocktakesControllerDeleteResponse409 | stocktakesControllerDeleteResponse412 | stocktakesControllerDeleteResponse422 | stocktakesControllerDeleteResponse429 | stocktakesControllerDeleteResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerDeleteUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}`
+  return `/api/inventory/stocktakes/${id}`
 }
 
-export const stocktakesControllerDelete = async (id: string, options?: RequestInit): Promise<stocktakesControllerDeleteResponse> => {
+export const stocktakesControllerDelete = async (id: string, options?: RequestInit): Promise<stocktakesControllerDeleteResponseSuccess> => {
   
-  return customFetch<stocktakesControllerDeleteResponse>(getStocktakesControllerDeleteUrl(id),
+  return customFetch<stocktakesControllerDeleteResponseSuccess>(getStocktakesControllerDeleteUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -226,26 +462,71 @@ export type stocktakesControllerChangeStateResponse200 = {
   data: StocktakeResponseDto
   status: 200
 }
+
+export type stocktakesControllerChangeStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerChangeStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerChangeStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerChangeStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerChangeStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerChangeStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerChangeStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerChangeStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerChangeStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerChangeStateResponseSuccess = (stocktakesControllerChangeStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerChangeStateResponse = (stocktakesControllerChangeStateResponseSuccess)
+export type stocktakesControllerChangeStateResponseError = (stocktakesControllerChangeStateResponse400 | stocktakesControllerChangeStateResponse401 | stocktakesControllerChangeStateResponse403 | stocktakesControllerChangeStateResponse404 | stocktakesControllerChangeStateResponse409 | stocktakesControllerChangeStateResponse412 | stocktakesControllerChangeStateResponse422 | stocktakesControllerChangeStateResponse429 | stocktakesControllerChangeStateResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerChangeStateUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}/state`
+  return `/api/inventory/stocktakes/${id}/state`
 }
 
 export const stocktakesControllerChangeState = async (id: string,
-    stocktakeStateTransitionDto: StocktakeStateTransitionDto, options?: RequestInit): Promise<stocktakesControllerChangeStateResponse> => {
+    stocktakeStateTransitionDto: StocktakeStateTransitionDto, options?: RequestInit): Promise<stocktakesControllerChangeStateResponseSuccess> => {
   
-  return customFetch<stocktakesControllerChangeStateResponse>(getStocktakesControllerChangeStateUrl(id),
+  return customFetch<stocktakesControllerChangeStateResponseSuccess>(getStocktakesControllerChangeStateUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -264,13 +545,58 @@ export type stocktakesControllerFindLinesResponse200 = {
   data: StocktakesControllerFindLines200
   status: 200
 }
+
+export type stocktakesControllerFindLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerFindLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerFindLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerFindLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerFindLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerFindLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerFindLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerFindLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerFindLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerFindLinesResponseSuccess = (stocktakesControllerFindLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerFindLinesResponse = (stocktakesControllerFindLinesResponseSuccess)
+export type stocktakesControllerFindLinesResponseError = (stocktakesControllerFindLinesResponse400 | stocktakesControllerFindLinesResponse401 | stocktakesControllerFindLinesResponse403 | stocktakesControllerFindLinesResponse404 | stocktakesControllerFindLinesResponse409 | stocktakesControllerFindLinesResponse412 | stocktakesControllerFindLinesResponse422 | stocktakesControllerFindLinesResponse429 | stocktakesControllerFindLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerFindLinesUrl = (id: string,
     params?: StocktakesControllerFindLinesParams,) => {
@@ -285,13 +611,13 @@ export const getStocktakesControllerFindLinesUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/stocktakes/${id}/lines?${stringifiedParams}` : `/inventory/stocktakes/${id}/lines`
+  return stringifiedParams.length > 0 ? `/api/inventory/stocktakes/${id}/lines?${stringifiedParams}` : `/api/inventory/stocktakes/${id}/lines`
 }
 
 export const stocktakesControllerFindLines = async (id: string,
-    params?: StocktakesControllerFindLinesParams, options?: RequestInit): Promise<stocktakesControllerFindLinesResponse> => {
+    params?: StocktakesControllerFindLinesParams, options?: RequestInit): Promise<stocktakesControllerFindLinesResponseSuccess> => {
   
-  return customFetch<stocktakesControllerFindLinesResponse>(getStocktakesControllerFindLinesUrl(id,params),
+  return customFetch<stocktakesControllerFindLinesResponseSuccess>(getStocktakesControllerFindLinesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -309,26 +635,71 @@ export type stocktakesControllerAddUnlistedProductResponse201 = {
   data: StocktakeLineResponseDto
   status: 201
 }
+
+export type stocktakesControllerAddUnlistedProductResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerAddUnlistedProductResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerAddUnlistedProductResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerAddUnlistedProductResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerAddUnlistedProductResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerAddUnlistedProductResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerAddUnlistedProductResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerAddUnlistedProductResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerAddUnlistedProductResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerAddUnlistedProductResponseSuccess = (stocktakesControllerAddUnlistedProductResponse201) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerAddUnlistedProductResponse = (stocktakesControllerAddUnlistedProductResponseSuccess)
+export type stocktakesControllerAddUnlistedProductResponseError = (stocktakesControllerAddUnlistedProductResponse400 | stocktakesControllerAddUnlistedProductResponse401 | stocktakesControllerAddUnlistedProductResponse403 | stocktakesControllerAddUnlistedProductResponse404 | stocktakesControllerAddUnlistedProductResponse409 | stocktakesControllerAddUnlistedProductResponse412 | stocktakesControllerAddUnlistedProductResponse422 | stocktakesControllerAddUnlistedProductResponse429 | stocktakesControllerAddUnlistedProductResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerAddUnlistedProductUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}/lines`
+  return `/api/inventory/stocktakes/${id}/lines`
 }
 
 export const stocktakesControllerAddUnlistedProduct = async (id: string,
-    addStocktakeUnlistedProductDto: AddStocktakeUnlistedProductDto, options?: RequestInit): Promise<stocktakesControllerAddUnlistedProductResponse> => {
+    addStocktakeUnlistedProductDto: AddStocktakeUnlistedProductDto, options?: RequestInit): Promise<stocktakesControllerAddUnlistedProductResponseSuccess> => {
   
-  return customFetch<stocktakesControllerAddUnlistedProductResponse>(getStocktakesControllerAddUnlistedProductUrl(id),
+  return customFetch<stocktakesControllerAddUnlistedProductResponseSuccess>(getStocktakesControllerAddUnlistedProductUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -347,13 +718,58 @@ export type stocktakesControllerUpdateLineResponse200 = {
   data: StocktakeLineResponseDto
   status: 200
 }
+
+export type stocktakesControllerUpdateLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerUpdateLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerUpdateLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerUpdateLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerUpdateLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerUpdateLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerUpdateLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerUpdateLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerUpdateLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerUpdateLineResponseSuccess = (stocktakesControllerUpdateLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerUpdateLineResponse = (stocktakesControllerUpdateLineResponseSuccess)
+export type stocktakesControllerUpdateLineResponseError = (stocktakesControllerUpdateLineResponse400 | stocktakesControllerUpdateLineResponse401 | stocktakesControllerUpdateLineResponse403 | stocktakesControllerUpdateLineResponse404 | stocktakesControllerUpdateLineResponse409 | stocktakesControllerUpdateLineResponse412 | stocktakesControllerUpdateLineResponse422 | stocktakesControllerUpdateLineResponse429 | stocktakesControllerUpdateLineResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerUpdateLineUrl = (id: string,
     lineId: string,) => {
@@ -361,14 +777,14 @@ export const getStocktakesControllerUpdateLineUrl = (id: string,
 
   
 
-  return `/inventory/stocktakes/${id}/lines/${lineId}`
+  return `/api/inventory/stocktakes/${id}/lines/${lineId}`
 }
 
 export const stocktakesControllerUpdateLine = async (id: string,
     lineId: string,
-    updateStocktakeLineDto: UpdateStocktakeLineDto, options?: RequestInit): Promise<stocktakesControllerUpdateLineResponse> => {
+    updateStocktakeLineDto: UpdateStocktakeLineDto, options?: RequestInit): Promise<stocktakesControllerUpdateLineResponseSuccess> => {
   
-  return customFetch<stocktakesControllerUpdateLineResponse>(getStocktakesControllerUpdateLineUrl(id,lineId),
+  return customFetch<stocktakesControllerUpdateLineResponseSuccess>(getStocktakesControllerUpdateLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -387,13 +803,58 @@ export type stocktakesControllerDeleteLineResponse200 = {
   data: StocktakeSuccessResponseDto
   status: 200
 }
+
+export type stocktakesControllerDeleteLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerDeleteLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerDeleteLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerDeleteLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerDeleteLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerDeleteLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerDeleteLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerDeleteLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerDeleteLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerDeleteLineResponseSuccess = (stocktakesControllerDeleteLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerDeleteLineResponse = (stocktakesControllerDeleteLineResponseSuccess)
+export type stocktakesControllerDeleteLineResponseError = (stocktakesControllerDeleteLineResponse400 | stocktakesControllerDeleteLineResponse401 | stocktakesControllerDeleteLineResponse403 | stocktakesControllerDeleteLineResponse404 | stocktakesControllerDeleteLineResponse409 | stocktakesControllerDeleteLineResponse412 | stocktakesControllerDeleteLineResponse422 | stocktakesControllerDeleteLineResponse429 | stocktakesControllerDeleteLineResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerDeleteLineUrl = (id: string,
     lineId: string,) => {
@@ -401,13 +862,13 @@ export const getStocktakesControllerDeleteLineUrl = (id: string,
 
   
 
-  return `/inventory/stocktakes/${id}/lines/${lineId}`
+  return `/api/inventory/stocktakes/${id}/lines/${lineId}`
 }
 
 export const stocktakesControllerDeleteLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<stocktakesControllerDeleteLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<stocktakesControllerDeleteLineResponseSuccess> => {
   
-  return customFetch<stocktakesControllerDeleteLineResponse>(getStocktakesControllerDeleteLineUrl(id,lineId),
+  return customFetch<stocktakesControllerDeleteLineResponseSuccess>(getStocktakesControllerDeleteLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -425,13 +886,58 @@ export type stocktakesControllerFindCountsResponse200 = {
   data: StocktakesControllerFindCounts200
   status: 200
 }
+
+export type stocktakesControllerFindCountsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerFindCountsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerFindCountsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerFindCountsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerFindCountsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerFindCountsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerFindCountsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerFindCountsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerFindCountsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerFindCountsResponseSuccess = (stocktakesControllerFindCountsResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerFindCountsResponse = (stocktakesControllerFindCountsResponseSuccess)
+export type stocktakesControllerFindCountsResponseError = (stocktakesControllerFindCountsResponse400 | stocktakesControllerFindCountsResponse401 | stocktakesControllerFindCountsResponse403 | stocktakesControllerFindCountsResponse404 | stocktakesControllerFindCountsResponse409 | stocktakesControllerFindCountsResponse412 | stocktakesControllerFindCountsResponse422 | stocktakesControllerFindCountsResponse429 | stocktakesControllerFindCountsResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerFindCountsUrl = (id: string,
     params?: StocktakesControllerFindCountsParams,) => {
@@ -446,13 +952,13 @@ export const getStocktakesControllerFindCountsUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/inventory/stocktakes/${id}/counts?${stringifiedParams}` : `/inventory/stocktakes/${id}/counts`
+  return stringifiedParams.length > 0 ? `/api/inventory/stocktakes/${id}/counts?${stringifiedParams}` : `/api/inventory/stocktakes/${id}/counts`
 }
 
 export const stocktakesControllerFindCounts = async (id: string,
-    params?: StocktakesControllerFindCountsParams, options?: RequestInit): Promise<stocktakesControllerFindCountsResponse> => {
+    params?: StocktakesControllerFindCountsParams, options?: RequestInit): Promise<stocktakesControllerFindCountsResponseSuccess> => {
   
-  return customFetch<stocktakesControllerFindCountsResponse>(getStocktakesControllerFindCountsUrl(id,params),
+  return customFetch<stocktakesControllerFindCountsResponseSuccess>(getStocktakesControllerFindCountsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -470,26 +976,71 @@ export type stocktakesControllerRecordCountResponse201 = {
   data: StocktakeLineResponseDto
   status: 201
 }
+
+export type stocktakesControllerRecordCountResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerRecordCountResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerRecordCountResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerRecordCountResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerRecordCountResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerRecordCountResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerRecordCountResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerRecordCountResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerRecordCountResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerRecordCountResponseSuccess = (stocktakesControllerRecordCountResponse201) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerRecordCountResponse = (stocktakesControllerRecordCountResponseSuccess)
+export type stocktakesControllerRecordCountResponseError = (stocktakesControllerRecordCountResponse400 | stocktakesControllerRecordCountResponse401 | stocktakesControllerRecordCountResponse403 | stocktakesControllerRecordCountResponse404 | stocktakesControllerRecordCountResponse409 | stocktakesControllerRecordCountResponse412 | stocktakesControllerRecordCountResponse422 | stocktakesControllerRecordCountResponse429 | stocktakesControllerRecordCountResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerRecordCountUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}/counts`
+  return `/api/inventory/stocktakes/${id}/counts`
 }
 
 export const stocktakesControllerRecordCount = async (id: string,
-    recordStocktakeCountDto: RecordStocktakeCountDto, options?: RequestInit): Promise<stocktakesControllerRecordCountResponse> => {
+    recordStocktakeCountDto: RecordStocktakeCountDto, options?: RequestInit): Promise<stocktakesControllerRecordCountResponseSuccess> => {
   
-  return customFetch<stocktakesControllerRecordCountResponse>(getStocktakesControllerRecordCountUrl(id),
+  return customFetch<stocktakesControllerRecordCountResponseSuccess>(getStocktakesControllerRecordCountUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -508,26 +1059,71 @@ export type stocktakesControllerRecordBatchCountsResponse201 = {
   data: StocktakeLineResponseDto[]
   status: 201
 }
+
+export type stocktakesControllerRecordBatchCountsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerRecordBatchCountsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerRecordBatchCountsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerRecordBatchCountsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerRecordBatchCountsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerRecordBatchCountsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerRecordBatchCountsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerRecordBatchCountsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerRecordBatchCountsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerRecordBatchCountsResponseSuccess = (stocktakesControllerRecordBatchCountsResponse201) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerRecordBatchCountsResponse = (stocktakesControllerRecordBatchCountsResponseSuccess)
+export type stocktakesControllerRecordBatchCountsResponseError = (stocktakesControllerRecordBatchCountsResponse400 | stocktakesControllerRecordBatchCountsResponse401 | stocktakesControllerRecordBatchCountsResponse403 | stocktakesControllerRecordBatchCountsResponse404 | stocktakesControllerRecordBatchCountsResponse409 | stocktakesControllerRecordBatchCountsResponse412 | stocktakesControllerRecordBatchCountsResponse422 | stocktakesControllerRecordBatchCountsResponse429 | stocktakesControllerRecordBatchCountsResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerRecordBatchCountsUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}/counts/batch`
+  return `/api/inventory/stocktakes/${id}/counts/batch`
 }
 
 export const stocktakesControllerRecordBatchCounts = async (id: string,
-    batchRecordStocktakeCountsDto: BatchRecordStocktakeCountsDto, options?: RequestInit): Promise<stocktakesControllerRecordBatchCountsResponse> => {
+    batchRecordStocktakeCountsDto: BatchRecordStocktakeCountsDto, options?: RequestInit): Promise<stocktakesControllerRecordBatchCountsResponseSuccess> => {
   
-  return customFetch<stocktakesControllerRecordBatchCountsResponse>(getStocktakesControllerRecordBatchCountsUrl(id),
+  return customFetch<stocktakesControllerRecordBatchCountsResponseSuccess>(getStocktakesControllerRecordBatchCountsUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -546,13 +1142,58 @@ export type stocktakesControllerMarkBinEmptyResponse200 = {
   data: StocktakeSuccessResponseDto
   status: 200
 }
+
+export type stocktakesControllerMarkBinEmptyResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerMarkBinEmptyResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerMarkBinEmptyResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerMarkBinEmptyResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerMarkBinEmptyResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerMarkBinEmptyResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerMarkBinEmptyResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerMarkBinEmptyResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerMarkBinEmptyResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerMarkBinEmptyResponseSuccess = (stocktakesControllerMarkBinEmptyResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerMarkBinEmptyResponse = (stocktakesControllerMarkBinEmptyResponseSuccess)
+export type stocktakesControllerMarkBinEmptyResponseError = (stocktakesControllerMarkBinEmptyResponse400 | stocktakesControllerMarkBinEmptyResponse401 | stocktakesControllerMarkBinEmptyResponse403 | stocktakesControllerMarkBinEmptyResponse404 | stocktakesControllerMarkBinEmptyResponse409 | stocktakesControllerMarkBinEmptyResponse412 | stocktakesControllerMarkBinEmptyResponse422 | stocktakesControllerMarkBinEmptyResponse429 | stocktakesControllerMarkBinEmptyResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerMarkBinEmptyUrl = (id: string,
     binId: string,) => {
@@ -560,14 +1201,14 @@ export const getStocktakesControllerMarkBinEmptyUrl = (id: string,
 
   
 
-  return `/inventory/stocktakes/${id}/bins/${binId}/mark-empty`
+  return `/api/inventory/stocktakes/${id}/bins/${binId}/mark-empty`
 }
 
 export const stocktakesControllerMarkBinEmpty = async (id: string,
     binId: string,
-    markStocktakeBinEmptyDto: MarkStocktakeBinEmptyDto, options?: RequestInit): Promise<stocktakesControllerMarkBinEmptyResponse> => {
+    markStocktakeBinEmptyDto: MarkStocktakeBinEmptyDto, options?: RequestInit): Promise<stocktakesControllerMarkBinEmptyResponseSuccess> => {
   
-  return customFetch<stocktakesControllerMarkBinEmptyResponse>(getStocktakesControllerMarkBinEmptyUrl(id,binId),
+  return customFetch<stocktakesControllerMarkBinEmptyResponseSuccess>(getStocktakesControllerMarkBinEmptyUrl(id,binId),
   {      
     ...options,
     method: 'POST',
@@ -586,26 +1227,71 @@ export type stocktakesControllerSubmitResponse200 = {
   data: StocktakeSuccessResponseDto
   status: 200
 }
+
+export type stocktakesControllerSubmitResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type stocktakesControllerSubmitResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type stocktakesControllerSubmitResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type stocktakesControllerSubmitResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type stocktakesControllerSubmitResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type stocktakesControllerSubmitResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type stocktakesControllerSubmitResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type stocktakesControllerSubmitResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type stocktakesControllerSubmitResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type stocktakesControllerSubmitResponseSuccess = (stocktakesControllerSubmitResponse200) & {
   headers: Headers;
 };
-;
-
-export type stocktakesControllerSubmitResponse = (stocktakesControllerSubmitResponseSuccess)
+export type stocktakesControllerSubmitResponseError = (stocktakesControllerSubmitResponse400 | stocktakesControllerSubmitResponse401 | stocktakesControllerSubmitResponse403 | stocktakesControllerSubmitResponse404 | stocktakesControllerSubmitResponse409 | stocktakesControllerSubmitResponse412 | stocktakesControllerSubmitResponse422 | stocktakesControllerSubmitResponse429 | stocktakesControllerSubmitResponse500) & {
+  headers: Headers;
+};
 
 export const getStocktakesControllerSubmitUrl = (id: string,) => {
 
 
   
 
-  return `/inventory/stocktakes/${id}/submit`
+  return `/api/inventory/stocktakes/${id}/submit`
 }
 
 export const stocktakesControllerSubmit = async (id: string,
-    submitStocktakeDto: SubmitStocktakeDto, options?: RequestInit): Promise<stocktakesControllerSubmitResponse> => {
+    submitStocktakeDto: SubmitStocktakeDto, options?: RequestInit): Promise<stocktakesControllerSubmitResponseSuccess> => {
   
-  return customFetch<stocktakesControllerSubmitResponse>(getStocktakesControllerSubmitUrl(id),
+  return customFetch<stocktakesControllerSubmitResponseSuccess>(getStocktakesControllerSubmitUrl(id),
   {      
     ...options,
     method: 'POST',

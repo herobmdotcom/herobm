@@ -3,16 +3,18 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateOpportunityContactDto,
   CreateOpportunityDto,
   CreateOpportunityNoteDto,
   CreateOpportunityOrganizationDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   OpportunitiesControllerFindAll200,
   OpportunitiesControllerFindAllParams,
+  OpportunitiesControllerFindOneParams,
+  OpportunitiesControllerGetNotesParams,
   OpportunityNoteResponseDto,
   OpportunityResponseDto,
   SuccessResponseDto,
@@ -31,25 +33,70 @@ export type opportunitiesControllerCreateResponse201 = {
   data: OpportunityResponseDto
   status: 201
 }
+
+export type opportunitiesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerCreateResponseSuccess = (opportunitiesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerCreateResponse = (opportunitiesControllerCreateResponseSuccess)
+export type opportunitiesControllerCreateResponseError = (opportunitiesControllerCreateResponse400 | opportunitiesControllerCreateResponse401 | opportunitiesControllerCreateResponse403 | opportunitiesControllerCreateResponse404 | opportunitiesControllerCreateResponse409 | opportunitiesControllerCreateResponse412 | opportunitiesControllerCreateResponse422 | opportunitiesControllerCreateResponse429 | opportunitiesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerCreateUrl = () => {
 
 
   
 
-  return `/opportunities`
+  return `/api/opportunities`
 }
 
-export const opportunitiesControllerCreate = async (createOpportunityDto: CreateOpportunityDto, options?: RequestInit): Promise<opportunitiesControllerCreateResponse> => {
+export const opportunitiesControllerCreate = async (createOpportunityDto: CreateOpportunityDto, options?: RequestInit): Promise<opportunitiesControllerCreateResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerCreateResponse>(getOpportunitiesControllerCreateUrl(),
+  return customFetch<opportunitiesControllerCreateResponseSuccess>(getOpportunitiesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -68,13 +115,58 @@ export type opportunitiesControllerFindAllResponse200 = {
   data: OpportunitiesControllerFindAll200
   status: 200
 }
+
+export type opportunitiesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerFindAllResponseSuccess = (opportunitiesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerFindAllResponse = (opportunitiesControllerFindAllResponseSuccess)
+export type opportunitiesControllerFindAllResponseError = (opportunitiesControllerFindAllResponse400 | opportunitiesControllerFindAllResponse401 | opportunitiesControllerFindAllResponse403 | opportunitiesControllerFindAllResponse404 | opportunitiesControllerFindAllResponse409 | opportunitiesControllerFindAllResponse412 | opportunitiesControllerFindAllResponse422 | opportunitiesControllerFindAllResponse429 | opportunitiesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerFindAllUrl = (params?: OpportunitiesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -88,12 +180,12 @@ export const getOpportunitiesControllerFindAllUrl = (params?: OpportunitiesContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/opportunities?${stringifiedParams}` : `/opportunities`
+  return stringifiedParams.length > 0 ? `/api/opportunities?${stringifiedParams}` : `/api/opportunities`
 }
 
-export const opportunitiesControllerFindAll = async (params?: OpportunitiesControllerFindAllParams, options?: RequestInit): Promise<opportunitiesControllerFindAllResponse> => {
+export const opportunitiesControllerFindAll = async (params?: OpportunitiesControllerFindAllParams, options?: RequestInit): Promise<opportunitiesControllerFindAllResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerFindAllResponse>(getOpportunitiesControllerFindAllUrl(params),
+  return customFetch<opportunitiesControllerFindAllResponseSuccess>(getOpportunitiesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -111,25 +203,79 @@ export type opportunitiesControllerFindOneResponse200 = {
   data: OpportunityResponseDto
   status: 200
 }
+
+export type opportunitiesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerFindOneResponseSuccess = (opportunitiesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type opportunitiesControllerFindOneResponseError = (opportunitiesControllerFindOneResponse400 | opportunitiesControllerFindOneResponse401 | opportunitiesControllerFindOneResponse403 | opportunitiesControllerFindOneResponse404 | opportunitiesControllerFindOneResponse409 | opportunitiesControllerFindOneResponse412 | opportunitiesControllerFindOneResponse422 | opportunitiesControllerFindOneResponse429 | opportunitiesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type opportunitiesControllerFindOneResponse = (opportunitiesControllerFindOneResponseSuccess)
+export const getOpportunitiesControllerFindOneUrl = (id: string,
+    params?: OpportunitiesControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOpportunitiesControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/opportunities/${id}`
+  return stringifiedParams.length > 0 ? `/api/opportunities/${id}?${stringifiedParams}` : `/api/opportunities/${id}`
 }
 
-export const opportunitiesControllerFindOne = async (id: string, options?: RequestInit): Promise<opportunitiesControllerFindOneResponse> => {
+export const opportunitiesControllerFindOne = async (id: string,
+    params?: OpportunitiesControllerFindOneParams, options?: RequestInit): Promise<opportunitiesControllerFindOneResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerFindOneResponse>(getOpportunitiesControllerFindOneUrl(id),
+  return customFetch<opportunitiesControllerFindOneResponseSuccess>(getOpportunitiesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -147,26 +293,71 @@ export type opportunitiesControllerUpdateResponse200 = {
   data: OpportunityResponseDto
   status: 200
 }
+
+export type opportunitiesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerUpdateResponseSuccess = (opportunitiesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerUpdateResponse = (opportunitiesControllerUpdateResponseSuccess)
+export type opportunitiesControllerUpdateResponseError = (opportunitiesControllerUpdateResponse400 | opportunitiesControllerUpdateResponse401 | opportunitiesControllerUpdateResponse403 | opportunitiesControllerUpdateResponse404 | opportunitiesControllerUpdateResponse409 | opportunitiesControllerUpdateResponse412 | opportunitiesControllerUpdateResponse422 | opportunitiesControllerUpdateResponse429 | opportunitiesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}`
+  return `/api/opportunities/${id}`
 }
 
 export const opportunitiesControllerUpdate = async (id: string,
-    updateOpportunityDto: UpdateOpportunityDto, options?: RequestInit): Promise<opportunitiesControllerUpdateResponse> => {
+    updateOpportunityDto: UpdateOpportunityDto, options?: RequestInit): Promise<opportunitiesControllerUpdateResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerUpdateResponse>(getOpportunitiesControllerUpdateUrl(id),
+  return customFetch<opportunitiesControllerUpdateResponseSuccess>(getOpportunitiesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -185,25 +376,70 @@ export type opportunitiesControllerRemoveResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerRemoveResponseSuccess = (opportunitiesControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerRemoveResponse = (opportunitiesControllerRemoveResponseSuccess)
+export type opportunitiesControllerRemoveResponseError = (opportunitiesControllerRemoveResponse400 | opportunitiesControllerRemoveResponse401 | opportunitiesControllerRemoveResponse403 | opportunitiesControllerRemoveResponse404 | opportunitiesControllerRemoveResponse409 | opportunitiesControllerRemoveResponse412 | opportunitiesControllerRemoveResponse422 | opportunitiesControllerRemoveResponse429 | opportunitiesControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}`
+  return `/api/opportunities/${id}`
 }
 
-export const opportunitiesControllerRemove = async (id: string, options?: RequestInit): Promise<opportunitiesControllerRemoveResponse> => {
+export const opportunitiesControllerRemove = async (id: string, options?: RequestInit): Promise<opportunitiesControllerRemoveResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerRemoveResponse>(getOpportunitiesControllerRemoveUrl(id),
+  return customFetch<opportunitiesControllerRemoveResponseSuccess>(getOpportunitiesControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -222,36 +458,74 @@ export type opportunitiesControllerArchiveResponse200 = {
   status: 200
 }
 
-export type opportunitiesControllerArchiveResponse201 = {
-  data: OpportunityResponseDto
-  status: 201
+export type opportunitiesControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type opportunitiesControllerArchiveResponseSuccess = (opportunitiesControllerArchiveResponse200 | opportunitiesControllerArchiveResponse201) & {
+export type opportunitiesControllerArchiveResponseSuccess = (opportunitiesControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerArchiveResponse = (opportunitiesControllerArchiveResponseSuccess)
+export type opportunitiesControllerArchiveResponseError = (opportunitiesControllerArchiveResponse400 | opportunitiesControllerArchiveResponse401 | opportunitiesControllerArchiveResponse403 | opportunitiesControllerArchiveResponse404 | opportunitiesControllerArchiveResponse409 | opportunitiesControllerArchiveResponse412 | opportunitiesControllerArchiveResponse422 | opportunitiesControllerArchiveResponse429 | opportunitiesControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}/archive`
+  return `/api/opportunities/${id}/archive`
 }
 
-export const opportunitiesControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<opportunitiesControllerArchiveResponse> => {
+export const opportunitiesControllerArchive = async (id: string, options?: RequestInit): Promise<opportunitiesControllerArchiveResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerArchiveResponse>(getOpportunitiesControllerArchiveUrl(id),
+  return customFetch<opportunitiesControllerArchiveResponseSuccess>(getOpportunitiesControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -265,36 +539,74 @@ export type opportunitiesControllerUnarchiveResponse200 = {
   status: 200
 }
 
-export type opportunitiesControllerUnarchiveResponse201 = {
-  data: OpportunityResponseDto
-  status: 201
+export type opportunitiesControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type opportunitiesControllerUnarchiveResponseSuccess = (opportunitiesControllerUnarchiveResponse200 | opportunitiesControllerUnarchiveResponse201) & {
+export type opportunitiesControllerUnarchiveResponseSuccess = (opportunitiesControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerUnarchiveResponse = (opportunitiesControllerUnarchiveResponseSuccess)
+export type opportunitiesControllerUnarchiveResponseError = (opportunitiesControllerUnarchiveResponse400 | opportunitiesControllerUnarchiveResponse401 | opportunitiesControllerUnarchiveResponse403 | opportunitiesControllerUnarchiveResponse404 | opportunitiesControllerUnarchiveResponse409 | opportunitiesControllerUnarchiveResponse412 | opportunitiesControllerUnarchiveResponse422 | opportunitiesControllerUnarchiveResponse429 | opportunitiesControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}/unarchive`
+  return `/api/opportunities/${id}/unarchive`
 }
 
-export const opportunitiesControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<opportunitiesControllerUnarchiveResponse> => {
+export const opportunitiesControllerUnarchive = async (id: string, options?: RequestInit): Promise<opportunitiesControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerUnarchiveResponse>(getOpportunitiesControllerUnarchiveUrl(id),
+  return customFetch<opportunitiesControllerUnarchiveResponseSuccess>(getOpportunitiesControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -307,26 +619,71 @@ export type opportunitiesControllerAddNoteResponse201 = {
   data: OpportunityNoteResponseDto
   status: 201
 }
+
+export type opportunitiesControllerAddNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerAddNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerAddNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerAddNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerAddNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerAddNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerAddNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerAddNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerAddNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerAddNoteResponseSuccess = (opportunitiesControllerAddNoteResponse201) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerAddNoteResponse = (opportunitiesControllerAddNoteResponseSuccess)
+export type opportunitiesControllerAddNoteResponseError = (opportunitiesControllerAddNoteResponse400 | opportunitiesControllerAddNoteResponse401 | opportunitiesControllerAddNoteResponse403 | opportunitiesControllerAddNoteResponse404 | opportunitiesControllerAddNoteResponse409 | opportunitiesControllerAddNoteResponse412 | opportunitiesControllerAddNoteResponse422 | opportunitiesControllerAddNoteResponse429 | opportunitiesControllerAddNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerAddNoteUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}/notes`
+  return `/api/opportunities/${id}/notes`
 }
 
 export const opportunitiesControllerAddNote = async (id: string,
-    createOpportunityNoteDto: CreateOpportunityNoteDto, options?: RequestInit): Promise<opportunitiesControllerAddNoteResponse> => {
+    createOpportunityNoteDto: CreateOpportunityNoteDto, options?: RequestInit): Promise<opportunitiesControllerAddNoteResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerAddNoteResponse>(getOpportunitiesControllerAddNoteUrl(id),
+  return customFetch<opportunitiesControllerAddNoteResponseSuccess>(getOpportunitiesControllerAddNoteUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -345,25 +702,79 @@ export type opportunitiesControllerGetNotesResponse200 = {
   data: OpportunityNoteResponseDto[]
   status: 200
 }
+
+export type opportunitiesControllerGetNotesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerGetNotesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerGetNotesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerGetNotesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerGetNotesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerGetNotesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerGetNotesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerGetNotesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerGetNotesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerGetNotesResponseSuccess = (opportunitiesControllerGetNotesResponse200) & {
   headers: Headers;
 };
-;
+export type opportunitiesControllerGetNotesResponseError = (opportunitiesControllerGetNotesResponse400 | opportunitiesControllerGetNotesResponse401 | opportunitiesControllerGetNotesResponse403 | opportunitiesControllerGetNotesResponse404 | opportunitiesControllerGetNotesResponse409 | opportunitiesControllerGetNotesResponse412 | opportunitiesControllerGetNotesResponse422 | opportunitiesControllerGetNotesResponse429 | opportunitiesControllerGetNotesResponse500) & {
+  headers: Headers;
+};
 
-export type opportunitiesControllerGetNotesResponse = (opportunitiesControllerGetNotesResponseSuccess)
+export const getOpportunitiesControllerGetNotesUrl = (id: string,
+    params?: OpportunitiesControllerGetNotesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getOpportunitiesControllerGetNotesUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/opportunities/${id}/notes`
+  return stringifiedParams.length > 0 ? `/api/opportunities/${id}/notes?${stringifiedParams}` : `/api/opportunities/${id}/notes`
 }
 
-export const opportunitiesControllerGetNotes = async (id: string, options?: RequestInit): Promise<opportunitiesControllerGetNotesResponse> => {
+export const opportunitiesControllerGetNotes = async (id: string,
+    params?: OpportunitiesControllerGetNotesParams, options?: RequestInit): Promise<opportunitiesControllerGetNotesResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerGetNotesResponse>(getOpportunitiesControllerGetNotesUrl(id),
+  return customFetch<opportunitiesControllerGetNotesResponseSuccess>(getOpportunitiesControllerGetNotesUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -381,13 +792,58 @@ export type opportunitiesControllerDeleteNoteResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerDeleteNoteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerDeleteNoteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerDeleteNoteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerDeleteNoteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerDeleteNoteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerDeleteNoteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerDeleteNoteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerDeleteNoteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerDeleteNoteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerDeleteNoteResponseSuccess = (opportunitiesControllerDeleteNoteResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerDeleteNoteResponse = (opportunitiesControllerDeleteNoteResponseSuccess)
+export type opportunitiesControllerDeleteNoteResponseError = (opportunitiesControllerDeleteNoteResponse400 | opportunitiesControllerDeleteNoteResponse401 | opportunitiesControllerDeleteNoteResponse403 | opportunitiesControllerDeleteNoteResponse404 | opportunitiesControllerDeleteNoteResponse409 | opportunitiesControllerDeleteNoteResponse412 | opportunitiesControllerDeleteNoteResponse422 | opportunitiesControllerDeleteNoteResponse429 | opportunitiesControllerDeleteNoteResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerDeleteNoteUrl = (id: string,
     noteId: string,) => {
@@ -395,13 +851,13 @@ export const getOpportunitiesControllerDeleteNoteUrl = (id: string,
 
   
 
-  return `/opportunities/${id}/notes/${noteId}`
+  return `/api/opportunities/${id}/notes/${noteId}`
 }
 
 export const opportunitiesControllerDeleteNote = async (id: string,
-    noteId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteNoteResponse> => {
+    noteId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteNoteResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerDeleteNoteResponse>(getOpportunitiesControllerDeleteNoteUrl(id,noteId),
+  return customFetch<opportunitiesControllerDeleteNoteResponseSuccess>(getOpportunitiesControllerDeleteNoteUrl(id,noteId),
   {      
     ...options,
     method: 'DELETE'
@@ -419,26 +875,71 @@ export type opportunitiesControllerAddContactResponse201 = {
   data: SuccessResponseDto
   status: 201
 }
+
+export type opportunitiesControllerAddContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerAddContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerAddContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerAddContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerAddContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerAddContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerAddContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerAddContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerAddContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerAddContactResponseSuccess = (opportunitiesControllerAddContactResponse201) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerAddContactResponse = (opportunitiesControllerAddContactResponseSuccess)
+export type opportunitiesControllerAddContactResponseError = (opportunitiesControllerAddContactResponse400 | opportunitiesControllerAddContactResponse401 | opportunitiesControllerAddContactResponse403 | opportunitiesControllerAddContactResponse404 | opportunitiesControllerAddContactResponse409 | opportunitiesControllerAddContactResponse412 | opportunitiesControllerAddContactResponse422 | opportunitiesControllerAddContactResponse429 | opportunitiesControllerAddContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerAddContactUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}/contacts`
+  return `/api/opportunities/${id}/contacts`
 }
 
 export const opportunitiesControllerAddContact = async (id: string,
-    createOpportunityContactDto: CreateOpportunityContactDto, options?: RequestInit): Promise<opportunitiesControllerAddContactResponse> => {
+    createOpportunityContactDto: CreateOpportunityContactDto, options?: RequestInit): Promise<opportunitiesControllerAddContactResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerAddContactResponse>(getOpportunitiesControllerAddContactUrl(id),
+  return customFetch<opportunitiesControllerAddContactResponseSuccess>(getOpportunitiesControllerAddContactUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -457,13 +958,58 @@ export type opportunitiesControllerUpdateContactResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerUpdateContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerUpdateContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerUpdateContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerUpdateContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerUpdateContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerUpdateContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerUpdateContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerUpdateContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerUpdateContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerUpdateContactResponseSuccess = (opportunitiesControllerUpdateContactResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerUpdateContactResponse = (opportunitiesControllerUpdateContactResponseSuccess)
+export type opportunitiesControllerUpdateContactResponseError = (opportunitiesControllerUpdateContactResponse400 | opportunitiesControllerUpdateContactResponse401 | opportunitiesControllerUpdateContactResponse403 | opportunitiesControllerUpdateContactResponse404 | opportunitiesControllerUpdateContactResponse409 | opportunitiesControllerUpdateContactResponse412 | opportunitiesControllerUpdateContactResponse422 | opportunitiesControllerUpdateContactResponse429 | opportunitiesControllerUpdateContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerUpdateContactUrl = (id: string,
     contactId: string,) => {
@@ -471,14 +1017,14 @@ export const getOpportunitiesControllerUpdateContactUrl = (id: string,
 
   
 
-  return `/opportunities/${id}/contacts/${contactId}`
+  return `/api/opportunities/${id}/contacts/${contactId}`
 }
 
 export const opportunitiesControllerUpdateContact = async (id: string,
     contactId: string,
-    updateOpportunityContactDto: UpdateOpportunityContactDto, options?: RequestInit): Promise<opportunitiesControllerUpdateContactResponse> => {
+    updateOpportunityContactDto: UpdateOpportunityContactDto, options?: RequestInit): Promise<opportunitiesControllerUpdateContactResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerUpdateContactResponse>(getOpportunitiesControllerUpdateContactUrl(id,contactId),
+  return customFetch<opportunitiesControllerUpdateContactResponseSuccess>(getOpportunitiesControllerUpdateContactUrl(id,contactId),
   {      
     ...options,
     method: 'PATCH',
@@ -497,13 +1043,58 @@ export type opportunitiesControllerDeleteContactResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerDeleteContactResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerDeleteContactResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerDeleteContactResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerDeleteContactResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerDeleteContactResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerDeleteContactResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerDeleteContactResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerDeleteContactResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerDeleteContactResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerDeleteContactResponseSuccess = (opportunitiesControllerDeleteContactResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerDeleteContactResponse = (opportunitiesControllerDeleteContactResponseSuccess)
+export type opportunitiesControllerDeleteContactResponseError = (opportunitiesControllerDeleteContactResponse400 | opportunitiesControllerDeleteContactResponse401 | opportunitiesControllerDeleteContactResponse403 | opportunitiesControllerDeleteContactResponse404 | opportunitiesControllerDeleteContactResponse409 | opportunitiesControllerDeleteContactResponse412 | opportunitiesControllerDeleteContactResponse422 | opportunitiesControllerDeleteContactResponse429 | opportunitiesControllerDeleteContactResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerDeleteContactUrl = (id: string,
     contactId: string,) => {
@@ -511,13 +1102,13 @@ export const getOpportunitiesControllerDeleteContactUrl = (id: string,
 
   
 
-  return `/opportunities/${id}/contacts/${contactId}`
+  return `/api/opportunities/${id}/contacts/${contactId}`
 }
 
 export const opportunitiesControllerDeleteContact = async (id: string,
-    contactId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteContactResponse> => {
+    contactId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteContactResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerDeleteContactResponse>(getOpportunitiesControllerDeleteContactUrl(id,contactId),
+  return customFetch<opportunitiesControllerDeleteContactResponseSuccess>(getOpportunitiesControllerDeleteContactUrl(id,contactId),
   {      
     ...options,
     method: 'DELETE'
@@ -535,26 +1126,71 @@ export type opportunitiesControllerAddOrganizationResponse201 = {
   data: SuccessResponseDto
   status: 201
 }
+
+export type opportunitiesControllerAddOrganizationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerAddOrganizationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerAddOrganizationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerAddOrganizationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerAddOrganizationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerAddOrganizationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerAddOrganizationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerAddOrganizationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerAddOrganizationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerAddOrganizationResponseSuccess = (opportunitiesControllerAddOrganizationResponse201) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerAddOrganizationResponse = (opportunitiesControllerAddOrganizationResponseSuccess)
+export type opportunitiesControllerAddOrganizationResponseError = (opportunitiesControllerAddOrganizationResponse400 | opportunitiesControllerAddOrganizationResponse401 | opportunitiesControllerAddOrganizationResponse403 | opportunitiesControllerAddOrganizationResponse404 | opportunitiesControllerAddOrganizationResponse409 | opportunitiesControllerAddOrganizationResponse412 | opportunitiesControllerAddOrganizationResponse422 | opportunitiesControllerAddOrganizationResponse429 | opportunitiesControllerAddOrganizationResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerAddOrganizationUrl = (id: string,) => {
 
 
   
 
-  return `/opportunities/${id}/organizations`
+  return `/api/opportunities/${id}/organizations`
 }
 
 export const opportunitiesControllerAddOrganization = async (id: string,
-    createOpportunityOrganizationDto: CreateOpportunityOrganizationDto, options?: RequestInit): Promise<opportunitiesControllerAddOrganizationResponse> => {
+    createOpportunityOrganizationDto: CreateOpportunityOrganizationDto, options?: RequestInit): Promise<opportunitiesControllerAddOrganizationResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerAddOrganizationResponse>(getOpportunitiesControllerAddOrganizationUrl(id),
+  return customFetch<opportunitiesControllerAddOrganizationResponseSuccess>(getOpportunitiesControllerAddOrganizationUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -573,13 +1209,58 @@ export type opportunitiesControllerUpdateOrganizationResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerUpdateOrganizationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerUpdateOrganizationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerUpdateOrganizationResponseSuccess = (opportunitiesControllerUpdateOrganizationResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerUpdateOrganizationResponse = (opportunitiesControllerUpdateOrganizationResponseSuccess)
+export type opportunitiesControllerUpdateOrganizationResponseError = (opportunitiesControllerUpdateOrganizationResponse400 | opportunitiesControllerUpdateOrganizationResponse401 | opportunitiesControllerUpdateOrganizationResponse403 | opportunitiesControllerUpdateOrganizationResponse404 | opportunitiesControllerUpdateOrganizationResponse409 | opportunitiesControllerUpdateOrganizationResponse412 | opportunitiesControllerUpdateOrganizationResponse422 | opportunitiesControllerUpdateOrganizationResponse429 | opportunitiesControllerUpdateOrganizationResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerUpdateOrganizationUrl = (id: string,
     organizationId: string,) => {
@@ -587,14 +1268,14 @@ export const getOpportunitiesControllerUpdateOrganizationUrl = (id: string,
 
   
 
-  return `/opportunities/${id}/organizations/${organizationId}`
+  return `/api/opportunities/${id}/organizations/${organizationId}`
 }
 
 export const opportunitiesControllerUpdateOrganization = async (id: string,
     organizationId: string,
-    updateOpportunityOrganizationDto: UpdateOpportunityOrganizationDto, options?: RequestInit): Promise<opportunitiesControllerUpdateOrganizationResponse> => {
+    updateOpportunityOrganizationDto: UpdateOpportunityOrganizationDto, options?: RequestInit): Promise<opportunitiesControllerUpdateOrganizationResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerUpdateOrganizationResponse>(getOpportunitiesControllerUpdateOrganizationUrl(id,organizationId),
+  return customFetch<opportunitiesControllerUpdateOrganizationResponseSuccess>(getOpportunitiesControllerUpdateOrganizationUrl(id,organizationId),
   {      
     ...options,
     method: 'PATCH',
@@ -613,13 +1294,58 @@ export type opportunitiesControllerDeleteOrganizationResponse200 = {
   data: SuccessResponseDto
   status: 200
 }
+
+export type opportunitiesControllerDeleteOrganizationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type opportunitiesControllerDeleteOrganizationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type opportunitiesControllerDeleteOrganizationResponseSuccess = (opportunitiesControllerDeleteOrganizationResponse200) & {
   headers: Headers;
 };
-;
-
-export type opportunitiesControllerDeleteOrganizationResponse = (opportunitiesControllerDeleteOrganizationResponseSuccess)
+export type opportunitiesControllerDeleteOrganizationResponseError = (opportunitiesControllerDeleteOrganizationResponse400 | opportunitiesControllerDeleteOrganizationResponse401 | opportunitiesControllerDeleteOrganizationResponse403 | opportunitiesControllerDeleteOrganizationResponse404 | opportunitiesControllerDeleteOrganizationResponse409 | opportunitiesControllerDeleteOrganizationResponse412 | opportunitiesControllerDeleteOrganizationResponse422 | opportunitiesControllerDeleteOrganizationResponse429 | opportunitiesControllerDeleteOrganizationResponse500) & {
+  headers: Headers;
+};
 
 export const getOpportunitiesControllerDeleteOrganizationUrl = (id: string,
     organizationId: string,) => {
@@ -627,13 +1353,13 @@ export const getOpportunitiesControllerDeleteOrganizationUrl = (id: string,
 
   
 
-  return `/opportunities/${id}/organizations/${organizationId}`
+  return `/api/opportunities/${id}/organizations/${organizationId}`
 }
 
 export const opportunitiesControllerDeleteOrganization = async (id: string,
-    organizationId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteOrganizationResponse> => {
+    organizationId: string, options?: RequestInit): Promise<opportunitiesControllerDeleteOrganizationResponseSuccess> => {
   
-  return customFetch<opportunitiesControllerDeleteOrganizationResponse>(getOpportunitiesControllerDeleteOrganizationUrl(id,organizationId),
+  return customFetch<opportunitiesControllerDeleteOrganizationResponseSuccess>(getOpportunitiesControllerDeleteOrganizationUrl(id,organizationId),
   {      
     ...options,
     method: 'DELETE'

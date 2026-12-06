@@ -66,7 +66,7 @@ Before running the installer, ensure your host machine or virtual server meets t
 The automated installer (`make fast-install`) will automatically detect, install, and configure missing prerequisites. If configuring in an offline or air-gapped environment:
 - **Container Engine**: [Podman](https://podman.io) 4.5+ (recommended, rootless) or [Docker](https://docker.com) 24+ / Docker Compose v2.
 - **Node.js**: `v20.12.0` or higher (Active LTS).
-- **Python**: Python `3.10`+ (for data ingestion pipelines).
+- **Python**: Python `3.11`+ (for data ingestion pipelines).
 - **Typst**: `v0.11.0`+ (for high-speed PDF rendering).
 - **Make**: GNU Make 4.0+ (standard on Linux/macOS, installed via `scripts\setup.ps1` on Windows).
 

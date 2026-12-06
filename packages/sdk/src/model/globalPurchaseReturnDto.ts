@@ -3,22 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { PurchaseReturnLineResponseDto } from './purchaseReturnLineResponseDto';
 import type { GlobalPurchaseReturnDtoShipmentsItem } from './globalPurchaseReturnDtoShipmentsItem';
 import type { GlobalPurchaseReturnDtoShipmentLinesItem } from './globalPurchaseReturnDtoShipmentLinesItem';
 
 export interface GlobalPurchaseReturnDto {
-  orderNumber?: string;
-  vendorName?: string;
-  vendorId?: string;
-  vendorCode?: string;
-  currencyCode?: string;
-  debitNoteId?: string;
-  debitNoteNumber?: string;
-  debitNoteState?: string;
-  debitNoteTotalAmount?: string;
   returnId: string;
   returnNumber: string;
   purchaseOrderId: string;
@@ -34,4 +25,22 @@ export interface GlobalPurchaseReturnDto {
   lines?: PurchaseReturnLineResponseDto[];
   shipments?: GlobalPurchaseReturnDtoShipmentsItem[];
   shipmentLines?: GlobalPurchaseReturnDtoShipmentLinesItem[];
+  /** @nullable */
+  orderNumber?: string | null;
+  /** @nullable */
+  vendorName?: string | null;
+  /** @nullable */
+  vendorId?: string | null;
+  /** @nullable */
+  vendorCode?: string | null;
+  /** @nullable */
+  currencyCode?: string | null;
+  /** @nullable */
+  debitNoteId?: string | null;
+  /** @nullable */
+  debitNoteNumber?: string | null;
+  /** @nullable */
+  debitNoteState?: string | null;
+  /** @nullable */
+  debitNoteTotalAmount?: string | null;
 }

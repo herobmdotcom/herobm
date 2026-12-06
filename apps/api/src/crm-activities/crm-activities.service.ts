@@ -24,8 +24,12 @@ import {
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
+  assertNullableIsoTimestamp,
+  assertValidIsoTimestamp,
+  assertValidUuid,
   PaginatedResponse,
-  parsePagination,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -189,8 +193,8 @@ export class CrmActivitiesService {
       typeof currentUser === 'string' ? currentUser : currentUser?.userId;
     const currentUserRole =
       typeof currentUser === 'object' ? currentUser?.role : undefined;
-    const { page, limit, cursor, direction, searchTerm } =
-      parsePagination(query);
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
 
     const conditions = [];
 
@@ -298,6 +302,9 @@ export class CrmActivitiesService {
         organizationId: crmActivities.organizationId,
         opportunityId: crmActivities.opportunityId,
         dueDate: crmActivities.dueDate,
+        dueDateCursor: sql<
+          string | null
+        >`CASE WHEN ${crmActivities.dueDate} IS NULL THEN NULL ELSE to_char(${crmActivities.dueDate} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') END`,
         assignedToUserId: crmActivities.assignedToUserId,
         completedAt: crmActivities.completedAt,
         completedByUserId: crmActivities.completedByUserId,
@@ -305,6 +312,7 @@ export class CrmActivitiesService {
         createdById: crmActivities.createdById,
         createdOn: crmActivities.createdOn,
         modifiedOn: crmActivities.modifiedOn,
+        modifiedOnCursor: sql<string>`to_char(${crmActivities.modifiedOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         organizationName: organizations.name,
         opportunityName: opportunities.name,
         assignedToName: sql<
@@ -335,6 +343,16 @@ export class CrmActivitiesService {
     const isDueDateSort =
       query?.sort === 'dueDate' || query?.myTasks === 'true';
 
+    const validatedCursor = isDueDateSort
+      ? validateCursor(cursor, {
+          dueDate: assertNullableIsoTimestamp,
+          activityId: assertValidUuid,
+        })
+      : validateCursor(cursor, {
+          modifiedOn: assertValidIsoTimestamp,
+          activityId: assertValidUuid,
+        });
+
     const {
       data: rows,
       nextCursor,
@@ -342,22 +360,19 @@ export class CrmActivitiesService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        modifiedOn?: string;
-        dueDate?: string | null;
-        activityId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         if (isDueDateSort) {
+          const dueCursor = c as { dueDate: string | null; activityId: string };
           const op = dir === 'next' ? sql`>` : sql`<`;
           const idOp = dir === 'next' ? sql`>` : sql`<`;
-          const cursorCond = c.dueDate
+          const cursorCond = dueCursor.dueDate
             ? or(
-                sql`${crmActivities.dueDate} ${op} ${c.dueDate}`,
+                sql`${crmActivities.dueDate} ${op} ${dueCursor.dueDate}::timestamptz`,
                 and(
-                  sql`${crmActivities.dueDate} = ${c.dueDate}`,
-                  sql`${crmActivities.activityId} ${idOp} ${c.activityId}`,
+                  sql`${crmActivities.dueDate} = ${dueCursor.dueDate}::timestamptz`,
+                  sql`${crmActivities.activityId} ${idOp} ${dueCursor.activityId}`,
                 ),
                 dir === 'next'
                   ? sql`${crmActivities.dueDate} IS NULL`
@@ -365,19 +380,20 @@ export class CrmActivitiesService {
               )
             : and(
                 sql`${crmActivities.dueDate} IS NULL`,
-                sql`${crmActivities.activityId} ${idOp} ${c.activityId}`,
+                sql`${crmActivities.activityId} ${idOp} ${dueCursor.activityId}`,
               );
           return q.where(
             whereClause ? and(whereClause, cursorCond) : cursorCond,
           );
         }
+        const modCursor = c as { modifiedOn: string; activityId: string };
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
         const cursorCond = or(
-          sql`${crmActivities.modifiedOn} ${op} ${c.modifiedOn}`,
+          sql`${crmActivities.modifiedOn} ${op} ${modCursor.modifiedOn}::timestamptz`,
           and(
-            sql`${crmActivities.modifiedOn} = ${c.modifiedOn}`,
-            sql`${crmActivities.activityId} ${idOp} ${c.activityId}`,
+            sql`${crmActivities.modifiedOn} = ${modCursor.modifiedOn}::timestamptz`,
+            sql`${crmActivities.activityId} ${idOp} ${modCursor.activityId}`,
           ),
         );
         return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
@@ -403,14 +419,18 @@ export class CrmActivitiesService {
       encodeRow: (row) => {
         if (isDueDateSort) {
           return {
-            dueDate: row.dueDate ? new Date(row.dueDate).toISOString() : null,
+            dueDate:
+              row.dueDateCursor ??
+              (row.dueDate ? new Date(row.dueDate).toISOString() : null),
             activityId: row.activityId,
           };
         }
         return {
-          modifiedOn: row.modifiedOn
-            ? new Date(row.modifiedOn).toISOString()
-            : new Date().toISOString(),
+          modifiedOn:
+            row.modifiedOnCursor ??
+            (row.modifiedOn
+              ? new Date(row.modifiedOn).toISOString()
+              : new Date().toISOString()),
           activityId: row.activityId,
         };
       },
@@ -447,14 +467,15 @@ export class CrmActivitiesService {
       }
     }
 
-    const data = rows.map((r) => ({
-      ...r,
-      contacts: contactsByActivityId.get(r.activityId) || [],
-    })) as unknown as CrmActivityResponseDto[];
+    const data = rows.map(
+      ({ dueDateCursor: _dc, modifiedOnCursor: _mc, ...r }) => ({
+        ...r,
+        contacts: contactsByActivityId.get(r.activityId) || [],
+      }),
+    ) as unknown as CrmActivityResponseDto[];
 
     return {
       data,
-      page,
       limit,
       total,
       nextCursor,
@@ -572,8 +593,8 @@ export class CrmActivitiesService {
 
     const existing = await this.findOne(id, user, db);
 
-    const updatePayload: Record<string, unknown> = {
-      modifiedOn: sql`clock_timestamp()`,
+    const updatePayload: Partial<typeof crmActivities.$inferInsert> = {
+      modifiedOn: new Date(),
     };
 
     if (dto.type !== undefined) updatePayload.type = dto.type;
@@ -593,7 +614,7 @@ export class CrmActivitiesService {
     if (dto.status !== undefined) {
       updatePayload.status = dto.status;
       if (dto.status === 'completed' && existing.status !== 'completed') {
-        updatePayload.completedAt = sql`clock_timestamp()`;
+        updatePayload.completedAt = new Date();
         updatePayload.completedByUserId = user.userId;
       } else if (
         dto.status !== 'completed' &&

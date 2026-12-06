@@ -120,9 +120,9 @@ export default function EditShipmentClient({ id }: { id: string }) {
     setIsCancelling(true);
     try {
       if (shipment.shipmentNumber?.startsWith('TSH-')) {
-        await api.transfersControllerCancelTransferOrderShipment(shipment.salesOrderId, { body: JSON.stringify({}) });
+        await api.transfersControllerCancelTransferOrderShipment(shipment.salesOrderId);
       } else {
-        await api.orderShipmentsControllerCancelShipment(shipment.salesOrderId, shipment.shipmentId, { body: JSON.stringify({}) });
+        await api.orderShipmentsControllerCancelShipment(shipment.salesOrderId, shipment.shipmentId);
       }
       loadShipment();
     } catch (err: unknown) {

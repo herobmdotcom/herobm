@@ -3,11 +3,11 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   CreateWorkOrderDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   ManufacturingSettingsResponseDto,
   PickWorkOrderComponentDto,
   UpdateManufacturingSettingsDto,
@@ -15,7 +15,11 @@ import type {
   UpdateWorkOrderDto,
   WorkOrderPickingSummaryDto,
   WorkOrderResponseDto,
-  WorkOrdersControllerFindAllParams
+  WorkOrdersControllerFindAll200,
+  WorkOrdersControllerFindAllParams,
+  WorkOrdersControllerFindOneParams,
+  WorkOrdersControllerGetPickingSummaryParams,
+  WorkOrdersControllerGetSettingsParams
 } from '../../model';
 
 import { customFetch } from '../../mutator';
@@ -28,25 +32,77 @@ export type workOrdersControllerGetSettingsResponse200 = {
   data: ManufacturingSettingsResponseDto
   status: 200
 }
+
+export type workOrdersControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerGetSettingsResponseSuccess = (workOrdersControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type workOrdersControllerGetSettingsResponseError = (workOrdersControllerGetSettingsResponse400 | workOrdersControllerGetSettingsResponse401 | workOrdersControllerGetSettingsResponse403 | workOrdersControllerGetSettingsResponse404 | workOrdersControllerGetSettingsResponse409 | workOrdersControllerGetSettingsResponse412 | workOrdersControllerGetSettingsResponse422 | workOrdersControllerGetSettingsResponse429 | workOrdersControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type workOrdersControllerGetSettingsResponse = (workOrdersControllerGetSettingsResponseSuccess)
+export const getWorkOrdersControllerGetSettingsUrl = (params?: WorkOrdersControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getWorkOrdersControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/manufacturing/work-orders/settings`
+  return stringifiedParams.length > 0 ? `/api/manufacturing/work-orders/settings?${stringifiedParams}` : `/api/manufacturing/work-orders/settings`
 }
 
-export const workOrdersControllerGetSettings = async ( options?: RequestInit): Promise<workOrdersControllerGetSettingsResponse> => {
+export const workOrdersControllerGetSettings = async (params?: WorkOrdersControllerGetSettingsParams, options?: RequestInit): Promise<workOrdersControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<workOrdersControllerGetSettingsResponse>(getWorkOrdersControllerGetSettingsUrl(),
+  return customFetch<workOrdersControllerGetSettingsResponseSuccess>(getWorkOrdersControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -64,25 +120,70 @@ export type workOrdersControllerUpdateSettingsResponse200 = {
   data: ManufacturingSettingsResponseDto
   status: 200
 }
+
+export type workOrdersControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerUpdateSettingsResponseSuccess = (workOrdersControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerUpdateSettingsResponse = (workOrdersControllerUpdateSettingsResponseSuccess)
+export type workOrdersControllerUpdateSettingsResponseError = (workOrdersControllerUpdateSettingsResponse400 | workOrdersControllerUpdateSettingsResponse401 | workOrdersControllerUpdateSettingsResponse403 | workOrdersControllerUpdateSettingsResponse404 | workOrdersControllerUpdateSettingsResponse409 | workOrdersControllerUpdateSettingsResponse412 | workOrdersControllerUpdateSettingsResponse422 | workOrdersControllerUpdateSettingsResponse429 | workOrdersControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/manufacturing/work-orders/settings`
+  return `/api/manufacturing/work-orders/settings`
 }
 
-export const workOrdersControllerUpdateSettings = async (updateManufacturingSettingsDto: UpdateManufacturingSettingsDto, options?: RequestInit): Promise<workOrdersControllerUpdateSettingsResponse> => {
+export const workOrdersControllerUpdateSettings = async (updateManufacturingSettingsDto: UpdateManufacturingSettingsDto, options?: RequestInit): Promise<workOrdersControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<workOrdersControllerUpdateSettingsResponse>(getWorkOrdersControllerUpdateSettingsUrl(),
+  return customFetch<workOrdersControllerUpdateSettingsResponseSuccess>(getWorkOrdersControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -94,20 +195,65 @@ export const workOrdersControllerUpdateSettings = async (updateManufacturingSett
 
 
 /**
- * Get all work orders with optional filtering by days.
+ * Retrieve a paginated list of work orders with optional filtering.
  * @summary List Work Orders
  */
 export type workOrdersControllerFindAllResponse200 = {
-  data: WorkOrderResponseDto[]
+  data: WorkOrdersControllerFindAll200
   status: 200
+}
+
+export type workOrdersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
 export type workOrdersControllerFindAllResponseSuccess = (workOrdersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerFindAllResponse = (workOrdersControllerFindAllResponseSuccess)
+export type workOrdersControllerFindAllResponseError = (workOrdersControllerFindAllResponse400 | workOrdersControllerFindAllResponse401 | workOrdersControllerFindAllResponse403 | workOrdersControllerFindAllResponse404 | workOrdersControllerFindAllResponse409 | workOrdersControllerFindAllResponse412 | workOrdersControllerFindAllResponse422 | workOrdersControllerFindAllResponse429 | workOrdersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerFindAllUrl = (params?: WorkOrdersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -121,12 +267,12 @@ export const getWorkOrdersControllerFindAllUrl = (params?: WorkOrdersControllerF
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/manufacturing/work-orders?${stringifiedParams}` : `/manufacturing/work-orders`
+  return stringifiedParams.length > 0 ? `/api/manufacturing/work-orders?${stringifiedParams}` : `/api/manufacturing/work-orders`
 }
 
-export const workOrdersControllerFindAll = async (params?: WorkOrdersControllerFindAllParams, options?: RequestInit): Promise<workOrdersControllerFindAllResponse> => {
+export const workOrdersControllerFindAll = async (params?: WorkOrdersControllerFindAllParams, options?: RequestInit): Promise<workOrdersControllerFindAllResponseSuccess> => {
   
-  return customFetch<workOrdersControllerFindAllResponse>(getWorkOrdersControllerFindAllUrl(params),
+  return customFetch<workOrdersControllerFindAllResponseSuccess>(getWorkOrdersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -144,25 +290,70 @@ export type workOrdersControllerCreateResponse201 = {
   data: WorkOrderResponseDto
   status: 201
 }
+
+export type workOrdersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerCreateResponseSuccess = (workOrdersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerCreateResponse = (workOrdersControllerCreateResponseSuccess)
+export type workOrdersControllerCreateResponseError = (workOrdersControllerCreateResponse400 | workOrdersControllerCreateResponse401 | workOrdersControllerCreateResponse403 | workOrdersControllerCreateResponse404 | workOrdersControllerCreateResponse409 | workOrdersControllerCreateResponse412 | workOrdersControllerCreateResponse422 | workOrdersControllerCreateResponse429 | workOrdersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerCreateUrl = () => {
 
 
   
 
-  return `/manufacturing/work-orders`
+  return `/api/manufacturing/work-orders`
 }
 
-export const workOrdersControllerCreate = async (createWorkOrderDto: CreateWorkOrderDto, options?: RequestInit): Promise<workOrdersControllerCreateResponse> => {
+export const workOrdersControllerCreate = async (createWorkOrderDto: CreateWorkOrderDto, options?: RequestInit): Promise<workOrdersControllerCreateResponseSuccess> => {
   
-  return customFetch<workOrdersControllerCreateResponse>(getWorkOrdersControllerCreateUrl(),
+  return customFetch<workOrdersControllerCreateResponseSuccess>(getWorkOrdersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -181,25 +372,79 @@ export type workOrdersControllerFindOneResponse200 = {
   data: WorkOrderResponseDto
   status: 200
 }
+
+export type workOrdersControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerFindOneResponseSuccess = (workOrdersControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type workOrdersControllerFindOneResponseError = (workOrdersControllerFindOneResponse400 | workOrdersControllerFindOneResponse401 | workOrdersControllerFindOneResponse403 | workOrdersControllerFindOneResponse404 | workOrdersControllerFindOneResponse409 | workOrdersControllerFindOneResponse412 | workOrdersControllerFindOneResponse422 | workOrdersControllerFindOneResponse429 | workOrdersControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type workOrdersControllerFindOneResponse = (workOrdersControllerFindOneResponseSuccess)
+export const getWorkOrdersControllerFindOneUrl = (id: string,
+    params?: WorkOrdersControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getWorkOrdersControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/manufacturing/work-orders/${id}`
+  return stringifiedParams.length > 0 ? `/api/manufacturing/work-orders/${id}?${stringifiedParams}` : `/api/manufacturing/work-orders/${id}`
 }
 
-export const workOrdersControllerFindOne = async (id: string, options?: RequestInit): Promise<workOrdersControllerFindOneResponse> => {
+export const workOrdersControllerFindOne = async (id: string,
+    params?: WorkOrdersControllerFindOneParams, options?: RequestInit): Promise<workOrdersControllerFindOneResponseSuccess> => {
   
-  return customFetch<workOrdersControllerFindOneResponse>(getWorkOrdersControllerFindOneUrl(id),
+  return customFetch<workOrdersControllerFindOneResponseSuccess>(getWorkOrdersControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -217,26 +462,71 @@ export type workOrdersControllerUpdateResponse200 = {
   data: WorkOrderResponseDto
   status: 200
 }
+
+export type workOrdersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerUpdateResponseSuccess = (workOrdersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerUpdateResponse = (workOrdersControllerUpdateResponseSuccess)
+export type workOrdersControllerUpdateResponseError = (workOrdersControllerUpdateResponse400 | workOrdersControllerUpdateResponse401 | workOrdersControllerUpdateResponse403 | workOrdersControllerUpdateResponse404 | workOrdersControllerUpdateResponse409 | workOrdersControllerUpdateResponse412 | workOrdersControllerUpdateResponse422 | workOrdersControllerUpdateResponse429 | workOrdersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/manufacturing/work-orders/${id}`
+  return `/api/manufacturing/work-orders/${id}`
 }
 
 export const workOrdersControllerUpdate = async (id: string,
-    updateWorkOrderDto: UpdateWorkOrderDto, options?: RequestInit): Promise<workOrdersControllerUpdateResponse> => {
+    updateWorkOrderDto: UpdateWorkOrderDto, options?: RequestInit): Promise<workOrdersControllerUpdateResponseSuccess> => {
   
-  return customFetch<workOrdersControllerUpdateResponse>(getWorkOrdersControllerUpdateUrl(id),
+  return customFetch<workOrdersControllerUpdateResponseSuccess>(getWorkOrdersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -255,13 +545,58 @@ export type workOrdersControllerUpdateComponentResponse200 = {
   data: WorkOrderResponseDto
   status: 200
 }
+
+export type workOrdersControllerUpdateComponentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerUpdateComponentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerUpdateComponentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerUpdateComponentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerUpdateComponentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerUpdateComponentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerUpdateComponentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerUpdateComponentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerUpdateComponentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerUpdateComponentResponseSuccess = (workOrdersControllerUpdateComponentResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerUpdateComponentResponse = (workOrdersControllerUpdateComponentResponseSuccess)
+export type workOrdersControllerUpdateComponentResponseError = (workOrdersControllerUpdateComponentResponse400 | workOrdersControllerUpdateComponentResponse401 | workOrdersControllerUpdateComponentResponse403 | workOrdersControllerUpdateComponentResponse404 | workOrdersControllerUpdateComponentResponse409 | workOrdersControllerUpdateComponentResponse412 | workOrdersControllerUpdateComponentResponse422 | workOrdersControllerUpdateComponentResponse429 | workOrdersControllerUpdateComponentResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerUpdateComponentUrl = (id: string,
     componentId: string,) => {
@@ -269,14 +604,14 @@ export const getWorkOrdersControllerUpdateComponentUrl = (id: string,
 
   
 
-  return `/manufacturing/work-orders/${id}/components/${componentId}`
+  return `/api/manufacturing/work-orders/${id}/components/${componentId}`
 }
 
 export const workOrdersControllerUpdateComponent = async (id: string,
     componentId: string,
-    updateWorkOrderComponentDto: UpdateWorkOrderComponentDto, options?: RequestInit): Promise<workOrdersControllerUpdateComponentResponse> => {
+    updateWorkOrderComponentDto: UpdateWorkOrderComponentDto, options?: RequestInit): Promise<workOrdersControllerUpdateComponentResponseSuccess> => {
   
-  return customFetch<workOrdersControllerUpdateComponentResponse>(getWorkOrdersControllerUpdateComponentUrl(id,componentId),
+  return customFetch<workOrdersControllerUpdateComponentResponseSuccess>(getWorkOrdersControllerUpdateComponentUrl(id,componentId),
   {      
     ...options,
     method: 'PATCH',
@@ -296,36 +631,74 @@ export type workOrdersControllerReleaseResponse200 = {
   status: 200
 }
 
-export type workOrdersControllerReleaseResponse201 = {
-  data: WorkOrderResponseDto
-  status: 201
+export type workOrdersControllerReleaseResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerReleaseResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerReleaseResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerReleaseResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerReleaseResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerReleaseResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerReleaseResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerReleaseResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerReleaseResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type workOrdersControllerReleaseResponseSuccess = (workOrdersControllerReleaseResponse200 | workOrdersControllerReleaseResponse201) & {
+export type workOrdersControllerReleaseResponseSuccess = (workOrdersControllerReleaseResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerReleaseResponse = (workOrdersControllerReleaseResponseSuccess)
+export type workOrdersControllerReleaseResponseError = (workOrdersControllerReleaseResponse400 | workOrdersControllerReleaseResponse401 | workOrdersControllerReleaseResponse403 | workOrdersControllerReleaseResponse404 | workOrdersControllerReleaseResponse409 | workOrdersControllerReleaseResponse412 | workOrdersControllerReleaseResponse422 | workOrdersControllerReleaseResponse429 | workOrdersControllerReleaseResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerReleaseUrl = (id: string,) => {
 
 
   
 
-  return `/manufacturing/work-orders/${id}/release`
+  return `/api/manufacturing/work-orders/${id}/release`
 }
 
-export const workOrdersControllerRelease = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<workOrdersControllerReleaseResponse> => {
+export const workOrdersControllerRelease = async (id: string, options?: RequestInit): Promise<workOrdersControllerReleaseResponseSuccess> => {
   
-  return customFetch<workOrdersControllerReleaseResponse>(getWorkOrdersControllerReleaseUrl(id),
+  return customFetch<workOrdersControllerReleaseResponseSuccess>(getWorkOrdersControllerReleaseUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -339,36 +712,74 @@ export type workOrdersControllerCompleteBuildResponse200 = {
   status: 200
 }
 
-export type workOrdersControllerCompleteBuildResponse201 = {
-  data: WorkOrderResponseDto
-  status: 201
+export type workOrdersControllerCompleteBuildResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerCompleteBuildResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerCompleteBuildResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerCompleteBuildResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerCompleteBuildResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerCompleteBuildResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerCompleteBuildResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerCompleteBuildResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerCompleteBuildResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type workOrdersControllerCompleteBuildResponseSuccess = (workOrdersControllerCompleteBuildResponse200 | workOrdersControllerCompleteBuildResponse201) & {
+export type workOrdersControllerCompleteBuildResponseSuccess = (workOrdersControllerCompleteBuildResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerCompleteBuildResponse = (workOrdersControllerCompleteBuildResponseSuccess)
+export type workOrdersControllerCompleteBuildResponseError = (workOrdersControllerCompleteBuildResponse400 | workOrdersControllerCompleteBuildResponse401 | workOrdersControllerCompleteBuildResponse403 | workOrdersControllerCompleteBuildResponse404 | workOrdersControllerCompleteBuildResponse409 | workOrdersControllerCompleteBuildResponse412 | workOrdersControllerCompleteBuildResponse422 | workOrdersControllerCompleteBuildResponse429 | workOrdersControllerCompleteBuildResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerCompleteBuildUrl = (id: string,) => {
 
 
   
 
-  return `/manufacturing/work-orders/${id}/complete`
+  return `/api/manufacturing/work-orders/${id}/complete`
 }
 
-export const workOrdersControllerCompleteBuild = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<workOrdersControllerCompleteBuildResponse> => {
+export const workOrdersControllerCompleteBuild = async (id: string, options?: RequestInit): Promise<workOrdersControllerCompleteBuildResponseSuccess> => {
   
-  return customFetch<workOrdersControllerCompleteBuildResponse>(getWorkOrdersControllerCompleteBuildUrl(id),
+  return customFetch<workOrdersControllerCompleteBuildResponseSuccess>(getWorkOrdersControllerCompleteBuildUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -382,36 +793,74 @@ export type workOrdersControllerCancelResponse200 = {
   status: 200
 }
 
-export type workOrdersControllerCancelResponse201 = {
-  data: WorkOrderResponseDto
-  status: 201
+export type workOrdersControllerCancelResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerCancelResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerCancelResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerCancelResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerCancelResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerCancelResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerCancelResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerCancelResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerCancelResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type workOrdersControllerCancelResponseSuccess = (workOrdersControllerCancelResponse200 | workOrdersControllerCancelResponse201) & {
+export type workOrdersControllerCancelResponseSuccess = (workOrdersControllerCancelResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerCancelResponse = (workOrdersControllerCancelResponseSuccess)
+export type workOrdersControllerCancelResponseError = (workOrdersControllerCancelResponse400 | workOrdersControllerCancelResponse401 | workOrdersControllerCancelResponse403 | workOrdersControllerCancelResponse404 | workOrdersControllerCancelResponse409 | workOrdersControllerCancelResponse412 | workOrdersControllerCancelResponse422 | workOrdersControllerCancelResponse429 | workOrdersControllerCancelResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerCancelUrl = (id: string,) => {
 
 
   
 
-  return `/manufacturing/work-orders/${id}/cancel`
+  return `/api/manufacturing/work-orders/${id}/cancel`
 }
 
-export const workOrdersControllerCancel = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<workOrdersControllerCancelResponse> => {
+export const workOrdersControllerCancel = async (id: string, options?: RequestInit): Promise<workOrdersControllerCancelResponseSuccess> => {
   
-  return customFetch<workOrdersControllerCancelResponse>(getWorkOrdersControllerCancelUrl(id),
+  return customFetch<workOrdersControllerCancelResponseSuccess>(getWorkOrdersControllerCancelUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -424,25 +873,79 @@ export type workOrdersControllerGetPickingSummaryResponse200 = {
   data: WorkOrderPickingSummaryDto
   status: 200
 }
+
+export type workOrdersControllerGetPickingSummaryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerGetPickingSummaryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerGetPickingSummaryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerGetPickingSummaryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerGetPickingSummaryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerGetPickingSummaryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerGetPickingSummaryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerGetPickingSummaryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerGetPickingSummaryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerGetPickingSummaryResponseSuccess = (workOrdersControllerGetPickingSummaryResponse200) & {
   headers: Headers;
 };
-;
+export type workOrdersControllerGetPickingSummaryResponseError = (workOrdersControllerGetPickingSummaryResponse400 | workOrdersControllerGetPickingSummaryResponse401 | workOrdersControllerGetPickingSummaryResponse403 | workOrdersControllerGetPickingSummaryResponse404 | workOrdersControllerGetPickingSummaryResponse409 | workOrdersControllerGetPickingSummaryResponse412 | workOrdersControllerGetPickingSummaryResponse422 | workOrdersControllerGetPickingSummaryResponse429 | workOrdersControllerGetPickingSummaryResponse500) & {
+  headers: Headers;
+};
 
-export type workOrdersControllerGetPickingSummaryResponse = (workOrdersControllerGetPickingSummaryResponseSuccess)
+export const getWorkOrdersControllerGetPickingSummaryUrl = (id: string,
+    params?: WorkOrdersControllerGetPickingSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getWorkOrdersControllerGetPickingSummaryUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/manufacturing/work-orders/${id}/picking`
+  return stringifiedParams.length > 0 ? `/api/manufacturing/work-orders/${id}/picking?${stringifiedParams}` : `/api/manufacturing/work-orders/${id}/picking`
 }
 
-export const workOrdersControllerGetPickingSummary = async (id: string, options?: RequestInit): Promise<workOrdersControllerGetPickingSummaryResponse> => {
+export const workOrdersControllerGetPickingSummary = async (id: string,
+    params?: WorkOrdersControllerGetPickingSummaryParams, options?: RequestInit): Promise<workOrdersControllerGetPickingSummaryResponseSuccess> => {
   
-  return customFetch<workOrdersControllerGetPickingSummaryResponse>(getWorkOrdersControllerGetPickingSummaryUrl(id),
+  return customFetch<workOrdersControllerGetPickingSummaryResponseSuccess>(getWorkOrdersControllerGetPickingSummaryUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -456,17 +959,62 @@ export const workOrdersControllerGetPickingSummary = async (id: string, options?
  * Record picked component quantity into WIP bin.
  * @summary Pick Work Order Component
  */
-export type workOrdersControllerPickLineResponse201 = {
+export type workOrdersControllerPickLineResponse200 = {
   data: WorkOrderPickingSummaryDto
-  status: 201
+  status: 200
+}
+
+export type workOrdersControllerPickLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerPickLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerPickLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerPickLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerPickLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerPickLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerPickLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerPickLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerPickLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type workOrdersControllerPickLineResponseSuccess = (workOrdersControllerPickLineResponse201) & {
+export type workOrdersControllerPickLineResponseSuccess = (workOrdersControllerPickLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerPickLineResponse = (workOrdersControllerPickLineResponseSuccess)
+export type workOrdersControllerPickLineResponseError = (workOrdersControllerPickLineResponse400 | workOrdersControllerPickLineResponse401 | workOrdersControllerPickLineResponse403 | workOrdersControllerPickLineResponse404 | workOrdersControllerPickLineResponse409 | workOrdersControllerPickLineResponse412 | workOrdersControllerPickLineResponse422 | workOrdersControllerPickLineResponse429 | workOrdersControllerPickLineResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerPickLineUrl = (id: string,
     lineId: string,) => {
@@ -474,14 +1022,14 @@ export const getWorkOrdersControllerPickLineUrl = (id: string,
 
   
 
-  return `/manufacturing/work-orders/${id}/picking/lines/${lineId}`
+  return `/api/manufacturing/work-orders/${id}/picking/lines/${lineId}`
 }
 
 export const workOrdersControllerPickLine = async (id: string,
     lineId: string,
-    pickWorkOrderComponentDto: PickWorkOrderComponentDto, options?: RequestInit): Promise<workOrdersControllerPickLineResponse> => {
+    pickWorkOrderComponentDto: PickWorkOrderComponentDto, options?: RequestInit): Promise<workOrdersControllerPickLineResponseSuccess> => {
   
-  return customFetch<workOrdersControllerPickLineResponse>(getWorkOrdersControllerPickLineUrl(id,lineId),
+  return customFetch<workOrdersControllerPickLineResponseSuccess>(getWorkOrdersControllerPickLineUrl(id,lineId),
   {      
     ...options,
     method: 'POST',
@@ -500,13 +1048,58 @@ export type workOrdersControllerCancelPickResponse200 = {
   data: WorkOrderPickingSummaryDto
   status: 200
 }
+
+export type workOrdersControllerCancelPickResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type workOrdersControllerCancelPickResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type workOrdersControllerCancelPickResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type workOrdersControllerCancelPickResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type workOrdersControllerCancelPickResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type workOrdersControllerCancelPickResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type workOrdersControllerCancelPickResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type workOrdersControllerCancelPickResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type workOrdersControllerCancelPickResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type workOrdersControllerCancelPickResponseSuccess = (workOrdersControllerCancelPickResponse200) & {
   headers: Headers;
 };
-;
-
-export type workOrdersControllerCancelPickResponse = (workOrdersControllerCancelPickResponseSuccess)
+export type workOrdersControllerCancelPickResponseError = (workOrdersControllerCancelPickResponse400 | workOrdersControllerCancelPickResponse401 | workOrdersControllerCancelPickResponse403 | workOrdersControllerCancelPickResponse404 | workOrdersControllerCancelPickResponse409 | workOrdersControllerCancelPickResponse412 | workOrdersControllerCancelPickResponse422 | workOrdersControllerCancelPickResponse429 | workOrdersControllerCancelPickResponse500) & {
+  headers: Headers;
+};
 
 export const getWorkOrdersControllerCancelPickUrl = (id: string,
     pickId: string,) => {
@@ -514,13 +1107,13 @@ export const getWorkOrdersControllerCancelPickUrl = (id: string,
 
   
 
-  return `/manufacturing/work-orders/${id}/picking/picks/${pickId}`
+  return `/api/manufacturing/work-orders/${id}/picking/picks/${pickId}`
 }
 
 export const workOrdersControllerCancelPick = async (id: string,
-    pickId: string, options?: RequestInit): Promise<workOrdersControllerCancelPickResponse> => {
+    pickId: string, options?: RequestInit): Promise<workOrdersControllerCancelPickResponseSuccess> => {
   
-  return customFetch<workOrdersControllerCancelPickResponse>(getWorkOrdersControllerCancelPickUrl(id,pickId),
+  return customFetch<workOrdersControllerCancelPickResponseSuccess>(getWorkOrdersControllerCancelPickUrl(id,pickId),
   {      
     ...options,
     method: 'DELETE'

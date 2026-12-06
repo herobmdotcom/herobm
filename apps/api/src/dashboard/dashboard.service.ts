@@ -707,6 +707,20 @@ export class DashboardService {
         conditions.push(
           sql`(e.entity_type = 'system' AND e.event_type = 'stock_adjusted') OR (e.entity_type = 'inventory_ledger' AND e.event_type = 'stock_adjusted')`,
         );
+      } else if (
+        t === 'payment.allocated' ||
+        t === 'payment.payment_allocated'
+      ) {
+        conditions.push(
+          sql`(e.entity_type = 'payment' AND e.event_type IN ('payment_allocated', 'allocated'))`,
+        );
+      } else if (
+        t === 'payment.cancelled' ||
+        t === 'payment.payment_cancelled'
+      ) {
+        conditions.push(
+          sql`(e.entity_type = 'payment' AND e.event_type IN ('payment_cancelled', 'cancelled'))`,
+        );
       } else if (t.startsWith('warehouse.')) {
         conditions.push(
           sql`(e.entity_type = 'warehouse' AND e.event_type = ${t.replace('warehouse.', '')})`,
@@ -742,6 +756,8 @@ export class DashboardService {
           WHEN e.entity_type = 'shipment' AND e.event_type = 'stock_dispatched' THEN 'warehouse.shipment_dispatched'
           WHEN e.entity_type = 'shipment' AND e.event_type = 'created' THEN 'warehouse.shipment_created'
           WHEN e.entity_type = 'shipment' AND e.event_type = 'status_changed' THEN 'warehouse.shipment_status_changed'
+          WHEN e.entity_type = 'payment' AND e.event_type = 'payment_allocated' THEN 'payment.allocated'
+          WHEN e.entity_type = 'payment' AND e.event_type = 'payment_cancelled' THEN 'payment.cancelled'
           WHEN e.entity_type = 'warehouse' THEN 'warehouse.' || e.event_type
           ELSE e.entity_type || '.' || e.event_type
         END as "eventType",

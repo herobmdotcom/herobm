@@ -22,6 +22,7 @@ import { SalesInvoiceService as ReportSalesInvoiceService } from '../pdf-templat
 import { SalesQuoteService } from '../pdf-templates/sales-quote.service';
 import { SalesReturnCreditService } from '../pdf-templates/sales-return-credit.service';
 import { ProductsModule } from '../products/products.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaxModule } from '../tax/tax.module';
 import { AllocationsController } from './allocations.controller';
@@ -70,6 +71,7 @@ import { PurchaseOrdersModule } from '../purchase-orders/purchase-orders.module'
     forwardRef(() => InventoryModule),
     CustomersModule,
     ProductsModule,
+    PricingModule,
     GlModule,
     SettingsModule,
     PdfTemplatesModule,

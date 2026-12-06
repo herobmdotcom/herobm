@@ -35,7 +35,13 @@ import {
   PURCHASE_INVOICE_STATE,
   PURCHASE_INVOICE_TRANSITIONS,
 } from '@herobm/shared';
-import { withCursorPagination } from '../common/pagination';
+import {
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 
 const VALID_INVOICE_STATES = getValidStates(PURCHASE_INVOICE_TRANSITIONS);
 
@@ -441,6 +447,11 @@ export class PurchaseInvoiceCoreService {
       direction = 'next',
       searchTerm,
     } = query;
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      invoiceId: assertValidUuid,
+    });
 
     const conditions: import('drizzle-orm').SQL[] = [];
 
@@ -521,6 +532,7 @@ export class PurchaseInvoiceCoreService {
         currencyCode: purchaseInvoices.currencyCode,
         stateCode: purchaseInvoices.stateCode,
         createdOn: purchaseInvoices.createdOn,
+        createdOnCursor: sql<string>`to_char(${purchaseInvoices.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         earlyPaymentDiscount: purchaseInvoices.earlyPaymentDiscount,
         earlyPaymentDiscountDays: purchaseInvoices.earlyPaymentDiscountDays,
         score: scoreSql,
@@ -537,26 +549,24 @@ export class PurchaseInvoiceCoreService {
       dataQuery = dataQuery.where(whereClause);
     }
 
-    return await withCursorPagination({
+    const result = await withCursorPagination({
       qb: dataQuery,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        invoiceId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? lt : gt;
+        const dateOp = dir === 'next' ? sql`<` : sql`>`;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const cursorCond = or(
           op(scoreSql, c.score),
           and(
             eq(scoreSql, c.score),
-            op(purchaseInvoices.createdOn, new Date(c.createdOn)),
+            sql`${purchaseInvoices.createdOn} ${dateOp} ${cursorTs}`,
           ),
           and(
             eq(scoreSql, c.score),
-            eq(purchaseInvoices.createdOn, new Date(c.createdOn)),
+            sql`${purchaseInvoices.createdOn} = ${cursorTs}`,
             op(purchaseInvoices.invoiceId, c.invoiceId),
           ),
         ) as import('drizzle-orm').SQL;
@@ -572,11 +582,17 @@ export class PurchaseInvoiceCoreService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn
-          ? new Date(row.createdOn).toISOString()
-          : new Date().toISOString(),
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? new Date(row.createdOn).toISOString()
+            : new Date().toISOString()),
         invoiceId: row.invoiceId,
       }),
     });
+    return {
+      ...result,
+      data: result.data.map(({ createdOnCursor: _c, ...rest }) => rest),
+    };
   }
 }

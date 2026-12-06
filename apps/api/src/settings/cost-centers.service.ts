@@ -75,7 +75,7 @@ export class CostCentersService {
           .set({
             ...audit.changes,
             modifiedOn: new Date(),
-          } as typeof costCenters.$inferInsert)
+          })
           .where(eq(costCenters.costCenterId, id))
           .returning();
 

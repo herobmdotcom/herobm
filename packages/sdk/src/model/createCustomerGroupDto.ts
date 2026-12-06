@@ -3,14 +3,18 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { CreateCustomerGroupDtoStateCode } from './createCustomerGroupDtoStateCode';
+import type { CreateCustomerGroupDtoPdfTemplateOverrides } from './createCustomerGroupDtoPdfTemplateOverrides';
 
 export interface CreateCustomerGroupDto {
   earlyPaymentDiscount?: string;
   earlyPaymentDiscountDays?: number;
-  stateCode?: string;
+  stateCode?: CreateCustomerGroupDtoStateCode;
   isOnCreditHold?: boolean;
+  /** Map of hookSlug -> reportId (UUID) or null to inherit from system default */
+  pdfTemplateOverrides?: CreateCustomerGroupDtoPdfTemplateOverrides;
   groupCode: string;
   name: string;
   defaultArAccountId?: string;

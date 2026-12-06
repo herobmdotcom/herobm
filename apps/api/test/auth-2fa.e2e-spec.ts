@@ -1,8 +1,8 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import { TestingModule } from '@nestjs/testing';
 import { generate } from 'otplib';
 import request from 'supertest';
-import { createE2eModule } from './utils/e2e-module';
+import { createE2eModule, setupE2eApp } from './utils/e2e-module';
 
 describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
   let app: INestApplication;
@@ -14,14 +14,8 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
     ).compile();
 
     app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true,
-      }),
-    );
-    await app.init();
+    setupE2eApp(app);
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin to manage users
     const adminRes = await request(app.getHttpServer())
@@ -33,7 +27,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
           process.env.DEV_ADMIN_PASSWORD ||
           'test-admin-pw-xyz', // TEST_CREDENTIAL
       });
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(
         `admin login failed: ${adminRes.status} ${JSON.stringify(adminRes.body)}`,
       );
@@ -78,7 +72,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
     const initialLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: testUsername, password: testPass })
-      .expect(201);
+      .expect(200);
 
     expect(initialLogin.body.access_token).toBeDefined();
     expect(initialLogin.body.twoFactorRequired).toBeUndefined();
@@ -88,7 +82,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
     const setupRes = await request(app.getHttpServer())
       .post('/api/auth/2fa/setup')
       .set('Authorization', `Bearer ${userToken}`)
-      .expect(201);
+      .expect(200);
 
     expect(setupRes.body.secret).toBeDefined();
     expect(setupRes.body.backupCodes).toHaveLength(8);
@@ -116,7 +110,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
         code: validCode,
         secret: rawSecret,
       })
-      .expect(201);
+      .expect(200);
 
     expect(enableRes.body.backupCodes).toBeDefined();
     const finalBackupCodes = enableRes.body.backupCodes;
@@ -135,7 +129,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
     const challengeRes = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: testUsername, password: testPass })
-      .expect(201);
+      .expect(200);
 
     expect(challengeRes.body.twoFactorRequired).toBe(true);
     expect(challengeRes.body.tempToken).toBeDefined();
@@ -173,7 +167,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
         tempToken,
         code: validBackupCode,
       })
-      .expect(201);
+      .expect(200);
 
     expect(backupVerifyRes.body.access_token).toBeDefined();
     const finalToken = backupVerifyRes.body.access_token;
@@ -190,7 +184,7 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
     await request(app.getHttpServer())
       .post(`/api/users/${userId}/2fa/reset`)
       .set('Authorization', `Bearer ${adminToken}`)
-      .expect(201);
+      .expect(200);
 
     const usersReset = await request(app.getHttpServer())
       .get('/api/users')
@@ -206,5 +200,56 @@ describe('Auth 2FA Lifecycle (e2e) — ADV-168', () => {
       .delete(`/api/users/${userId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .expect(200);
+  });
+
+  it('sets httpOnly SameSite=Lax session cookie on login, authenticates via Cookie header, and clears on logout (BL-058)', async () => {
+    const loginRes = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({
+        username: 'admin',
+        password:
+          process.env.ADMIN_PASSWORD ||
+          process.env.DEV_ADMIN_PASSWORD ||
+          'test-admin-pw-xyz', // TEST_CREDENTIAL
+      })
+      .expect(200);
+
+    const setCookies = loginRes.headers['set-cookie'] as unknown as string[];
+    expect(Array.isArray(setCookies)).toBe(true);
+    const sessionCookie = setCookies.find((c) =>
+      c.startsWith('herobm_session='),
+    );
+    expect(sessionCookie).toBeDefined();
+    expect(sessionCookie).toContain('HttpOnly');
+    expect(sessionCookie).toContain('SameSite=Lax');
+    expect(sessionCookie).toContain('Path=/');
+
+    const cookiePair = sessionCookie!.split(';')[0];
+
+    // Authenticate solely via Cookie header (no Authorization header)
+    const meRes = await request(app.getHttpServer())
+      .get('/api/auth/me')
+      .set('Cookie', [cookiePair])
+      .expect(200);
+
+    expect(meRes.body.username).toBe('admin');
+    expect(meRes.body.userId).toBeDefined();
+
+    // Logout clears the session cookie
+    const logoutRes = await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Cookie', [cookiePair])
+      .send({})
+      .expect(200);
+
+    expect(logoutRes.body).toEqual({ loggedOut: true });
+    const clearedCookies = logoutRes.headers[
+      'set-cookie'
+    ] as unknown as string[];
+    const clearedSession = clearedCookies.find((c) =>
+      c.startsWith('herobm_session='),
+    );
+    expect(clearedSession).toBeDefined();
+    expect(clearedSession).toContain('herobm_session=;');
   });
 });

@@ -912,6 +912,10 @@ h2 {
   /* no-op on screen; hidden by @media print below */
 }
 
+.datagrid-print-container {
+  display: none;
+}
+
 /* ── React Phone Number Input Overrides ── */
 .PhoneInput {
   display: flex;
@@ -1030,6 +1034,27 @@ h2 {
      selectors [class*="..."] to match the literal class string on the 
      DOM element instead. ──────────────────────────────────────────────── */
 
+  /* Reset theme variables to high-contrast light colors so dark mode prints legibly */
+  :root,
+  .dark,
+  .herobm-dark,
+  [data-theme="dark"] {
+    color-scheme: light !important;
+    --bg-primary: #ffffff !important;
+    --bg-secondary: #f8fafc !important;
+    --bg-card: #ffffff !important;
+    --bg-card-hover: #f8fafc !important;
+    --surface: #ffffff !important;
+    --surface-subtle: #f8fafc !important;
+    --surface-muted: #f1f5f9 !important;
+    --text-primary: #0f172a !important;
+    --text-secondary: #334155 !important;
+    --text-muted: #64748b !important;
+    --border: #cbd5e1 !important;
+    --accent: #0f172a !important;
+    --brand-navy: #0f172a !important;
+  }
+
   html, body {
     height: auto !important;
     overflow: visible !important;
@@ -1042,6 +1067,7 @@ h2 {
 
   /* Kill all fixed heights and scroll traps at every nesting level */
   [class*="h-screen"],
+  [class*="h-[100dvh]"],
   [class*="h-full"],
   [class*="min-h-0"],
   [class*="min-h-["],
@@ -1053,10 +1079,13 @@ h2 {
     overflow: visible !important;
   }
 
-  /* Kill flex column containers that create viewport-sized blocks */
+  /* Kill flex column/shell containers that create viewport-sized blocks or break pagination */
+  main,
   [class*="flex"][class*="flex-col"][class*="h-screen"],
+  [class*="flex"][class*="flex-col"][class*="h-[100dvh]"],
   [class*="flex"][class*="flex-col"][class*="h-full"],
-  [class*="flex"][class*="flex-col"][class*="overflow-hidden"] {
+  [class*="flex"][class*="flex-col"][class*="overflow-hidden"],
+  [class*="flex"][class*="overflow-hidden"] {
     display: block !important;
   }
 
@@ -1128,7 +1157,59 @@ h2 {
     overflow: visible !important;
   }
 
-  /* ag-Grid — basic print support */
+  /* DataGrid: hide virtualized screen grid and render semantic print table */
+  .datagrid-screen-only,
+  .datagrid-screen-only[class] {
+    display: none !important;
+  }
+
+  .datagrid-print-container {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .datagrid-print-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+    table-layout: auto !important;
+  }
+
+  .datagrid-print-table thead {
+    display: table-header-group !important;
+  }
+
+  .datagrid-print-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .datagrid-print-table th,
+  .datagrid-print-table td {
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 5px 6px !important;
+    text-align: left !important;
+    color: #0f172a !important;
+    word-break: break-word !important;
+  }
+
+  .datagrid-print-table th {
+    background-color: #f1f5f9 !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+    font-size: 8pt !important;
+    letter-spacing: 0.03em !important;
+    border-bottom: 1.5px solid #94a3b8 !important;
+  }
+
+  .datagrid-print-table th.numeric,
+  .datagrid-print-table td.numeric {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums !important;
+    white-space: nowrap !important;
+  }
+
+  /* ag-Grid — basic print support for standalone (non-DataGrid) grids */
   .ag-theme-alpine-dark {
     height: auto !important;
     overflow: visible !important;

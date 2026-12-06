@@ -75,7 +75,7 @@ export class ActivitiesService {
           .set({
             ...audit.changes,
             modifiedOn: new Date(),
-          } as typeof activities.$inferInsert)
+          })
           .where(eq(activities.activityId, id))
           .returning();
 

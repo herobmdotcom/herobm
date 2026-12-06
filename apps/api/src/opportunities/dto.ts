@@ -1,6 +1,10 @@
+import { OPPORTUNITY_STATE } from '@herobm/shared';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumberString,
@@ -11,6 +15,10 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
 
 export class CreateOpportunityDto {
   @ApiProperty()
@@ -18,7 +26,10 @@ export class CreateOpportunityDto {
   @IsNotEmpty()
   name!: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Configurable CRM opportunity stage (see appSettings.opportunityStages)',
+  })
   @IsOptional()
   @IsString()
   status?: string;
@@ -87,7 +98,10 @@ export class UpdateOpportunityDto {
   @IsString()
   name?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Configurable CRM opportunity stage (see appSettings.opportunityStages)',
+  })
   @IsOptional()
   @IsString()
   status?: string;
@@ -211,15 +225,18 @@ export class OpportunityResponseDto {
   @IsUUID()
   opportunityId!: string;
 
-  @ApiProperty()
-  @IsString()
+  @ApiProperty({ enum: Object.values(OPPORTUNITY_STATE) })
+  @IsIn(Object.values(OPPORTUNITY_STATE))
   stateCode!: string;
 
   @ApiProperty()
   @IsString()
   name!: string;
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      'Configurable CRM opportunity stage (see appSettings.opportunityStages)',
+  })
   @IsString()
   status!: string;
 
@@ -310,11 +327,15 @@ export class OpportunityResponseDto {
   events?: unknown[];
 }
 
-export class EmptyBodyDto {}
-
 export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
-export class OpportunityQueryDto {
+export class OpportunityQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ required: false, type: Boolean })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
   @ApiPropertyOptional({ required: false, type: String })
   @IsOptional()
   @IsUUID()

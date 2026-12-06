@@ -48,13 +48,30 @@ export default function BinOverviewDrawer({
       if (!currentStocktakeId) return;
       setIsLoading(true);
       try {
-        const res = await api.stocktakesControllerFindLines(currentStocktakeId, {
-          limit: 5000,
-        });
-        const rawLines = res.data as unknown;
-        const linesList = (Array.isArray(rawLines)
-          ? rawLines
-          : (rawLines as { data?: api.StocktakeLineResponseDto[] })?.data || []) as api.StocktakeLineResponseDto[];
+        const linesList: api.StocktakeLineResponseDto[] = [];
+        let cursor: string | undefined;
+        let pages = 0;
+        do {
+          const res = await api.stocktakesControllerFindLines(currentStocktakeId, {
+            limit: 2000,
+            ...(cursor ? { cursor, direction: 'next' as const } : {}),
+          });
+          const rawLines = res.data as unknown;
+          if (Array.isArray(rawLines)) {
+            linesList.push(...(rawLines as api.StocktakeLineResponseDto[]));
+            cursor = undefined;
+          } else {
+            const page = rawLines as {
+              data?: api.StocktakeLineResponseDto[];
+              nextCursor?: string;
+            };
+            if (Array.isArray(page?.data)) {
+              linesList.push(...page.data);
+            }
+            cursor = page?.nextCursor;
+          }
+          pages += 1;
+        } while (cursor && pages < 20);
 
         if (!isMounted) return;
         setFetchedItems(

@@ -80,21 +80,26 @@ export default function ReportConfigForm({ initialData }: ReportConfigFormProps)
       return;
     }
 
-    const payload = {
-      name: formData.name,
-      slug: formData.slug,
-      description: formData.description,
-      dataSourceHook: formData.dataSourceHook,
-      uiConfig: parsedUiConfig,
-    };
-
     setIsSubmitting(true);
     try {
       if (initialData?.id) {
-        await api.businessReportsControllerUpdateReport(initialData.id, payload);
+        const updatePayload: api.UpdateBusinessReportDto = {
+          name: formData.name,
+          description: formData.description,
+          dataSourceHook: formData.dataSourceHook,
+          uiConfig: parsedUiConfig,
+        };
+        await api.businessReportsControllerUpdateReport(initialData.id, updatePayload);
         toast.success(t('toasts.updated'));
       } else {
-        const res = await api.businessReportsControllerCreateReport(payload);
+        const createPayload: api.CreateBusinessReportDto = {
+          name: formData.name,
+          slug: formData.slug,
+          description: formData.description,
+          dataSourceHook: formData.dataSourceHook,
+          uiConfig: parsedUiConfig,
+        };
+        const res = await api.businessReportsControllerCreateReport(createPayload);
         toast.success(t('toasts.created'));
         const createdReport = res as { data?: { id?: string }; id?: string };
         router.push(`/reporting/config/${createdReport.data?.id || createdReport.id}`);

@@ -61,7 +61,7 @@ fields:
     summary: "Default contract discount percentage inherited from customer discount matrix or manually specified."
   metadata:
     title: "Custom Fields"
-    summary: "Dynamic custom fields configured in Project Settings."
+    summary: "Dynamic custom fields configured under Admin → Settings → Custom Fields (/admin/settings/custom-fields)."
 related:
   - "customers"
   - "crm"
@@ -71,6 +71,8 @@ related:
   - "inventory-management"
   - "putaway"
   - "general-ledger"
+  - "custom-fields"
+  - "admin-settings"
 ---
 
 # Projects & Job Costing
@@ -184,7 +186,7 @@ HeroBM provides tiered commercial discounting across project budgets and actual 
 
 1. **Automatic Matrix Resolution**: When creating a project for a customer, the system automatically queries the **Discount Matrix** (`discount_matrix`) for customer-specific or customer-group pricing rules (`resolveEffectiveDiscount`) and populates the project's default `discountPercentage`.
 2. **Project Header Default**: Stored on `projects.discountPercentage` and pre-filled across all new budget lines, material issues, and timesheets.
-3. **Line-Level Overrides**: Budget lines and subledger postings support explicit `discountPercentage` overrides, calculating net line price via `computeLinePrice` (`Total Price = Quantity * Unit Price * (1 - Discount% / 100)`).
+3. **Line-Level Overrides & Maximum Caps**: Budget lines, material issues, resource/expense entries, and billing lines enforce the **Discount Matrix** maximum discount limits (clamping auto-resolved defaults to the effective max). Users with `settings:write` permission can override a cap on a specific project by supplying an audited override reason.
 
 ---
 
@@ -437,9 +439,9 @@ Project gross margins and cost variances are computed in real time via `Projects
 1. Navigate to **Projects** (`/projects`) and click **New Project** (`/projects/new`).
 2. Select the **Customer**. Operating currency and default payment terms populate automatically.
 3. Enter **Project Name**, **Start Date**, **Target End Date**, and assign a **Project Manager**.
-4. Select **Billing Type** (*Time & Materials*, *Fixed Price*, *Milestone*, *Cost Plus*) and **WIP Method**.
+4. Select **Billing Type** (*Time & Materials*, *Fixed Price*, *Milestone*, *Cost Plus*) and **Trading Terms** (defaults from the customer).
 5. (Optional) Assign dedicated **Staging Location** and **Staging Bin** (must be `binType = 'project'`).
-6. Review or adjust the default **Discount %** resolved from the customer discount matrix.
+6. Review or adjust the default **Discount %** resolved from the customer discount matrix (if a discount exceeds the effective maximum discount cap, authorized users with `settings:write` can supply an override reason via the **Override Discount Limit** modal).
 7. Click **Create Project**.
 
 ### 2. Setting Up WBS Deliverables & Budget
@@ -480,14 +482,15 @@ Project gross margins and cost variances are computed in real time via `Projects
 | **Status** | `state_code` | `text (ENUM)` | Header Badge | Governed state machine status (`draft`, `active`, `closed`). |
 | **Stage** | `stage` | `text` | Header Badge, Overview | Operational stage (`Planning`, `In Progress`, `On Hold`, `QA & Review`, `Completed`, `Cancelled`). |
 | **Billing Type** | `billing_type` | `text (ENUM)` | Overview Tab | Invoicing model (`time_and_materials`, `fixed_price`, `milestone`, `cost_plus`). |
-| **WIP Method** | `wip_method` | `text (ENUM)` | Overview Tab | Balance sheet WIP method (`percentage_of_completion`, `cost_value`, `cost_of_sales`, `none`). |
+| **Trading Terms** | `trading_terms_id` | `uuid (FK)` | Overview Tab | Settlement terms applied to generated project sales invoices. |
 | **Project Manager** | `project_manager_id` | `uuid (FK)` | Header Subtitle, Overview | Assigned staff member responsible for delivery. |
 | **Staging Location** | `staging_location_id` | `uuid (FK)` | Overview, Materials Tab | Warehouse facility assigned for project material staging. |
 | **Staging Bin** | `staging_bin_id` | `uuid (FK)` | Overview, Materials Tab | Dedicated project staging bin (`binType = 'project'`). |
-| **Default Discount %** | `discount_percentage` | `numeric(5,2)` | Overview Tab | Default commercial discount percentage applied to lines. |
+| **Default Discount %** | `discount_percentage` | `numeric(5,2)` | Overview Tab | Default commercial discount percentage applied to lines (subject to Discount Matrix max caps and optional recorded override). |
 | **Task Code** | `task_code` | `text` | Tasks (WBS) Tab | Hierarchical WBS code (e.g. `1.0`, `1.1`, `2.0`). |
 | **Is Milestone** | `is_milestone` | `boolean` | Tasks Tab | Milestone deliverable flag used for milestone billing. |
 | **Is Billable** | `is_billable` | `boolean` | Tasks Tab, Subledger | Controls whether time, materials, and expenses can be billed to the client. |
+| **Budget Line** | `budget_line_id` | `uuid (FK)` | Subledger Tab | Optional link tying a project ledger usage entry back to its baseline budget line. |
 | **Budget Total Cost** | `total_cost` | `numeric(12,2)` | Budget Tab | Total planned baseline expenditure for a budget line. |
 | **Budget Total Price** | `total_price` | `numeric(12,2)` | Budget Tab | Total planned baseline billable revenue for a budget line. |
 | **Subledger Cost Base** | `total_cost_base` | `numeric(12,2)` | Subledger Tab | Base currency actual cost incurred for a usage entry. |

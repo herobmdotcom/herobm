@@ -233,7 +233,8 @@ export function validateGitCommand(args: string[]): ValidationResult {
         return { valid: false, error: 'Missing path after -C option.' };
       }
       const targetPath = path.resolve(PROJECT_ROOT, workingArgs[idx + 1]);
-      if (!targetPath.startsWith(PROJECT_ROOT)) {
+      const relToRoot = path.relative(PROJECT_ROOT, targetPath);
+      if (relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) {
         return { valid: false, error: `Directory traversal outside project root is forbidden: ${workingArgs[idx + 1]}` };
       }
       idx += 2;

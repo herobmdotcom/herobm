@@ -1,4 +1,6 @@
 import {
+  PAYMENT_STATE,
+  PAYMENT_TYPE,
   roundMoney,
   SALES_INVOICE_STATE,
   SALES_ORDER_STATE,
@@ -88,9 +90,18 @@ export async function calculateCustomerBalances(
   const glQuery = sql`
     SELECT 
       l.party_id as "customerId",
-      COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0) as "glBalance"
+      COALESCE(SUM(
+        CASE
+          WHEN c.currency_code IS NOT NULL
+           AND c.currency_code != COALESCE((SELECT base_currency FROM herobm_core.gl_settings LIMIT 1), c.currency_code)
+           AND (COALESCE(l.foreign_debit, 0) != 0 OR COALESCE(l.foreign_credit, 0) != 0)
+          THEN COALESCE(l.foreign_debit, 0) - COALESCE(l.foreign_credit, 0)
+          ELSE COALESCE(l.debit, 0) - COALESCE(l.credit, 0)
+        END
+      ), 0) as "glBalance"
     FROM herobm_core.gl_journal_lines l
     JOIN herobm_core.gl_journal_entries e ON l.journal_entry_id = e.journal_entry_id
+    LEFT JOIN herobm_core.customers c ON c.customer_id::text = l.party_id
     WHERE l.party_type = 'customer'
     ${glFilter}
     GROUP BY l.party_id
@@ -147,9 +158,9 @@ export async function calculateCustomerBalances(
   const paymentsQuery = sql`
     SELECT
       pe.party_id as "customerId",
-      COALESCE(SUM(CASE WHEN pe.payment_type = 'customer_receipt' THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) as "unallocatedPaymentsTotal"
+      COALESCE(SUM(CASE WHEN pe.payment_type = ${PAYMENT_TYPE.CUSTOMER_RECEIPT} THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) as "unallocatedPaymentsTotal"
     FROM herobm_core.payment_entries pe
-    WHERE pe.payment_type IN ('customer_receipt', 'customer_refund') AND pe.state_code = 'posted' AND pe.unallocated_amount > 0
+    WHERE pe.payment_type IN (${PAYMENT_TYPE.CUSTOMER_RECEIPT}, ${PAYMENT_TYPE.CUSTOMER_REFUND}) AND pe.state_code NOT IN (${PAYMENT_STATE.DRAFT}, ${PAYMENT_STATE.EXPORTED}, ${PAYMENT_STATE.CANCELLED}) AND pe.unallocated_amount > 0
     ${paymentsFilter}
     GROUP BY pe.party_id
   `;

@@ -1,97 +1,186 @@
+import { ApiHideProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /**
- * Standard pagination query parameters
+ * Strict optional boolean query transformer:
+ * - `undefined`, `null`, `''` -> `undefined`
+ * - `true` / `'true'` -> `true`
+ * - `false` / `'false'` -> `false`
+ * - any other value is returned untouched so `@IsBoolean()` rejects it with `400 VALIDATION_ERROR`.
  */
-export class PaginationQuery {
+export function parseOptionalBoolean(
+  value: unknown,
+  options?: { acceptBinary?: boolean },
+): unknown {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  if (value === true || value === 'true') {
+    return true;
+  }
+  if (value === false || value === 'false') {
+    return false;
+  }
+  if (options?.acceptBinary) {
+    if (value === 1 || value === '1') {
+      return true;
+    }
+    if (value === 0 || value === '0') {
+      return false;
+    }
+  }
+  return value;
+}
+
+/**
+ * Lean cursor-based pagination query parameters shared across list endpoints.
+ */
+export class BasePaginationQuery {
   /** Full-text search term */
+  @ApiPropertyOptional({
+    description: 'Full-text search term',
+    maxLength: 200,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
   q?: string;
 
-  /** 1-based page number (default: 1) */
+  /** Maximum results per page (default: 50, max: 2000) */
+  @ApiPropertyOptional({
+    description: 'Maximum results per page (default: 50, max: 2000)',
+    default: 50,
+    minimum: 1,
+    maximum: 2000,
+    type: Number,
+  })
   @IsOptional()
-  @Transform(({ value }) => (value ? Number(value) : undefined))
-  page?: number;
+  @Transform(({ value }) =>
+    value === undefined || value === null || value === ''
+      ? undefined
+      : Number(value),
+  )
+  @IsInt()
+  @Min(1)
+  @Max(2000)
+  limit?: number;
 
   /** Base64 encoded cursor */
+  @ApiPropertyOptional({ description: 'Base64 encoded cursor' })
   @IsOptional()
   @IsString()
   cursor?: string;
 
-  /** Pagination direction */
+  /** Cursor pagination direction */
+  @ApiPropertyOptional({
+    enum: ['next', 'prev'],
+    description: 'Cursor pagination direction',
+  })
   @IsOptional()
-  @IsString()
+  @IsIn(['next', 'prev'])
   direction?: 'next' | 'prev';
 
-  /** Maximum results per page (default: 50, max: 100000) */
-  @IsOptional()
-  @Transform(({ value }) => (value ? Number(value) : undefined))
-  limit?: number;
-
-  /** Optional state filter */
-  @IsOptional()
-  @IsString()
-  state?: string;
-
-  /** Whether to include archived records */
-  @IsOptional()
-  @Transform(({ value }) => value === 'true' || value === true)
-  includeArchived?: boolean;
-
-  /** Optional filter by customer/customer ID */
-  @IsOptional()
-  @IsString()
-  customerId?: string;
-
-  /** Optional filter by supplier/vendor ID */
-  @IsOptional()
-  @IsString()
-  vendorId?: string;
-
-  @IsOptional()
-  @Transform(({ value }) => {
-    if (value === undefined || value === null || value === '') return undefined;
-    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
-      return 'mtd';
-    const num = Number(value);
-    return isNaN(num) ? value : num;
-  })
-  days?: number | string;
-
-  /** Optional filter by purchase order ID */
-  @IsOptional()
-  @IsString()
-  purchaseOrderId?: string;
-
-  /** Optional filter by product ID */
-  @IsOptional()
-  @IsString()
-  productId?: string;
-
-  /** Optional filter by product type (e.g. inventory, non-stock, service, freight) */
-  @IsOptional()
-  @IsString()
-  productType?: string;
-
-  /** Optional filter by opportunity ID */
-  @IsOptional()
-  @IsString()
-  opportunityId?: string;
-
-  /** Optional filter by project ID (alias for opportunityId) */
-  @IsOptional()
-  @IsString()
-  projectId?: string;
-
   /** Field to sort by */
+  @ApiPropertyOptional({ description: 'Field to sort by' })
   @IsOptional()
   @IsString()
   sort?: string;
 
   /** Sort direction (asc/desc) */
+  @ApiPropertyOptional({
+    enum: ['asc', 'desc'],
+    description: 'Sort direction',
+  })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortDirection?: 'asc' | 'desc';
+
+  /**
+   * Hidden legacy parameter preserved past ValidationPipe({ whitelist: true })
+   * so parseCursorPagination can deterministically reject ?page>1 with 400 OFFSET_PAGINATION_UNSUPPORTED
+   * while keeping `page` out of OpenAPI for cursor-paginated endpoints.
+   */
+  @ApiHideProperty()
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === undefined || value === null || value === ''
+      ? undefined
+      : Number(value),
+  )
+  page?: number;
+}
+
+/**
+ * Offset-based pagination query parameters for true SQL OFFSET endpoints.
+ */
+export class OffsetPaginationQuery {
+  /** Full-text search term */
+  @ApiPropertyOptional({
+    description: 'Full-text search term',
+    maxLength: 200,
+  })
   @IsOptional()
   @IsString()
+  @MaxLength(200)
+  q?: string;
+
+  /** 1-based page number (default: 1) */
+  @ApiPropertyOptional({
+    description: '1-based page number (default: 1)',
+    default: 1,
+    minimum: 1,
+    type: Number,
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === undefined || value === null || value === ''
+      ? undefined
+      : Number(value),
+  )
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  /** Maximum results per page (default: 50, max: 2000) */
+  @ApiPropertyOptional({
+    description: 'Maximum results per page (default: 50, max: 2000)',
+    default: 50,
+    minimum: 1,
+    maximum: 2000,
+    type: Number,
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === undefined || value === null || value === ''
+      ? undefined
+      : Number(value),
+  )
+  @IsInt()
+  @Min(1)
+  @Max(2000)
+  limit?: number;
+
+  /** Field to sort by */
+  @ApiPropertyOptional({ description: 'Field to sort by' })
+  @IsOptional()
+  @IsString()
+  sort?: string;
+
+  /** Sort direction (asc/desc) */
+  @ApiPropertyOptional({
+    enum: ['asc', 'desc'],
+    description: 'Sort direction',
+  })
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
   sortDirection?: 'asc' | 'desc';
 }

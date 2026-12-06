@@ -3,14 +3,15 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
 import { DataSourcesRegistry } from '../data-sources/data-sources.registry';
 import { DrizzleModule } from '../drizzle/drizzle.module';
+import { HookPartyResolverService } from './hook-party-resolver.service';
 import { PdfTemplatesController } from './pdf-templates.controller';
 import { PdfTemplatesService } from './pdf-templates.service';
 
 @Module({
   imports: [DrizzleModule, AuthModule],
   controllers: [PdfTemplatesController],
-  providers: [PdfTemplatesService],
-  exports: [PdfTemplatesService],
+  providers: [PdfTemplatesService, HookPartyResolverService],
+  exports: [PdfTemplatesService, HookPartyResolverService],
 })
 export class PdfTemplatesModule implements OnModuleInit {
   constructor(private readonly dataSourcesRegistry: DataSourcesRegistry) {}

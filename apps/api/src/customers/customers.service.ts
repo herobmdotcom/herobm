@@ -23,14 +23,19 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidUuid,
+  parseCursorPagination,
+  parseOffsetPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import { CustomerAgedBalancesQueryDto, CustomerListQueryDto } from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
-import { CUSTOMER_STATE } from '@herobm/shared';
+import { CUSTOMER_STATE, PAYMENT_STATE, PAYMENT_TYPE } from '@herobm/shared';
 import { AppConfigService } from '../settings/app-config.service';
 import { CreditAssessmentService } from './credit-assessment.service';
 import {
@@ -95,9 +100,14 @@ export class CustomersService {
     );
   }
 
-  async findAll(query?: PaginationQuery) {
-    const { page, limit, cursor, direction, searchTerm, includeArchived } =
-      parsePagination(query);
+  async findAll(query?: CustomerListQueryDto) {
+    const { limit, cursor, direction, searchTerm, includeArchived } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -214,7 +224,7 @@ export class CustomersService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { score: number; name: string; id: string } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -353,7 +363,6 @@ export class CustomersService {
 
     return {
       data: customersWithBalances,
-      page,
       limit,
       total: Number(count),
       nextCursor,
@@ -611,13 +620,12 @@ export class CustomersService {
 
   async getAgedBalances(
     agingBasis: 'invoiceDate' | 'dueDate' = 'dueDate',
-    query?: PaginationQuery,
+    query?: CustomerAgedBalancesQueryDto,
     quickFilter?: string,
   ) {
     const basisCol = agingBasis === 'invoiceDate' ? 'invoice_date' : 'due_date';
-    const { limit, page, searchTerm, sort, sortDirection } =
-      parsePagination(query);
-    const offset = (page - 1) * limit;
+    const { limit, page, offset, searchTerm, sort, sortDirection } =
+      parseOffsetPagination(query);
 
     let conditions = sql`1=1`;
     if (searchTerm) {
@@ -683,20 +691,37 @@ export class CustomersService {
       cust_pe AS (
         SELECT 
           pe.party_id as customer_id,
-          COALESCE(SUM(CASE WHEN pe.payment_type = 'customer_receipt' THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) as pe_unallocated_total
+          COALESCE(SUM(CASE WHEN pe.payment_type = ${PAYMENT_TYPE.CUSTOMER_RECEIPT} THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) as pe_unallocated_total
         FROM herobm_core.payment_entries pe
-        WHERE pe.state_code = 'posted' AND pe.unallocated_amount > 0 AND pe.payment_type IN ('customer_receipt', 'customer_refund')
+        WHERE pe.state_code NOT IN (${PAYMENT_STATE.DRAFT}, ${PAYMENT_STATE.EXPORTED}, ${PAYMENT_STATE.CANCELLED}) AND pe.unallocated_amount > 0 AND pe.payment_type IN (${PAYMENT_TYPE.CUSTOMER_RECEIPT}, ${PAYMENT_TYPE.CUSTOMER_REFUND})
         GROUP BY pe.party_id
       ),
       cust_gl AS (
         SELECT 
           l.party_id::uuid as customer_id,
-          COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0) as gl_balance
+          COALESCE(SUM(
+            CASE
+              WHEN c.currency_code IS NOT NULL
+               AND c.currency_code != COALESCE((SELECT base_currency FROM herobm_core.gl_settings LIMIT 1), c.currency_code)
+               AND (COALESCE(l.foreign_debit, 0) != 0 OR COALESCE(l.foreign_credit, 0) != 0)
+              THEN COALESCE(l.foreign_debit, 0) - COALESCE(l.foreign_credit, 0)
+              ELSE COALESCE(l.debit, 0) - COALESCE(l.credit, 0)
+            END
+          ), 0) as gl_balance
         FROM herobm_core.gl_journal_lines l
         JOIN herobm_core.gl_journal_entries e ON l.journal_entry_id = e.journal_entry_id
+        LEFT JOIN herobm_core.customers c ON c.customer_id::text = l.party_id
         WHERE l.party_type = 'customer' AND l.party_id IS NOT NULL
         GROUP BY l.party_id
-        HAVING COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0) != 0
+        HAVING COALESCE(SUM(
+          CASE
+            WHEN c.currency_code IS NOT NULL
+             AND c.currency_code != COALESCE((SELECT base_currency FROM herobm_core.gl_settings LIMIT 1), c.currency_code)
+             AND (COALESCE(l.foreign_debit, 0) != 0 OR COALESCE(l.foreign_credit, 0) != 0)
+            THEN COALESCE(l.foreign_debit, 0) - COALESCE(l.foreign_credit, 0)
+            ELSE COALESCE(l.debit, 0) - COALESCE(l.credit, 0)
+          END
+        ), 0) != 0
       ),
       cust_uninvoiced AS (
         SELECT

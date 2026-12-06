@@ -109,13 +109,34 @@ function runAsync(cmd, extraEnv = {}) {
         if (child.stdout) child.stdout.pipe(process.stdout);
         if (child.stderr) child.stderr.pipe(process.stderr);
 
+        let settled = false;
+        let exitTimer = null;
+        const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            if (exitTimer) clearTimeout(exitTimer);
+            resolve(ok);
+        };
+
         child.on('close', (code) => {
-            resolve(code === 0);
+            finish(code === 0);
+        });
+
+        // Orphaned Chrome helper/crashpad processes can inherit the piped stdout/stderr fds
+        // and prevent 'close' from ever firing after Playwright itself has exited.
+        child.on('exit', (code) => {
+            exitTimer = setTimeout(() => {
+                if (!settled) {
+                    child.stdout?.destroy();
+                    child.stderr?.destroy();
+                    finish(code === 0);
+                }
+            }, 250);
         });
 
         child.on('error', (err) => {
             console.error(`\x1b[31mFailed to spawn: ${err.message}\x1b[0m`);
-            resolve(false);
+            finish(false);
         });
     });
 }

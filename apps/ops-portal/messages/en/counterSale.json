@@ -51,6 +51,8 @@
     "cash": "Cash",
     "changeDue": "Change Due",
     "chargeToAccount": "Charge to Account",
+    "cheque": "Cheque",
+    "chequeDraftNotice": "Cheque payments are saved as Draft and will not be counted as received until Finance confirms clearance in the bank.",
     "completeSale": "Complete Counter Sale",
     "directDeposit": "Direct Deposit",
     "exactAmount": "Exact",

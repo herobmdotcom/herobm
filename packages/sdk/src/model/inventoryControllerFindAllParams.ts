@@ -3,31 +3,53 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
-import type { Object } from './object';
+import type { InventoryControllerFindAllDirection } from './inventoryControllerFindAllDirection';
+import type { InventoryControllerFindAllSortDirection } from './inventoryControllerFindAllSortDirection';
 
 export type InventoryControllerFindAllParams = {
+/**
+ * Full-text search term
+ * @maxLength 200
+ */
 q?: string;
-page?: number;
-cursor?: string;
-direction?: Object;
+/**
+ * Maximum results per page (default: 50, max: 2000)
+ * @minimum 1
+ * @maximum 2000
+ */
 limit?: number;
-state?: string;
-includeArchived?: boolean;
-customerId?: string;
-vendorId?: string;
-days?: Object;
-purchaseOrderId?: string;
-productId?: string;
-productType?: string;
-opportunityId?: string;
-projectId?: string;
+/**
+ * Base64 encoded cursor
+ */
+cursor?: string;
+/**
+ * Cursor pagination direction
+ */
+direction?: InventoryControllerFindAllDirection;
+/**
+ * Field to sort by
+ */
 sort?: string;
-sortDirection?: Object;
+/**
+ * Sort direction
+ */
+sortDirection?: InventoryControllerFindAllSortDirection;
+/**
+ * Whether to include archived products
+ */
+includeArchived?: boolean;
+/**
+ * Filter by warehouse location code
+ */
 locationNo?: string;
 /**
- * Comma separated list of fields to include in the response (e.g. "id,name")
+ * Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")
  */
 fields?: string;
+/**
+ * When true, returns 400 INVALID_FIELD_MASK if any requested top-level field does not exist on the response record
+ */
+strictFields?: boolean;
 };

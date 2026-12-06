@@ -3,35 +3,35 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { Idempotent } from '../common/idempotency/idempotent.decorator';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { ApiPaginatedResponse } from '../common/pagination';
 import {
-  CancelReceptionResponseDto,
   CreateGoodsReceivedDto,
-  EmptyBodyDto,
   GoodsReceivedLineResponseDto,
+  GoodsReceivedLinesQueryDto,
+  GoodsReceivedListQueryDto,
   GoodsReceivedResponseDto,
   ResolveAllocationDto,
   ResolveAllocationResponseDto,
+  SuccessResponseDto,
   UpdateGoodsReceivedDto,
 } from './dto';
 import { GoodsReceivedCoreService } from './goods-received-core.service';
@@ -55,7 +55,6 @@ export class GoodsReceivedController {
     summary: 'Create Goods Receipt',
     description: 'Create a new goods receipt note.',
   })
-  @UseInterceptors(IdempotencyInterceptor)
   @Idempotent({
     queryKey: 'goodsReceived',
     pkField: 'goodsReceivedId',
@@ -77,7 +76,7 @@ export class GoodsReceivedController {
   })
   @ApiPaginatedResponse(GoodsReceivedResponseDto)
   @ApiFieldMask()
-  async findAll(@Query() query: PaginationQuery) {
+  async findAll(@Query() query: GoodsReceivedListQueryDto) {
     return this.coreService.findAll(query);
   }
 
@@ -88,20 +87,12 @@ export class GoodsReceivedController {
     description: 'Retrieve a paginated list of received goods lines.',
   })
   @ApiPaginatedResponse(GoodsReceivedLineResponseDto)
-  @ApiQuery({ name: 'purchaseOrderId', required: false })
-  @ApiQuery({ name: 'putawayStatus', required: false })
-  @ApiQuery({ name: 'locationId', required: false })
-  async findAllLines(
-    @Query() query: PaginationQuery,
-    @Query('purchaseOrderId') purchaseOrderId?: string,
-    @Query('putawayStatus') putawayStatus?: string,
-    @Query('locationId') locationId?: string,
-  ) {
+  async findAllLines(@Query() query: GoodsReceivedLinesQueryDto) {
     return this.coreService.findAllLines(
       query,
-      purchaseOrderId,
-      putawayStatus,
-      locationId,
+      query.purchaseOrderId,
+      query.putawayStatus,
+      query.locationId,
     );
   }
 
@@ -134,23 +125,20 @@ export class GoodsReceivedController {
   }
 
   @Post(':id/cancel')
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: CancelReceptionResponseDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Cancel Goods Receipt',
     description: 'Cancel an existing goods receipt note.',
   })
-  @ApiOkResponse({
-    schema: { type: 'object', properties: { success: { type: 'boolean' } } },
-  })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async cancelReception(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.writeService.cancelReception(id, user.username);
   }
 
   @Post('lines/:lineId/resolve')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: ResolveAllocationDto })
-  @ApiCreatedResponse({ type: ResolveAllocationResponseDto })
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Resolve Allocation',
@@ -171,8 +159,7 @@ export class GoodsReceivedController {
   }
 
   @Post('lines/:lineId/unresolve')
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: GoodsReceivedLineResponseDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Unresolve Allocation',

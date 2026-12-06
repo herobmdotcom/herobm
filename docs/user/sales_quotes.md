@@ -30,7 +30,7 @@ related:
   - "customers"
   - "crm"
   - "products"
-  - "dynamic-reporting"
+  - "reporting"
 ---
 
 # Sales Quotes
@@ -61,7 +61,7 @@ stateDiagram-v2
 * **Credit Limit Verification**: The system evaluates total customer exposure (Open Invoices + Unbilled Confirmed Orders + This Quote) against their pre-configured credit limit.
 
 ### 3. CRM Opportunity Linkage
-* Quotes can be initiated directly from a CRM **Opportunity** via `/sales-quotes/new?opportunityId=<id>`.
+* Quotes can be initiated directly from a CRM **Opportunity** via `/sales-orders/new?opportunityId=<id>`.
 * The quote total automatically rolls up into the opportunity's **Live Deal Revenue**, providing real-time visibility into pipeline performance.
 
 ---

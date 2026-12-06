@@ -91,7 +91,7 @@ describe('UsersPage - 2FA Button state', () => {
     fireEvent.click(bob2FaButton);
 
     expect(confirmSpy).toHaveBeenCalledWith('admin.users.twoFactor.confirmReset');
-    expect(api.usersControllerReset2Fa).toHaveBeenCalledWith('user-2', {});
+    expect(api.usersControllerReset2Fa).toHaveBeenCalledWith('user-2');
 
     confirmSpy.mockRestore();
   });

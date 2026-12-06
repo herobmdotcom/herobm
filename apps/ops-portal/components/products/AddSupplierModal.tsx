@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import * as api from '@herobm/sdk';
 import { toast } from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
-import { getErrorMessage } from '@herobm/shared';
+import { getErrorMessage, toFinancialDecimal } from '@herobm/shared';
 import SlideOver from '@/components/shared/SlideOver';
 import SupplierSelect, { Supplier } from '@/components/shared/SupplierSelect';
 import { Button } from '@/components/shared/Button';
@@ -120,12 +120,23 @@ export default function AddSupplierModal({
 
     setSubmitting(true);
     try {
+      const trimmedCostPrice = costPrice.trim();
+      const trimmedDiscountPercent = discountPercent.trim();
+      const trimmedMinPurchaseQty = minPurchaseQty.trim();
       await api.productsControllerAddSupplier(productId, {
         vendorId,
         supplierPartNumber: supplierPartNumber.trim() || undefined,
-        costPrice: parseFloat(costPrice) || 0,
-        discountPercent: discountPercent && parseFloat(discountPercent) > 0 ? parseFloat(discountPercent) : undefined,
-        minPurchaseQty: minPurchaseQty && parseFloat(minPurchaseQty) > 0 ? parseFloat(minPurchaseQty) : undefined,
+        costPrice: trimmedCostPrice || '0',
+        discountPercent:
+          trimmedDiscountPercent &&
+          toFinancialDecimal(trimmedDiscountPercent).gt(0)
+            ? trimmedDiscountPercent
+            : undefined,
+        minPurchaseQty:
+          trimmedMinPurchaseQty &&
+          toFinancialDecimal(trimmedMinPurchaseQty).gt(0)
+            ? trimmedMinPurchaseQty
+            : undefined,
         purchaseUnit: purchaseUnit.trim() || undefined,
         purchaseUomId: purchaseUomId || undefined,
         isPreferred: isPreferred || undefined,

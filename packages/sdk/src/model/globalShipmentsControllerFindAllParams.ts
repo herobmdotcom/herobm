@@ -3,15 +3,57 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { GlobalShipmentsControllerFindAllDirection } from './globalShipmentsControllerFindAllDirection';
+import type { GlobalShipmentsControllerFindAllSortDirection } from './globalShipmentsControllerFindAllSortDirection';
 
 export type GlobalShipmentsControllerFindAllParams = {
-days?: string;
-salesOrderId?: string;
-limit?: string;
 /**
- * Comma separated list of fields to include in the response (e.g. "id,name")
+ * Full-text search term
+ * @maxLength 200
+ */
+q?: string;
+/**
+ * Maximum results per page (default: 50, max: 2000)
+ * @minimum 1
+ * @maximum 2000
+ */
+limit?: number;
+/**
+ * Base64 encoded cursor
+ */
+cursor?: string;
+/**
+ * Cursor pagination direction
+ */
+direction?: GlobalShipmentsControllerFindAllDirection;
+/**
+ * Field to sort by
+ */
+sort?: string;
+/**
+ * Sort direction
+ */
+sortDirection?: GlobalShipmentsControllerFindAllSortDirection;
+/**
+ * Lookback window in days (default: 30), "mtd", or "all" for full history
+ */
+days?: string;
+/**
+ * Filter by sales order ID
+ */
+salesOrderId?: string;
+/**
+ * Filter by state code(s)
+ */
+state?: string;
+/**
+ * Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")
  */
 fields?: string;
+/**
+ * When true, returns 400 INVALID_FIELD_MASK if any requested top-level field does not exist on the response record
+ */
+strictFields?: boolean;
 };

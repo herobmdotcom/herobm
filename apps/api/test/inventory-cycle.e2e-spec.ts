@@ -42,7 +42,7 @@ describe('Inventory Cycle (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const loginRes = await request(app.getHttpServer())
@@ -51,8 +51,8 @@ describe('Inventory Cycle (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       })
-      .expect(201);
-    if (loginRes.status !== 201) {
+      .expect(200);
+    if (loginRes.status !== 200) {
       throw new Error(
         `${'loginRes'} login failed: ${loginRes.status} ${JSON.stringify(loginRes.body)}`,
       );
@@ -123,7 +123,7 @@ describe('Inventory Cycle (e2e)', () => {
         vendorId,
         isPreferred: true,
         costPrice: '15.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
   }, 120_000);
@@ -256,7 +256,7 @@ describe('Inventory Cycle (e2e)', () => {
           },
         ],
       })
-      .expect(201);
+      .expect(200);
 
     const invResAfter = await request(app.getHttpServer())
       .get(`/api/inventory/by-products?productIds=${productId}`)
@@ -331,7 +331,7 @@ describe('Inventory Cycle (e2e)', () => {
       .post(`/api/sales-orders/${soId}/picking/lines/${soLineId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ binId, quantity: '4' })
-      .expect(201);
+      .expect(200);
 
     // Create shipment manually
     const shipCreateRes = await request(app.getHttpServer())

@@ -27,10 +27,15 @@ export class LoginResponseDto {
   tempToken?: string;
 }
 export class MeResponseDto {
+  userId?: string;
   username: string;
   displayName?: string | null;
   role: string;
   permissions?: { resource: string; action: string; effect: string }[];
+}
+
+export class LogoutResponseDto {
+  loggedOut: boolean;
 }
 
 // ── Two-Factor Authentication DTOs ─────────────────────────────────
@@ -115,5 +120,3 @@ export class Disable2FaResponseDto {
 export class Reset2FaResponseDto {
   reset: boolean;
 }
-
-export class EmptyBodyDto {}

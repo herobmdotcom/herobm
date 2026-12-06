@@ -20,7 +20,7 @@ For full product information, enterprise editions, and hosted options, visit [he
 
 ## Key Capabilities
 
-- **Unified CRM & Actor Architecture:** Single foundation for customers, suppliers, and contacts with unified history, financial terms, and credit control.
+- **Unified CRM & Organization Architecture:** Single foundation for customers, suppliers, and contacts with unified history, financial terms, and credit control.
 - **Perpetual Warehouse & Inventory Management:** Spatial topography (Locations $\rightarrow$ Zones $\rightarrow$ Bins), batch tracking, barcode scan-to-dispatch, quarantine, and real-time inventory ledger.
 - **Order-to-Cash & Procure-to-Pay:** Sales orders, over-the-counter POS, quotes, shipments, returns, credit notes, purchase orders, goods receipt matching, and vendor debit notes.
 - **Manufacturing & Work Orders:** Bills of materials (BOM), multi-stage work order tracking, component allocation, and finished goods putaway.
@@ -50,7 +50,7 @@ For full product information, enterprise editions, and hosted options, visit [he
                        └─────────────────────────┘
 ```
 
-- **Frontend:** [Next.js 15](https://nextjs.org/) (App Router, Server Components & Client Hydration), [Tailwind CSS](https://tailwindcss.com/), [ag-Grid](https://www.ag-grid.com/), [Lucide Icons](https://lucide.dev/)
+- **Frontend:** [Next.js 15](https://nextjs.org/) (App Router, Server Components & Client Hydration), [Tailwind CSS](https://tailwindcss.com/), [ag-Grid](https://www.ag-grid.com/), [Material Symbols Outlined](https://fonts.google.com/icons)
 - **Backend API:** [NestJS 11](https://nestjs.com/), [Drizzle ORM](https://orm.drizzle.team/), [Casbin](https://casbin.org/) RBAC/ABAC authorization, [Passport JWT](https://www.passportjs.org/)
 - **Database:** [PostgreSQL 16](https://www.postgresql.org/), [PGlite](https://pglite.dev/) (in-memory WASM testing), strict foreign keys, immutable compliance triggers
 - **Worker & Async:** BullMQ, Redis, PostgreSQL transactional outbox relay with `LISTEN`/`NOTIFY`
@@ -104,8 +104,8 @@ make init-env
 ### 2. Start Services & Database
 
 ```bash
-# Start PostgreSQL, Redis, and supporting containers
-make up
+# Start PostgreSQL and Redis containers (for local hot-reload dev)
+make up-db
 
 # Apply database migrations
 make migrate
@@ -117,32 +117,39 @@ make seed-demo
 ### 3. Run Development Stack
 
 ```bash
-# Start hot-reloading dev environment (API + Ops Portal)
+# Start hot-reloading dev environment (API + Ops Portal + Outbox Worker)
 make dev-local
 ```
 
 Access the applications:
 - **Ops Portal UI:** [http://localhost:8000](http://localhost:8000)
-- **API Swagger / Docs:** [http://localhost:3001/api-docs](http://localhost:3001/api-docs)
+- **API Swagger / Docs:** [http://localhost:3001/api/docs](http://localhost:3001/api/docs) *(enabled automatically by `make dev-local`; set `ENABLE_SWAGGER=true` in containers)*
+- **OpenAPI 3.0 JSON:** [http://localhost:3001/api/openapi.json](http://localhost:3001/api/openapi.json)
 
 ---
 
 ## Quality Gates & Testing
 
-HeroBM enforces a multi-tier testing and verification hierarchy:
+HeroBM enforces a multi-tier testing and verification hierarchy (see `docs/conventions.md`):
 
 ```bash
-# Tier 1: Fast task gate (< 25s) — Types, linting, unit tests, schema drift
+# Tier 0: Rapid feedback — single test or static typecheck/lint
+make check-all
+make test-single TEST=<spec-file>
+
+# Tier 1: Fast task gate (< 25s) — extensions, schema drift, types, lint, unit tests, deps
 make verify-fast
 
-# Tier 2: Structural architecture & security invariant tests
+# Tier 2: Subsystem verification (API / Portal / Pipeline)
+make verify-api
+make verify-portal
+
+# Tier 3: Structural architecture & security invariant tests
 make test-structural
 
-# Tier 3: Production portal build
-make build-portal
-
-# Tier 4: Unit tests across all workspaces
-make test-unit
+# Tier 4: Full containerized E2E & pre-push verification
+make test-heavy
+make pre-push
 ```
 
 ---

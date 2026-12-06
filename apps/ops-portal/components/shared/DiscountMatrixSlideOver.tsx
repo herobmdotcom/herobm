@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import * as api from '@herobm/sdk';
 import { toast } from 'react-hot-toast';
 import { useTranslations } from 'next-intl';
+import { getErrorMessage } from '@herobm/shared';
 import SlideOver from './SlideOver';
 import { InlineSettingsTable, InlineTableColumn } from './InlineSettingsTable';
 
@@ -18,7 +19,8 @@ interface DiscountRule {
   customerGroupId: string | null;
   customerId: string | null;
   productGroupId: string | null;
-  discountPercentage: string;
+  discountPercentage: string | null;
+  maxDiscountPercentage: string | null;
 }
 
 interface DiscountMatrixSlideOverProps {
@@ -42,15 +44,10 @@ export default function DiscountMatrixSlideOver({
   const [rules, setRules] = useState<DiscountRule[]>([]);
   const [productGroups, setProductGroups] = useState<ProductGroup[]>([]);
   const [loading, setLoading] = useState(false);
-
-  // New rule form
-  const [newProductGroupId, setNewProductGroupId] = useState('');
-  const [newDiscount, setNewDiscount] = useState('');
+  const [baseDefault, setBaseDefault] = useState('');
+  const [baseMax, setBaseMax] = useState('');
 
   const ownerId = customerGroupId || customerId || '';
-  const ownerParam = customerGroupId
-    ? `customerGroupId=${customerGroupId}`
-    : `customerId=${customerId}`;
 
   const loadData = useCallback(async () => {
     if (!ownerId) return;
@@ -63,14 +60,18 @@ export default function DiscountMatrixSlideOver({
         }),
         api.productGroupsControllerFindAll(),
       ]);
-      setRules(rulesRes.data);
+      const loadedRules = (rulesRes.data || []) as unknown as DiscountRule[];
+      setRules(loadedRules);
+      const wc = loadedRules.find((r) => r.productGroupId === null);
+      setBaseDefault(wc?.discountPercentage ?? '');
+      setBaseMax(wc?.maxDiscountPercentage ?? '');
       setProductGroups(pgRes.data as unknown as ProductGroup[]);
     } catch (err: unknown) {
-      toast.error('Failed to load discount rules: ' + (err instanceof Error ? err.message : String(err)));
+      toast.error(getErrorMessage(err));
     } finally {
       setLoading(false);
     }
-  }, [ownerId, ownerParam]);
+  }, [ownerId, customerGroupId, customerId]);
 
   useEffect(() => {
     if (open) loadData();
@@ -86,85 +87,67 @@ export default function DiscountMatrixSlideOver({
     (pg) => !specificRules.some((r) => r.productGroupId === pg.productGroupId),
   );
 
-  const handleSaveWildcard = async (value: string) => {
+  const handleSaveWildcard = async (nextDefault: string, nextMax: string) => {
+    const cleanDefault = nextDefault.trim() === '' ? null : nextDefault.trim();
+    const cleanMax = nextMax.trim() === '' ? null : nextMax.trim();
     try {
+      if (cleanDefault === null && cleanMax === null) {
+        if (wildcardRule) {
+          await api.discountMatrixControllerDelete(wildcardRule.discountMatrixId);
+          toast.success(t('toasts.deleted'));
+          loadData();
+        }
+        return;
+      }
       if (wildcardRule) {
         await api.discountMatrixControllerUpdate(wildcardRule.discountMatrixId, {
-          discountPercentage: value,
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
         });
       } else {
         await api.discountMatrixControllerCreate({
           ...(customerGroupId ? { customerGroupId } : {}),
           ...(customerId ? { customerId } : {}),
-          discountPercentage: value,
-        } as Parameters<typeof api.discountMatrixControllerCreate>[0]);
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
+        });
       }
       toast.success(t('toasts.saved'));
       loadData();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleSaveSpecific = async (ruleId: string, value: string) => {
-    try {
-      await api.discountMatrixControllerUpdate(ruleId, {
-        discountPercentage: value,
-      });
-      toast.success(t('toasts.saved'));
-      loadData();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleAdd = async () => {
-    if (!newDiscount) return;
-    try {
-      await api.discountMatrixControllerCreate({
-            ...(customerGroupId ? { customerGroupId } : {}),
-            ...(customerId ? { customerId } : {}),
-            productGroupId: newProductGroupId,
-            discountPercentage: newDiscount,
-          } as Parameters<typeof api.discountMatrixControllerCreate>[0]);
-      toast.success(t('toasts.saved'));
-      setNewProductGroupId('');
-      setNewDiscount('');
-      loadData();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  const handleDelete = async (ruleId: string) => {
-    try {
-      await api.discountMatrixControllerDelete(ruleId);
-      toast.success(t('toasts.deleted'));
-      loadData();
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(getErrorMessage(err));
     }
   };
 
   const handleSaveSettingsTable = async (row: DiscountRule, isNew: boolean) => {
+    const cleanDefault =
+      row.discountPercentage != null && String(row.discountPercentage).trim() !== ''
+        ? String(row.discountPercentage).trim()
+        : null;
+    const cleanMax =
+      row.maxDiscountPercentage != null && String(row.maxDiscountPercentage).trim() !== ''
+        ? String(row.maxDiscountPercentage).trim()
+        : null;
     try {
       if (isNew) {
-        if (!row.productGroupId) throw new Error('Product group is required');
+        if (!row.productGroupId) throw new Error(t('selectProductGroup'));
         await api.discountMatrixControllerCreate({
           ...(customerGroupId ? { customerGroupId } : {}),
           ...(customerId ? { customerId } : {}),
           productGroupId: row.productGroupId,
-          discountPercentage: row.discountPercentage || '0',
-        } as Parameters<typeof api.discountMatrixControllerCreate>[0]);
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
+        });
       } else {
         await api.discountMatrixControllerUpdate(row.discountMatrixId, {
-          discountPercentage: row.discountPercentage,
+          discountPercentage: cleanDefault,
+          maxDiscountPercentage: cleanMax,
         });
       }
       toast.success(t('toasts.saved'));
       loadData();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(getErrorMessage(err));
       throw err;
     }
   };
@@ -175,7 +158,7 @@ export default function DiscountMatrixSlideOver({
       toast.success(t('toasts.deleted'));
       loadData();
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(getErrorMessage(err));
       throw err;
     }
   };
@@ -206,13 +189,13 @@ export default function DiscountMatrixSlideOver({
           );
         }
         return currentPg ? `${currentPg.groupCode} — ${currentPg.name}` : row.productGroupId;
-      }
+      },
     },
     {
       key: 'discountPercentage',
       title: t('discountPercent'),
       type: 'custom',
-      width: 120,
+      width: 110,
       render: (row, isEditing, onChange) => {
         if (isEditing) {
           return (
@@ -221,23 +204,43 @@ export default function DiscountMatrixSlideOver({
                 className="input w-full pr-6"
                 type="number"
                 step="0.01"
-                value={row.discountPercentage || ''}
+                min="0"
+                max="100"
+                value={row.discountPercentage ?? ''}
                 onChange={(e) => onChange?.(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    // Let InlineSettingsTable handle save on enter via its own handlers if possible, 
-                    // but since this is custom, we might just update value.
-                    // InlineSettingsTable saves on enter by wrapping in a form, so propagation works.
-                  }
-                }}
               />
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">%</span>
             </div>
           );
         }
-        return `${row.discountPercentage || 0}%`;
-      }
-    }
+        return row.discountPercentage != null ? `${row.discountPercentage}%` : '—';
+      },
+    },
+    {
+      key: 'maxDiscountPercentage',
+      title: t('maxDiscountPercent'),
+      type: 'custom',
+      width: 110,
+      render: (row, isEditing, onChange) => {
+        if (isEditing) {
+          return (
+            <div className="relative">
+              <input
+                className="input w-full pr-6"
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                value={row.maxDiscountPercentage ?? ''}
+                onChange={(e) => onChange?.(e.target.value)}
+              />
+              <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">%</span>
+            </div>
+          );
+        }
+        return row.maxDiscountPercentage != null ? `${row.maxDiscountPercentage}%` : '—';
+      },
+    },
   ];
 
   return (
@@ -247,34 +250,60 @@ export default function DiscountMatrixSlideOver({
       title={t('title')}
       subtitle={ownerLabel}
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         {loading ? (
           <p className="text-sm text-[var(--text-muted)]">
             {tCommon('loading')}
           </p>
         ) : (
           <>
-            {/* Wildcard (Base) Discount */}
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">
-                {t('baseDiscount')}
-              </label>
-              <div className="flex gap-2 items-center">
-                <div className="relative">
-                  <input
-                    className="input pr-6 w-[100px]"
-                    type="number"
-                    step="0.01"
-                    defaultValue={wildcardRule?.discountPercentage ?? '0'}
-                    onBlur={(e) => handleSaveWildcard(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter')
-                        handleSaveWildcard((e.target as HTMLInputElement).value);
-                    }}
-                  />
-                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">%</span>
+            {/* Wildcard (Base) Default & Max Discount */}
+            <div className="flex flex-col gap-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">
+                    {t('baseDiscount')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      className="input pr-6 w-full"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={baseDefault}
+                      onChange={(e) => setBaseDefault(e.target.value)}
+                      onBlur={() => handleSaveWildcard(baseDefault, baseMax)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveWildcard(baseDefault, baseMax);
+                      }}
+                    />
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">%</span>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1.5 text-[var(--text-muted)]">
+                    {t('baseMaxDiscount')}
+                  </label>
+                  <div className="relative">
+                    <input
+                      className="input pr-6 w-full"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      value={baseMax}
+                      onChange={(e) => setBaseMax(e.target.value)}
+                      onBlur={() => handleSaveWildcard(baseDefault, baseMax)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveWildcard(baseDefault, baseMax);
+                      }}
+                    />
+                    <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">%</span>
+                  </div>
                 </div>
               </div>
+              <p className="text-xs text-[var(--text-muted)]">{t('baseDiscountHint')}</p>
             </div>
 
             {/* Product Group Rules */}
@@ -294,7 +323,8 @@ export default function DiscountMatrixSlideOver({
                   customerGroupId: customerGroupId || null,
                   customerId: customerId || null,
                   productGroupId: null,
-                  discountPercentage: '',
+                  discountPercentage: null,
+                  maxDiscountPercentage: null,
                 })}
                 addLabel={tCommon('add')}
                 emptyLabel={t('noProductGroupRules')}

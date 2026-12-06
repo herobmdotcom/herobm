@@ -83,7 +83,4 @@ export class RunBusinessReportDto {
   filters?: Record<string, unknown>;
 }
 
-export class DeleteReportResponseDto {
-  @ApiProperty()
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../common/dto/success-response.dto';

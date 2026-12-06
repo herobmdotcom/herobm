@@ -95,7 +95,7 @@ describe('BinOverviewDrawer Component', () => {
 
     await waitFor(() => {
       expect(api.stocktakesControllerFindLines).toHaveBeenCalledWith('stk-123', {
-        limit: 5000,
+        limit: 2000,
       });
     });
 

@@ -21,13 +21,13 @@ describe('API E2E — Purchase Invoices', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
 
     // Fetch GL accounts to use for AP and Expense
@@ -91,7 +91,7 @@ describe('API E2E — Purchase Invoices', () => {
         vendorId: validVendorId,
         isPreferred: true,
         costPrice: '10.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
 

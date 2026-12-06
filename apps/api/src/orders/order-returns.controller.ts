@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -151,7 +153,8 @@ export class OrderReturnsController {
   }
 
   @Post(':id/returns/:returnId/receive')
-  @ApiCreatedResponse({ type: ReturnResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: ReturnResponseDto })
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Receive Return',

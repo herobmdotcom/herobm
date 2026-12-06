@@ -14,12 +14,19 @@ import { Button } from '@/components/shared/Button';
 
 export default function ProductGroupsAdmin() {
   const t = useTranslations('admin.productGroups');
+  const tDm = useTranslations('admin.discountMatrix');
   const tc = useTranslations('admin.common');
   const t_gen = useTranslations('common');
   
   useDocumentTitle(t('title'));
   
-  const [groups, setGroups] = useState<Partial<api.ProductGroupResponseDto>[]>([]);
+  type ProductGroupRow = Partial<api.ProductGroupResponseDto> & {
+    discountMatrixId?: string;
+    discountPercentage?: string | null;
+    maxDiscountPercentage?: string | null;
+  };
+
+  const [groups, setGroups] = useState<ProductGroupRow[]>([]);
   const [glAccounts, setGlAccounts] = useState<api.GlAccountResponseDto[]>([]);
   const [costCenters, setCostCenters] = useState<api.CostCenterResponseDto[]>([]);
   const [activities, setActivities] = useState<api.ActivityResponseDto[]>([]);
@@ -31,16 +38,33 @@ export default function ProductGroupsAdmin() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [data, glAccs, cc, act, taxCats] = await Promise.all([
+      const [data, glAccs, cc, act, taxCats, globalRules] = await Promise.all([
         api.productGroupsControllerFindAll().then(r => (Array.isArray(r.data) ? r.data : ((r.data as unknown as { data: api.ProductGroupResponseDto[] }).data) || []) as api.ProductGroupResponseDto[]),
         api.glControllerGetAccounts({ format: 'flat' }).then(r => r.data || []),
         api.costCentersControllerFindAll().then(r => r.data),
         api.activitiesControllerFindAll().then(r => r.data),
-        api.taxCategoriesControllerFindAll().then(r => r.data)
+        api.taxCategoriesControllerFindAll().then(r => r.data),
+        api.discountMatrixControllerList({ ownerType: 'global' }).then(r => r.data || []).catch(() => []),
       ]);
-      const sorted = [...data].sort((a: api.ProductGroupResponseDto, b: api.ProductGroupResponseDto) => 
-        a.name.localeCompare(b.name, undefined, { numeric: true })
-      );
+      const ruleByPg = new Map<string, api.DiscountMatrixResponseDto>();
+      for (const rule of globalRules) {
+        if (rule.productGroupId) {
+          ruleByPg.set(rule.productGroupId, rule);
+        }
+      }
+      const sorted = [...data]
+        .sort((a: api.ProductGroupResponseDto, b: api.ProductGroupResponseDto) => 
+          a.name.localeCompare(b.name, undefined, { numeric: true })
+        )
+        .map((pg): ProductGroupRow => {
+          const rule = ruleByPg.get(pg.productGroupId);
+          return {
+            ...pg,
+            discountMatrixId: rule?.discountMatrixId,
+            discountPercentage: rule?.discountPercentage ?? null,
+            maxDiscountPercentage: rule?.maxDiscountPercentage ?? null,
+          };
+        });
       setGroups(sorted);
       setGlAccounts(glAccs);
       setCostCenters(cc);
@@ -62,9 +86,53 @@ export default function ProductGroupsAdmin() {
   const activityOptions = useMemo(() => activities.map((a) => ({ value: (a as unknown as { activityId: string }).activityId, label: `${a.code} - ${a.name}` })), [activities]);
   const taxCategoryOptions = useMemo(() => taxCategories.map((t) => ({ value: (t as unknown as { taxCategoryId: string }).taxCategoryId, label: `${(t as unknown as { code: string }).code} - ${(t as unknown as { title: string }).title}${((t as unknown as { rate: string }).rate ? ` (${Number((t as unknown as { rate: string }).rate).toFixed(2)}%)` : '')}` })), [taxCategories]);
 
-  const columns: InlineTableColumn<Partial<api.ProductGroupResponseDto>>[] = useMemo(() => [
+  const columns: InlineTableColumn<ProductGroupRow>[] = useMemo(() => [
     { key: 'groupCode', title: tc('code'), type: 'text', placeholder: t('placeholders.code'), width: 100 },
     { key: 'name', title: tc('name'), type: 'text', placeholder: t('placeholders.name') },
+    {
+      key: 'discountPercentage',
+      title: tDm('discountPercent'),
+      type: 'custom',
+      width: 110,
+      render: (row, isEditing, onChange) => {
+        if (isEditing) {
+          return (
+            <input
+              className="input w-full"
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              value={row.discountPercentage ?? ''}
+              onChange={(e) => onChange?.(e.target.value)}
+            />
+          );
+        }
+        return row.discountPercentage != null ? `${row.discountPercentage}%` : '—';
+      },
+    },
+    {
+      key: 'maxDiscountPercentage',
+      title: tDm('maxDiscountPercent'),
+      type: 'custom',
+      width: 110,
+      render: (row, isEditing, onChange) => {
+        if (isEditing) {
+          return (
+            <input
+              className="input w-full"
+              type="number"
+              step="0.01"
+              min="0"
+              max="100"
+              value={row.maxDiscountPercentage ?? ''}
+              onChange={(e) => onChange?.(e.target.value)}
+            />
+          );
+        }
+        return row.maxDiscountPercentage != null ? `${row.maxDiscountPercentage}%` : '—';
+      },
+    },
     { 
       key: 'financials', 
       title: tc('financialDefaults'), 
@@ -85,9 +153,9 @@ export default function ProductGroupsAdmin() {
         );
       }
     }
-  ], [tc, t]);
+  ], [tc, t, tDm]);
 
-  const handleSave = async (payload: Partial<api.ProductGroupResponseDto> & { productGroupId?: string }, isNew: boolean) => {
+  const handleSave = async (payload: ProductGroupRow, isNew: boolean) => {
     if (!payload.groupCode || !payload.name) {
       toast.error(t('toasts.requiredFields'));
       throw new Error(t('toasts.requiredFields'));
@@ -95,21 +163,52 @@ export default function ProductGroupsAdmin() {
     try {
       // payload may have empty strings for select dropdowns, let's map them to null
       const formattedPayload = {
-        ...payload,
+        groupCode: payload.groupCode,
+        name: payload.name,
         defaultExpenseAccountId: payload.defaultExpenseAccountId || null,
         defaultRevenueAccountId: payload.defaultRevenueAccountId || null,
         defaultCostCenterId: payload.defaultCostCenterId || null,
         defaultActivityId: payload.defaultActivityId || null,
-        defaultPurchaseTaxCategoryId: (payload as Record<string, unknown>).defaultPurchaseTaxCategoryId as string || null,
-        defaultSalesTaxCategoryId: (payload as Record<string, unknown>).defaultSalesTaxCategoryId as string || null,
+        purchaseTaxCategoryId: payload.purchaseTaxCategoryId || null,
+        salesTaxCategoryId: payload.salesTaxCategoryId || null,
       } as api.UpdateProductGroupDto;
 
+      let targetProductGroupId = payload.productGroupId || '';
       if (!isNew) {
-        await api.productGroupsControllerUpdate(payload.productGroupId || '', formattedPayload);
+        await api.productGroupsControllerUpdate(targetProductGroupId, formattedPayload);
         toast.success(t('toasts.updated'));
       } else {
-        await api.productGroupsControllerCreate(formattedPayload as unknown as api.CreateProductGroupDto);
+        const created = await api.productGroupsControllerCreate(formattedPayload as unknown as api.CreateProductGroupDto);
+        targetProductGroupId = (created.data as unknown as { productGroupId: string }).productGroupId;
         toast.success(t('toasts.created'));
+      }
+
+      const cleanDefault =
+        payload.discountPercentage != null && String(payload.discountPercentage).trim() !== ''
+          ? String(payload.discountPercentage).trim()
+          : null;
+      const cleanMax =
+        payload.maxDiscountPercentage != null && String(payload.maxDiscountPercentage).trim() !== ''
+          ? String(payload.maxDiscountPercentage).trim()
+          : null;
+
+      if (targetProductGroupId) {
+        if (cleanDefault === null && cleanMax === null) {
+          if (payload.discountMatrixId) {
+            await api.discountMatrixControllerDelete(payload.discountMatrixId);
+          }
+        } else if (payload.discountMatrixId) {
+          await api.discountMatrixControllerUpdate(payload.discountMatrixId, {
+            discountPercentage: cleanDefault,
+            maxDiscountPercentage: cleanMax,
+          });
+        } else {
+          await api.discountMatrixControllerCreate({
+            productGroupId: targetProductGroupId,
+            discountPercentage: cleanDefault,
+            maxDiscountPercentage: cleanMax,
+          });
+        }
       }
       loadData();
     } catch (err: unknown) {

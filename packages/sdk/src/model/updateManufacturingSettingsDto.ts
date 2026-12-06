@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { UpdateManufacturingSettingsDtoWorkOrderMetadataSchema } from './updateManufacturingSettingsDtoWorkOrderMetadataSchema';
 

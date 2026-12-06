@@ -17,7 +17,7 @@ interface ContactSlideOverProps {
   isOpen: boolean;
   onClose: () => void;
   entityId?: string;
-  entityType?: 'customer' | 'supplier' | 'actor' | 'organization' | 'opportunity';
+  entityType?: 'customer' | 'supplier' | 'organization' | 'opportunity';
   contactId?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Generic wrapper for API usage @typescript-eslint/no-explicit-any
   existingData?: Partial<any>;

@@ -20,13 +20,13 @@ describe('API E2E — Sales Invoices', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
     const locRes = await request(app.getHttpServer())
       .get('/api/inventory/locations')
@@ -163,22 +163,25 @@ describe('API E2E — Sales Invoices', () => {
 
       // Pick all lines and create + dispatch shipment
       const binsRes = await request(app.getHttpServer())
-        .get('/api/inventory/bins')
+        .get('/api/inventory/bins?binType=storage')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
-      const binId =
-        binsRes.body.data[0]?.binId || '00000000-0000-4000-8000-000000000003';
+      const validBin = binsRes.body.data.find(
+        (b: { binNumber: string; binId: string; isUnavailable?: boolean }) =>
+          b.binNumber !== 'SHIPPING' && !b.isUnavailable,
+      );
+      const binId = validBin?.binId || '00000000-0000-4000-8000-000000000003';
 
       await request(app.getHttpServer())
         .post(`/api/sales-orders/${orderId}/picking/lines/${orderLineId1}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ binId, quantity: '4' })
-        .expect(201);
+        .expect(200);
       await request(app.getHttpServer())
         .post(`/api/sales-orders/${orderId}/picking/lines/${orderLineId2}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ binId, quantity: '2' })
-        .expect(201);
+        .expect(200);
 
       const shipRes = await request(app.getHttpServer())
         .post(`/api/sales-orders/${orderId}/shipments`)
@@ -275,12 +278,13 @@ describe('API E2E — Sales Invoices', () => {
 
       // 3. Pick it fully via the new sub-ledger endpoint (but NO SHIPMENT created!)
       const binsRes2 = await request(app.getHttpServer())
-        .get('/api/inventory/bins')
+        .get('/api/inventory/bins?binType=storage')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
       const validBin2 = binsRes2.body.data.find(
-        (b: { binNumber: string; binId: string }) => b.binNumber !== 'SHIPPING',
+        (b: { binNumber: string; binId: string; isUnavailable?: boolean }) =>
+          b.binNumber !== 'SHIPPING' && !b.isUnavailable,
       );
       await request(app.getHttpServer())
         .post(`/api/sales-orders/${testOrderId}/picking/lines/${testLineId}`)
@@ -289,7 +293,7 @@ describe('API E2E — Sales Invoices', () => {
           binId: validBin2?.binId || '00000000-0000-4000-8000-000000000003',
           quantity: '4',
         })
-        .expect(201);
+        .expect(200);
 
       // 4. Try to invoice it - this should FAIL securely because 0 shipped
       const badInvoiceRes = await request(app.getHttpServer())

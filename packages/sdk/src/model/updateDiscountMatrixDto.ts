@@ -3,9 +3,18 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface UpdateDiscountMatrixDto {
-  discountPercentage?: string;
+  /**
+   * Default auto-populated discount percentage (0-100)
+   * @nullable
+   */
+  discountPercentage?: string | null;
+  /**
+   * Maximum permitted discount percentage (0-100)
+   * @nullable
+   */
+  maxDiscountPercentage?: string | null;
 }

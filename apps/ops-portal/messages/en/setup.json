@@ -57,6 +57,8 @@
       "criticalError": "Critical Error: {message}"
     },
     "fileUpload": "File Upload",
+    "fiscalYearStartMonth": "Financial Year Start Month",
+    "fiscalYearStartMonthDesc": "Confirm the starting month of this company's 12-month financial year (e.g. January for calendar year, April for NZ, July for AU).",
     "goToDashboard": "Go to Dashboard",
     "importSuccessful": "Import Successful",
     "importSuccessfulDesc": "The CSV data has been merged and is ready for use.",
@@ -68,6 +70,20 @@
     "logs": "Execution Logs",
     "mergeStrategy": "Merge Strategy",
     "migrationLogs": "Migration Logs",
+    "months": {
+      "1": "January (Jan – Dec)",
+      "10": "October (Oct – Sep)",
+      "11": "November (Nov – Oct)",
+      "12": "December (Dec – Nov)",
+      "2": "February (Feb – Jan)",
+      "3": "March (Mar – Feb)",
+      "4": "April (Apr – Mar)",
+      "5": "May (May – Apr)",
+      "6": "June (Jun – May)",
+      "7": "July (Jul – Jun)",
+      "8": "August (Aug – Jul)",
+      "9": "September (Sep – Aug)"
+    },
     "noFileChosen": "No file chosen",
     "noLogs": "No logs recorded yet.",
     "options": {

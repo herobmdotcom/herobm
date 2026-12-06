@@ -4,13 +4,14 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -25,7 +26,6 @@ import {
   CreateOpportunityDto,
   CreateOpportunityNoteDto,
   CreateOpportunityOrganizationDto,
-  EmptyBodyDto,
   OpportunityNoteResponseDto,
   OpportunityQueryDto,
   OpportunityResponseDto,
@@ -92,34 +92,26 @@ export class OpportunitiesController {
   }
 
   @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Opportunity',
     description: 'Archives an opportunity',
   })
   @ApiOkResponse({ type: OpportunityResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  archive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.opportunitiesService.archiveOpportunity(id, user.userId);
   }
 
   @Post(':id/unarchive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Opportunity',
     description: 'Unarchives an opportunity',
   })
   @ApiOkResponse({ type: OpportunityResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
-  unarchive(
-    @Param('id') id: string,
-    @Body() _dto: EmptyBodyDto,
-    @AuthUser() user: JwtUser,
-  ) {
+  unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.opportunitiesService.unarchiveOpportunity(id, user.userId);
   }
 

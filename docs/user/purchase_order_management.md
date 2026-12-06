@@ -121,7 +121,7 @@ On any editable Purchase Order's **Line Items** tab, you can add items continuou
 | **Type qty + `Enter`** | Add the line item and return focus to the product search box for the next item. *(Press `Enter` twice for qty `1`.)* |
 | **`Esc`** | Cancel a staged product (or close search results) and return to the search box. |
 
-*Tip: Focusing any existing **Qty**, **Unit Price**, **Unit Cost**, or **Disc %** cell auto-selects its value — type the new number and press **`Enter`** to save. On draft orders, click **`+`** next to any line number to insert a new line directly above it, or drag the **`⋮⋮`** handle to reorder existing lines.*
+*Tip: Focusing any existing **Qty**, **Unit Cost**, or **Disc %** cell auto-selects its value — type the new number and press **`Enter`** to save. On draft orders, click **`+`** next to any line number to insert a new line directly above it, or drag the **`⋮⋮`** handle to reorder existing lines. When a supplier has a configured **Purchase UOM** (`product_suppliers.purchase_uom_id`), PO lines default to that purchasing unit.*
 
 ### 3. Receiving and Invoice Matching
 1. When goods arrive, dock staff receive items in **Inventory** → **Receiving**. The PO automatically updates to `Partially Received` or `Received`.

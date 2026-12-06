@@ -153,7 +153,7 @@ export default function EditPurchaseReturnClient({ id }: { id: string }) {
     if (!returnDetails) return;
     try {
       setSubmitting(true);
-      await api.purchaseReturnsControllerStageReturn(returnDetails.purchaseOrderId, id, {});
+      await api.purchaseReturnsControllerStageReturn(returnDetails.purchaseOrderId, id);
       await fetchDetails();
     } catch (err) {
       alert(getErrorMessage(err) || 'Failed to stage return');
@@ -187,7 +187,7 @@ export default function EditPurchaseReturnClient({ id }: { id: string }) {
     if (!returnDetails) return;
     try {
       setSubmitting(true);
-      await (api as unknown as Record<string, (poId: string, returnId: string, body: unknown) => Promise<unknown>>).purchaseReturnsControllerUnstageReturn(returnDetails.purchaseOrderId, id, {});
+      await api.purchaseReturnsControllerUnstageReturn(returnDetails.purchaseOrderId, id);
       await fetchDetails();
     } catch (err) {
       alert(getErrorMessage(err) || 'Failed to unstage return');
@@ -201,7 +201,7 @@ export default function EditPurchaseReturnClient({ id }: { id: string }) {
     if (!confirm('Are you sure you want to unship this return? Stock will be restored to staging.')) return;
     try {
       setSubmitting(true);
-      await (api as unknown as Record<string, (poId: string, returnId: string, body: unknown) => Promise<unknown>>).purchaseReturnsControllerUnshipReturn(returnDetails.purchaseOrderId, id, {});
+      await api.purchaseReturnsControllerUnshipReturn(returnDetails.purchaseOrderId, id);
       await fetchDetails();
     } catch (err) {
       alert(getErrorMessage(err) || 'Failed to unship return');
@@ -215,7 +215,7 @@ export default function EditPurchaseReturnClient({ id }: { id: string }) {
     if (!confirm('Are you sure you want to cancel this return?')) return;
     try {
       setSubmitting(true);
-      await api.purchaseReturnsControllerCancelReturn(returnDetails.purchaseOrderId, id, {});
+      await api.purchaseReturnsControllerCancelReturn(returnDetails.purchaseOrderId, id);
       await fetchDetails();
     } catch (err) {
       alert(getErrorMessage(err) || 'Failed to cancel return');

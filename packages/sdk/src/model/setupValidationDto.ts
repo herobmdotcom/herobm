@@ -3,13 +3,14 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { SetupValidationDtoStatus } from './setupValidationDtoStatus';
 import type { SetupValidationDtoMetrics } from './setupValidationDtoMetrics';
 import type { SetupValidationDtoDataCounts } from './setupValidationDtoDataCounts';
 
 export interface SetupValidationDto {
-  status: string;
+  status: SetupValidationDtoStatus;
   metrics?: SetupValidationDtoMetrics;
   dataCounts?: SetupValidationDtoDataCounts;
 }

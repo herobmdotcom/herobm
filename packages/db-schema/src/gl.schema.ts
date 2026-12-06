@@ -341,6 +341,9 @@ export const glSettings = herobmCore.table('gl_settings', {
   defaultDiscountsGivenAccountId: uuid(
     'default_discounts_given_account_id',
   ).references(() => glAccounts.glAccountId),
+  defaultBankAccountId: uuid('default_bank_account_id').references(
+    () => glAccounts.glAccountId,
+  ),
   defaultOtcCashAccountId: uuid('default_otc_cash_account_id').references(
     () => glAccounts.glAccountId,
   ),

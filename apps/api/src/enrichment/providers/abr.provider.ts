@@ -64,10 +64,12 @@ export class AbrProvider implements IEnrichmentProvider {
 
     this.logger.log(`[ABR] Sending lookup request for ABN: ${cleanAbn}`);
 
-    const url = `https://abr.business.gov.au/json/AbnDetails.aspx?abn=${cleanAbn}&guid=${config.apiKey as string}&callback=callback`;
+    const url = `https://abr.business.gov.au/json/AbnDetails.aspx?abn=${encodeURIComponent(cleanAbn)}&guid=${encodeURIComponent(config.apiKey as string)}&callback=callback`;
 
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(10_000),
+      });
       if (!response.ok) {
         this.logger.error(
           `[ABR] HTTP Error: ${response.status} ${response.statusText}`,

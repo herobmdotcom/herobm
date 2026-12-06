@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -14,20 +16,22 @@ import {
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import {
   CreateWorkOrderDto,
-  EmptyBodyDto,
   ManufacturingSettingsResponseDto,
   PickWorkOrderComponentDto,
   UpdateManufacturingSettingsDto,
   UpdateWorkOrderComponentDto,
   UpdateWorkOrderDto,
+  WorkOrderListQueryDto,
   WorkOrderPickingSummaryDto,
   WorkOrderResponseDto,
 } from './dto';
@@ -66,13 +70,13 @@ export class WorkOrdersController {
   @CasbinAction('read')
   @ApiOperation({
     summary: 'List Work Orders',
-    description: 'Get all work orders with optional filtering by days.',
+    description:
+      'Retrieve a paginated list of work orders with optional filtering.',
   })
-  @ApiQuery({ name: 'days', required: false, type: Number })
-  @ApiOkResponse({ type: [WorkOrderResponseDto] })
-  async findAll(@Query('days') days?: string): Promise<WorkOrderResponseDto[]> {
-    const daysNum = days ? parseInt(days, 10) : undefined;
-    return await this.workOrdersService.findAll(daysNum);
+  @ApiPaginatedResponse(WorkOrderResponseDto)
+  @ApiFieldMask()
+  async findAll(@Query() query: WorkOrderListQueryDto) {
+    return await this.workOrdersService.findAll(query);
   }
 
   @Get(':id')
@@ -81,6 +85,7 @@ export class WorkOrdersController {
     summary: 'Get Work Order by ID',
     description: 'Get work order details including component line items.',
   })
+  @UseEtag('work_order')
   @ApiOkResponse({ type: WorkOrderResponseDto })
   async findOne(@Param('id') id: string): Promise<WorkOrderResponseDto> {
     return await this.workOrdersService.findOne(id);
@@ -107,6 +112,7 @@ export class WorkOrdersController {
     summary: 'Update Work Order',
     description: 'Update a draft Work Order.',
   })
+  @UseEtag('work_order')
   @ApiBody({ type: UpdateWorkOrderDto })
   @ApiOkResponse({ type: WorkOrderResponseDto })
   async update(
@@ -140,13 +146,13 @@ export class WorkOrdersController {
   }
 
   @Post(':id/release')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Release Work Order',
     description:
       'Transition Work Order from DRAFT to IN_PROGRESS and generate component picks.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: WorkOrderResponseDto })
   async release(
     @Param('id') id: string,
@@ -156,13 +162,13 @@ export class WorkOrdersController {
   }
 
   @Post(':id/complete')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Complete Work Order Production',
     description:
       'Transition Work Order from IN_PROGRESS to COMPLETED and record output stock.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: WorkOrderResponseDto })
   async completeBuild(
     @Param('id') id: string,
@@ -176,12 +182,12 @@ export class WorkOrdersController {
   }
 
   @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Cancel Work Order',
     description: 'Cancel a Work Order and release component picks.',
   })
-  @ApiBody({ type: EmptyBodyDto })
   @ApiOkResponse({ type: WorkOrderResponseDto })
   async cancel(
     @Param('id') id: string,
@@ -202,13 +208,14 @@ export class WorkOrdersController {
   }
 
   @Post(':id/picking/lines/:lineId')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Pick Work Order Component',
     description: 'Record picked component quantity into WIP bin.',
   })
   @ApiBody({ type: PickWorkOrderComponentDto })
-  @ApiCreatedResponse({ type: WorkOrderPickingSummaryDto })
+  @ApiOkResponse({ type: WorkOrderPickingSummaryDto })
   async pickLine(
     @Param('id') id: string,
     @Param('lineId') lineId: string,

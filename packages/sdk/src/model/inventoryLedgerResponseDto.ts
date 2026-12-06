@@ -3,20 +3,30 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { InventoryLedgerResponseDtoDate } from './inventoryLedgerResponseDtoDate';
 
 export interface InventoryLedgerResponseDto {
   ledgerId: string;
+  entryId: string;
+  date: InventoryLedgerResponseDtoDate;
+  /** @nullable */
+  document?: string | null;
+  sourceType: string;
   productId: string;
-  quantity: string;
-  date: string;
-  /** @nullable */
-  uomId?: string | null;
-  /** @nullable */
-  originalQuantity?: string | null;
+  productNumber: string;
+  productName: string;
+  change: string;
   /** @nullable */
   unitCost?: string | null;
   /** @nullable */
   totalValue?: string | null;
+  /** @nullable */
+  uomId?: string | null;
+  /** @nullable */
+  originalQuantity?: string | null;
+  onHand: string;
+  /** @nullable */
+  actor?: string | null;
 }

@@ -42,6 +42,58 @@ export class EnrichmentService {
     }));
   }
 
+  private static readonly SECRET_MASK = '••••••••';
+  private static readonly SECRET_KEY_PATTERN =
+    /(key|secret|token|password|guid|credential)/i;
+
+  private isSecretConfigKey(providerName: string, key: string): boolean {
+    if (EnrichmentService.SECRET_KEY_PATTERN.test(key)) {
+      return true;
+    }
+    const provider = this.providers.get(providerName);
+    if (!provider) return false;
+    const schema = provider.getConfigSchema() as
+      | Record<string, { type?: string; secret?: boolean }>
+      | Array<{ key?: string; name?: string; type?: string; secret?: boolean }>;
+    if (Array.isArray(schema)) {
+      return schema.some(
+        (field) =>
+          (field.key === key || field.name === key) &&
+          (field.type === 'password' || field.secret === true),
+      );
+    }
+    if (schema && typeof schema === 'object' && key in schema) {
+      const field = schema[key];
+      return field?.type === 'password' || field?.secret === true;
+    }
+    return false;
+  }
+
+  /**
+   * ADV-251: Returns provider configuration with all secret fields redacted.
+   * Safe to return from HTTP endpoints without exposing plaintext API keys/GUIDs.
+   */
+  async getSafeConfig(
+    providerName: string,
+    tx?: DrizzleDB,
+  ): Promise<Record<string, unknown>> {
+    const decrypted = await this.getConfig(providerName, tx);
+    const redacted: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(decrypted)) {
+      if (this.isSecretConfigKey(providerName, key)) {
+        const hasValue =
+          typeof value === 'string'
+            ? value.trim().length > 0
+            : value !== null && value !== undefined;
+        redacted[key] = hasValue ? EnrichmentService.SECRET_MASK : '';
+        redacted[`has${key.charAt(0).toUpperCase()}${key.slice(1)}`] = hasValue;
+      } else {
+        redacted[key] = value;
+      }
+    }
+    return redacted;
+  }
+
   async getConfig(
     providerName: string,
     tx?: DrizzleDB,
@@ -67,7 +119,31 @@ export class EnrichmentService {
       throw new NotFoundException(`Provider '${providerName}' not found`);
     }
 
-    const encryptedConfig = this.encryptionService.encryptConfig(config);
+    // Preserve existing secret values when the client echoes back the redaction mask
+    const existingDecrypted = await this.getConfig(providerName);
+    const mergedConfig: Record<string, unknown> = { ...config };
+    for (const [key, value] of Object.entries(mergedConfig)) {
+      if (
+        this.isSecretConfigKey(providerName, key) &&
+        value === EnrichmentService.SECRET_MASK &&
+        key in existingDecrypted
+      ) {
+        mergedConfig[key] = existingDecrypted[key];
+      }
+      // Strip synthetic `has*` helper keys from persisted config
+      if (
+        key.startsWith('has') &&
+        key.length > 3 &&
+        typeof value === 'boolean'
+      ) {
+        const baseKey = key.charAt(3).toLowerCase() + key.slice(4);
+        if (this.isSecretConfigKey(providerName, baseKey)) {
+          delete mergedConfig[key];
+        }
+      }
+    }
+
+    const encryptedConfig = this.encryptionService.encryptConfig(mergedConfig);
 
     await this.db.transaction(async (tx) => {
       let intgId: string;
@@ -104,7 +180,7 @@ export class EnrichmentService {
       });
     });
 
-    return this.getConfig(providerName);
+    return this.getSafeConfig(providerName);
   }
 
   async lookupByField(

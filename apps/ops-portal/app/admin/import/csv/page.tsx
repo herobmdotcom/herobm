@@ -144,7 +144,7 @@ export default function CsvImportPage() {
           if (progress.logs) {
              setLogs([`--- Initializing CSV processing pipeline ---`, ...progress.logs]);
           }
-          if (progress.status === 'completed') {
+          if (progress.status === 'done') {
             setStatus('completed');
             clearInterval(pollTimerRef.current);
             api.setupControllerGetImportSummary()

@@ -163,7 +163,7 @@ export class PeriodCloseAuditService {
       .select()
       .from(glFiscalPeriods)
       .where(
-        sql`${glFiscalPeriods.periodId}::text = ${periodId} OR ${glFiscalPeriods.periodName} = ${periodId}`,
+        sql`(${glFiscalPeriods.periodId}::text = ${periodId} OR ${glFiscalPeriods.periodName} = ${periodId})`,
       )
       .limit(1);
 

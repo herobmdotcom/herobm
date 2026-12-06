@@ -223,7 +223,7 @@ export default function OdooImportPage() {
             typeof l === 'string' && (l.includes('DATA IMPORT COMPLETED SUCCESSFULLY') || l.includes('[ RECONCILIATION SUMMARY REPORT SAVED ]'))
           );
           
-          if (progress.status === 'completed' || progress.status === 'done' || hasExitedSuccessfully) {
+          if (progress.status === 'done' || hasExitedSuccessfully) {
             setStatus('completed');
             clearInterval(pollTimerRef.current);
             try {

@@ -5,6 +5,7 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { Request } from 'express';
 import { EnvService } from '../common/config/env.service';
 
@@ -32,7 +33,18 @@ export class PipelineSecretGuard implements CanActivate {
         ? request.headers['authorization'].slice(7).trim()
         : undefined);
 
-    if (!headerSecret || headerSecret !== expectedSecret) {
+    const headerSecretStr =
+      typeof headerSecret === 'string' ? headerSecret : undefined;
+    const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+    const providedBuf = headerSecretStr
+      ? Buffer.from(headerSecretStr, 'utf8')
+      : null;
+
+    if (
+      !providedBuf ||
+      providedBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(providedBuf, expectedBuf)
+    ) {
       this.logger.warn(
         `Unauthorized webhook attempt from ${request.ip || 'unknown IP'}`,
       );

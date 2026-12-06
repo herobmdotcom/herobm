@@ -9,20 +9,40 @@ import {
   IsString,
   ValidateNested,
 } from 'class-validator';
-import { PaginationQuery } from '../../common/pagination';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../../common/pagination';
 
-export class TransferPaginationQuery extends PaginationQuery {
+export class TransferPaginationQuery extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by project ID' })
+  @IsOptional()
+  @IsString()
+  projectId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by destination location UUID' })
   @IsOptional()
   @IsString()
   destinationLocationId?: string;
 
   @IsOptional()
   @IsBoolean()
-  @Transform(
-    ({ value }) =>
-      value === 'true' || value === true || value === '1' || value === 1,
-  )
+  @Transform(({ value }) => parseOptionalBoolean(value, { acceptBinary: true }))
   hasPendingReceipt?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Whether to include cancelled/archived transfer orders',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
 }
 
 export class CreateTransferOrderLineDto {
@@ -148,8 +168,6 @@ export class ReceiveTransferDto {
   @Type(() => ReceiveTransferLineDto)
   lines!: ReceiveTransferLineDto[];
 }
-
-export class EmptyBodyDto {}
 
 export class TransferLineResponseDto {
   @ApiProperty() transferOrderLineId!: string;

@@ -15,7 +15,6 @@ import {
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -27,9 +26,9 @@ import {
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
-import { IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { Idempotent } from '../common/idempotency/idempotent.decorator';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
 import { DirectFulfillmentService } from './direct-fulfillment.service';
 import {
@@ -38,12 +37,14 @@ import {
   CreateOrderLineDto,
   DirectFulfillmentResponseDto,
   EmailDocumentDto,
-  EmptyBodyDto,
   FulfillDirectOrderDto,
+  OrderListQueryDto,
   OrderResponseDto,
   OverrideCreditHoldDto,
   PaginatedPricingHistoryResponseDto,
   ReorderOrderLinesDto,
+  SalesOrderLineListItemDto,
+  SalesOrderLinesQueryDto,
   SalesSettingsResponseDto,
   GetPricingHistoryQueryDto,
   UpdateOrderDto,
@@ -118,7 +119,7 @@ export class OrdersController {
   })
   @ApiFieldMask()
   @ApiPaginatedResponse(OrderResponseDto)
-  findAll(@Query() query: PaginationQuery) {
+  findAll(@Query() query: OrderListQueryDto) {
     return this.ordersService.findAll(query);
   }
 
@@ -134,6 +135,18 @@ export class OrdersController {
     return this.ordersQueryService.getProductPricingHistory(query);
   }
 
+  @Get('lines')
+  @CasbinAction('read')
+  @ApiOperation({
+    summary: 'List Sales Order Lines',
+    description:
+      'Retrieve a paginated list of sales order line items across orders, optionally filtered by customer or product.',
+  })
+  @ApiPaginatedResponse(SalesOrderLineListItemDto)
+  async findOrderLines(@Query() query: SalesOrderLinesQueryDto) {
+    return this.ordersService.findOrderLines(query);
+  }
+
   // -------------------------------------------------------------------------
   // Write endpoints (herobm_core app data)
   // -------------------------------------------------------------------------
@@ -141,7 +154,6 @@ export class OrdersController {
   @Post()
   @ApiBody({ type: CreateOrderDto })
   @CasbinAction('write')
-  @UseInterceptors(IdempotencyInterceptor)
   @ApiOperation({
     summary: 'Create Order',
     description: 'Create a new sales order with or without line items.',
@@ -153,17 +165,17 @@ export class OrdersController {
     idBodyPath: 'salesOrderId',
   })
   create(@Body() body: CreateOrderDto, @AuthUser() user: JwtUser) {
-    return this.orderCreationService.create(body, user.username);
+    return this.orderCreationService.create(body, user.username, user);
   }
 
   @Post(':id/tax')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Calculate Taxes',
     description: 'Manually trigger an external tax calculation for the order.',
   })
-  @ApiCreatedResponse({ type: OrderResponseDto })
+  @ApiOkResponse({ type: OrderResponseDto })
   async triggerTaxCalculation(
     @Param('id') id: string,
     @AuthUser() user: JwtUser,
@@ -172,6 +184,7 @@ export class OrdersController {
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: EmailDocumentDto })
   @CasbinAction('write')
   @ApiOperation({
@@ -179,7 +192,7 @@ export class OrdersController {
     description:
       'Generates a Document PDF and queues it to be emailed to the customer.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })
@@ -247,6 +260,7 @@ export class OrdersController {
   }
 
   @Post(':id/fulfill-direct')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: FulfillDirectOrderDto })
   @CasbinAction('write')
   @ApiOperation({
@@ -290,25 +304,25 @@ export class OrdersController {
   }
 
   @Post(':id/archive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Order',
     description: 'Mark a sales order as archived.',
   })
-  @ApiCreatedResponse({ type: OrderResponseDto })
+  @ApiOkResponse({ type: OrderResponseDto })
   archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.orderCreationService.archive(id, user.username);
   }
 
   @Post(':id/unarchive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Order',
     description: 'Restore an archived sales order.',
   })
-  @ApiCreatedResponse({ type: OrderResponseDto })
+  @ApiOkResponse({ type: OrderResponseDto })
   unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.orderCreationService.unarchive(id, user.username);
   }
@@ -326,7 +340,7 @@ export class OrdersController {
     @Body() body: CreateOrderLineDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.orderLinesService.addLine(id, body, user.username);
+    return this.orderLinesService.addLine(id, body, user.username, user);
   }
 
   @Patch(':id/lines/reorder')
@@ -359,7 +373,13 @@ export class OrdersController {
     @Body() body: UpdateOrderLineDto,
     @AuthUser() user: JwtUser,
   ) {
-    return this.orderLinesService.updateLine(id, lineId, body, user.username);
+    return this.orderLinesService.updateLine(
+      id,
+      lineId,
+      body,
+      user.username,
+      user,
+    );
   }
 
   @Delete(':id/lines/:lineId')
@@ -394,6 +414,7 @@ export class OrdersController {
       id,
       body,
       user.username,
+      user,
     );
   }
 
@@ -403,6 +424,7 @@ export class OrdersController {
     summary: 'Find Order',
     description: 'Retrieve detailed information for a specific sales order.',
   })
+  @UseEtag('sales_order')
   @ApiFieldMask()
   @ApiOkResponse({ type: OrderResponseDto })
   findOne(@Param('id') id: string) {
@@ -416,6 +438,7 @@ export class OrdersController {
     summary: 'Update Order',
     description: 'Modify the details or metadata of an existing sales order.',
   })
+  @UseEtag('sales_order')
   @ApiOkResponse({ type: OrderResponseDto })
   update(
     @Param('id') id: string,

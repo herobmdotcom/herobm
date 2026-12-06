@@ -59,7 +59,7 @@ export default function ReceptionsSection({ orderId }: { orderId: string }) {
   const handleUnlink = async (lineId: string) => {
     if (!confirm(t('confirmUnlink'))) return;
     try {
-      await api.goodsReceivedControllerUnresolveAllocation(lineId, { method: 'POST' });
+      await api.goodsReceivedControllerUnresolveAllocation(lineId);
       toast.success(t('success'));
       loadReceptions();
     } catch (err) {

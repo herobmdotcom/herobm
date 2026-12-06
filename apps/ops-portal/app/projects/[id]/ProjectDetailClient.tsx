@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import EntityHeader from '@/components/shared/EntityHeader';
+import EntityBanner from '@/components/shared/EntityBanner';
+import OverrideDiscountLimitModal from '@/components/shared/OverrideDiscountLimitModal';
+import { useAuth } from '@/components/shared/AuthGate';
 import DetailsLayout from '@/components/shared/DetailsLayout';
 import PageNav from '@/components/shared/PageNav';
 import { Button } from '@/components/shared/Button';
@@ -14,6 +17,8 @@ import { ValidState } from '@/types/states';
 import {
   PROJECT_STATE,
   ProjectState,
+  SystemResource,
+  hasPermission,
 } from '@herobm/shared';
 
 import { useProject } from './useProject';
@@ -27,6 +32,9 @@ import { ProjectLedgerTab } from './components/ProjectLedgerTab';
 export default function ProjectDetailClient({ projectId }: { projectId: string }) {
   const t = useTranslations('projects');
   const tCommon = useTranslations('common');
+  const tSales = useTranslations('salesOrders');
+  const { permissions } = useAuth();
+  const canOverrideDiscount = hasPermission(permissions, SystemResource.SETTINGS, 'write');
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -76,7 +84,10 @@ export default function ProjectDetailClient({ projectId }: { projectId: string }
     issueInventory,
     returnInventory,
     loadBins,
-  } = useProject(projectId);
+    pendingDiscountOverride,
+    confirmDiscountOverride,
+    cancelDiscountOverride,
+  } = useProject(projectId, { canOverrideDiscount });
 
   useDocumentTitle(project ? `${project.projectNumber} - ${project.name}` : t('title'));
 
@@ -253,6 +264,17 @@ export default function ProjectDetailClient({ projectId }: { projectId: string }
       }
     >
       <div className="pb-12">
+        {project.discountLimitOverrideAt && (
+          <EntityBanner
+            type="warning"
+            title={tSales('discountLimit.overriddenTitle')}
+            description={
+              project.discountLimitOverrideReason
+                ? `${tSales('discountLimit.overriddenDescWithReason', { reason: project.discountLimitOverrideReason })}${project.discountLimitOverrideBy ? ` (${tSales('discountLimit.overriddenBy', { user: project.discountLimitOverrideBy })})` : ''}`
+                : tSales('discountLimit.overriddenDesc')
+            }
+          />
+        )}
         {activeTab === 'overview' && (
           <ProjectOverviewTab
             project={project}
@@ -365,6 +387,13 @@ export default function ProjectDetailClient({ projectId }: { projectId: string }
           />
         )}
       </div>
+
+      <OverrideDiscountLimitModal
+        isOpen={Boolean(pendingDiscountOverride)}
+        violationMessage={pendingDiscountOverride?.message}
+        onClose={cancelDiscountOverride}
+        onConfirm={confirmDiscountOverride}
+      />
     </DetailsLayout>
   );
 }

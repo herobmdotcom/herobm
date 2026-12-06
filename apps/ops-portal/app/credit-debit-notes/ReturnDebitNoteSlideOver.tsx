@@ -172,7 +172,7 @@ export default function ReturnDebitNoteSlideOver({
         '';
 
       if (debitNoteId) {
-        await api.purchaseDebitNotesControllerPostDebitNote(debitNoteId, {});
+        await api.purchaseDebitNotesControllerPostDebitNote(debitNoteId);
       }
 
       toast.success('Purchase Debit Note issued and posted successfully');

@@ -66,14 +66,37 @@ export default function BankMatchingView({
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [bankRes, journalRes] = await Promise.all([
-        api.bankStatementControllerGetLines({
-          glAccountId: reconciliation.glAccountId,
-          isReconciled: showAllBankLines ? undefined : false,
-        }),
+      const fetchAllBankLines = async () => {
+        const collected: Record<string, unknown>[] = [];
+        let cursor: string | undefined;
+        let pages = 0;
+        do {
+          const bankRes = await api.bankStatementControllerGetLines({
+            glAccountId: reconciliation.glAccountId,
+            isReconciled: showAllBankLines ? undefined : false,
+            limit: 2000,
+            ...(cursor ? { cursor, direction: 'next' as const } : {}),
+          });
+          const payload = bankRes.data as unknown;
+          if (Array.isArray(payload)) {
+            collected.push(...payload);
+            cursor = undefined;
+          } else {
+            const page = payload as { data?: Record<string, unknown>[]; nextCursor?: string };
+            if (Array.isArray(page?.data)) {
+              collected.push(...page.data);
+            }
+            cursor = page?.nextCursor;
+          }
+          pages += 1;
+        } while (cursor && pages < 20);
+        return collected;
+      };
+      const [allBankLines, journalRes] = await Promise.all([
+        fetchAllBankLines(),
         api.reconciliationControllerGetLines(reconciliation.reconciliationId)
       ]);
-      setBankLines(bankRes.data || []);
+      setBankLines(allBankLines);
       setUnreconciledLines((journalRes.data || []) as unknown as UnreconciledLine[]);
     } catch (e) {
       toast.error('Failed to load reconciliation data: ' + getErrorMessage(e));

@@ -62,7 +62,7 @@ test.describe('Automated App Crawler', () => {
       console.log(`Crawling: ${currentUrl} (${visited.size}/${MAX_PAGES_TO_CRAWL})`);
 
       try {
-        await page.goto(currentUrl, { waitUntil: 'domcontentloaded' });
+        await page.goto(currentUrl, { waitUntil: 'domcontentloaded', timeout: 15000 });
         
         // Minimal delay to let React render dynamic data into the DOM
         await page.waitForTimeout(100);
@@ -78,11 +78,22 @@ test.describe('Automated App Crawler', () => {
           failedUrls.push({ url: currentUrl, error: 'React Error Boundary or Next.js Client Error triggered.' });
         }
 
-        // Collect new links from this page
-        const hrefs = await page.evaluate(() => {
-          return Array.from(document.querySelectorAll('a'))
-            .map(a => a.getAttribute('href'))
-            .filter(href => href !== null);
+        // Collect new links from this page (bounded so a frozen tab cannot stall the 10-minute test)
+        let evalTimer: ReturnType<typeof setTimeout> | undefined;
+        const hrefs = await Promise.race<string[]>([
+          page.evaluate(() => {
+            return Array.from(document.querySelectorAll('a'))
+              .map(a => a.getAttribute('href'))
+              .filter((href): href is string => href !== null);
+          }),
+          new Promise<string[]>((_, reject) => {
+            evalTimer = setTimeout(
+              () => reject(new Error('Timed out collecting links after 15000ms')),
+              15000,
+            );
+          }),
+        ]).finally(() => {
+          if (evalTimer) clearTimeout(evalTimer);
         });
 
         for (const href of hrefs) {

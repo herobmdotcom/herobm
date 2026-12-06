@@ -10,8 +10,8 @@ import {
   tradingTerms,
 } from '@herobm/db-schema';
 import {
-  Decimal,
   PAYMENT_STATE,
+  PAYMENT_TYPE,
   SALES_CREDIT_NOTE_STATE,
   SALES_INVOICE_STATE,
   formatReportDate,
@@ -19,7 +19,7 @@ import {
   toDecimal,
 } from '@herobm/shared';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
@@ -125,7 +125,7 @@ export class CustomerStatementService {
       .limit(1);
     const baseCurrency = gl?.baseCurrency || 'AUD';
 
-    // 1. Fetch Sales Invoices
+    // 1. Fetch Open Sales Invoices (outstanding > 0 only — open-item statement)
     const invoices = await this.db
       .select({
         invoiceId: salesInvoices.invoiceId,
@@ -144,12 +144,14 @@ export class CustomerStatementService {
           notInArray(salesInvoices.stateCode, [
             SALES_INVOICE_STATE.DRAFT,
             SALES_INVOICE_STATE.CANCELLED,
+            SALES_INVOICE_STATE.PAID,
           ]),
+          sql`COALESCE(${salesInvoices.outstandingAmount}, 0) > 0`,
         ),
       )
       .orderBy(asc(salesInvoices.invoiceDate));
 
-    // 2. Fetch Sales Credit Notes
+    // 2. Fetch Unapplied Sales Credit Notes (outstanding > 0 only)
     const creditNotes = await this.db
       .select({
         creditNoteId: salesCreditNotes.creditNoteId,
@@ -167,33 +169,42 @@ export class CustomerStatementService {
             SALES_CREDIT_NOTE_STATE.DRAFT,
             SALES_CREDIT_NOTE_STATE.CANCELLED,
           ]),
+          sql`COALESCE(${salesCreditNotes.outstandingAmount}, 0) > 0`,
         ),
       )
       .orderBy(asc(salesCreditNotes.createdOn));
 
-    // 3. Fetch Customer Payments
+    // 3. Fetch Unapplied Customer Payments & Refunds (unallocated > 0 only)
     const payments = await this.db
       .select({
         paymentId: paymentEntries.paymentId,
         paymentNumber: paymentEntries.paymentNumber,
+        paymentType: paymentEntries.paymentType,
         paymentDate: paymentEntries.paymentDate,
         modeOfPayment: paymentEntries.modeOfPayment,
         totalAmount: paymentEntries.totalAmount,
+        unallocatedAmount: paymentEntries.unallocatedAmount,
         createdOn: paymentEntries.createdOn,
       })
       .from(paymentEntries)
       .where(
         and(
           eq(paymentEntries.partyId, customerId),
+          inArray(paymentEntries.paymentType, [
+            PAYMENT_TYPE.CUSTOMER_RECEIPT,
+            PAYMENT_TYPE.CUSTOMER_REFUND,
+          ]),
           notInArray(paymentEntries.stateCode, [
             PAYMENT_STATE.DRAFT,
+            PAYMENT_STATE.EXPORTED,
             PAYMENT_STATE.CANCELLED,
           ]),
+          sql`COALESCE(${paymentEntries.unallocatedAmount}, 0) > 0`,
         ),
       )
       .orderBy(asc(paymentEntries.paymentDate));
 
-    // 4. Combine into chronological ledger
+    // 4. Combine open items & unapplied credits into chronological statement
     interface RawTx {
       date: Date;
       type: string;
@@ -207,54 +218,65 @@ export class CustomerStatementService {
     const txs: RawTx[] = [];
 
     for (const inv of invoices) {
+      const outstanding = parseFloat(inv.outstandingAmount || '0');
+      if (outstanding <= 0) continue;
+
       const invDate =
         parseLocalDate(inv.invoiceDate) ||
         parseLocalDate(inv.createdOn) ||
         new Date();
       const dueDateStr = formatReportDate(inv.dueDate, undefined, '—');
-      const amount = parseFloat(inv.totalAmount || '0');
+      const total = parseFloat(inv.totalAmount || '0');
+      const isPartiallyPaid = total > 0 && outstanding < total - 0.005;
 
       txs.push({
         date: invDate,
-        type: 'Invoice',
+        type: isPartiallyPaid ? 'Invoice (Part Paid)' : 'Invoice',
         documentNumber: inv.invoiceNumber,
         reference: '',
         dueDate: dueDateStr,
-        debit: amount,
+        debit: outstanding,
         credit: 0,
       });
     }
 
     for (const cr of creditNotes) {
+      const outstanding = parseFloat(cr.outstandingAmount || '0');
+      if (outstanding <= 0) continue;
+
       const crDate = parseLocalDate(cr.createdOn) || new Date();
-      const amount = parseFloat(cr.totalAmount || '0');
+      const total = parseFloat(cr.totalAmount || '0');
+      const isPartiallyApplied = total > 0 && outstanding < total - 0.005;
 
       txs.push({
         date: crDate,
-        type: 'Credit Note',
+        type: isPartiallyApplied ? 'Credit Note (Unapplied)' : 'Credit Note',
         documentNumber: cr.creditNoteNumber,
         reference: '',
         dueDate: '—',
         debit: 0,
-        credit: amount,
+        credit: outstanding,
       });
     }
 
     for (const pmt of payments) {
+      const unallocated = parseFloat(pmt.unallocatedAmount || '0');
+      if (unallocated <= 0) continue;
+
       const pmtDate =
         parseLocalDate(pmt.paymentDate) ||
         parseLocalDate(pmt.createdOn) ||
         new Date();
-      const amount = parseFloat(pmt.totalAmount || '0');
+      const isRefund = pmt.paymentType === PAYMENT_TYPE.CUSTOMER_REFUND;
 
       txs.push({
         date: pmtDate,
-        type: 'Payment',
-        documentNumber: pmt.paymentNumber || 'Receipt',
+        type: isRefund ? 'Refund' : 'Unapplied Payment',
+        documentNumber: pmt.paymentNumber || (isRefund ? 'Refund' : 'Receipt'),
         reference: pmt.modeOfPayment || '',
         dueDate: '—',
-        debit: 0,
-        credit: amount,
+        debit: isRefund ? unallocated : 0,
+        credit: isRefund ? 0 : unallocated,
       });
     }
 
@@ -377,7 +399,7 @@ export class CustomerStatementService {
       summary: {
         totalDebits: totalDebits.toFixed(2),
         totalCredits: totalCredits.toFixed(2),
-        totalOutstanding: Decimal.max(0, runningBalance).toFixed(2),
+        totalOutstanding: runningBalance.toFixed(2),
       },
       bank: bankDetails,
       customPdfText: customText || undefined,

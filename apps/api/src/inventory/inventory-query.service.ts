@@ -39,14 +39,24 @@ import {
   ilike,
   inArray,
   isNotNull,
+  ne,
   or,
   sql,
 } from 'drizzle-orm';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
+import {
+  InventoryBinsQueryDto,
+  InventoryLedgerQueryDto,
+  InventoryListQueryDto,
+} from './dto';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { GlService } from '../gl/gl.service';
@@ -54,7 +64,6 @@ import { AppConfigService } from '../settings/app-config.service';
 import {
   filterPickableBins,
   isPickableBinCondition,
-  isPickableBinSqlCondition,
   isQuarantineBinCondition,
 } from './inventory-math.utils';
 import { resolveLedgerRelatedEntities } from './ledger-source-resolver';
@@ -75,9 +84,14 @@ export class InventoryQueryService {
   // Read-only queries (from inventory_levels view / bin_contents cache)
   // =========================================================================
 
-  async findAll(query?: PaginationQuery & { locationNo?: string }) {
-    const { page, limit, cursor, direction, searchTerm, includeArchived } =
-      parsePagination(query);
+  async findAll(query?: InventoryListQueryDto) {
+    const { limit, cursor, direction, searchTerm, includeArchived } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -147,7 +161,7 @@ export class InventoryQueryService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { score: number; name: string; id: string } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -174,7 +188,7 @@ export class InventoryQueryService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        name: row.productName,
+        name: row.productName ?? '',
         id: row.inventoryLevelId,
       }),
     });
@@ -191,7 +205,7 @@ export class InventoryQueryService {
       defaultBinNumber: null,
     }));
 
-    return { data: mappedRows, page, limit, nextCursor, prevCursor };
+    return { data: mappedRows, limit, nextCursor, prevCursor };
   }
 
   /**
@@ -526,15 +540,15 @@ export class InventoryQueryService {
     return { data: mappedRows };
   }
 
-  async findBins(
-    query?: PaginationQuery & {
-      locationNo?: string;
-      binType?: string;
-      hasStock?: boolean;
-    },
-  ) {
-    const { page, limit, cursor, direction, searchTerm } =
-      parsePagination(query);
+  async findBins(query?: InventoryBinsQueryDto) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      bin: assertValidCursorString,
+      name: assertValidCursorString,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -633,12 +647,7 @@ export class InventoryQueryService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        bin: string;
-        name: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -699,7 +708,7 @@ export class InventoryQueryService {
         : [],
     }));
 
-    return { data: rowsWithUoms, page, limit, nextCursor, prevCursor };
+    return { data: rowsWithUoms, limit, nextCursor, prevCursor };
   }
 
   async getPutawayContext(
@@ -972,62 +981,177 @@ export class InventoryQueryService {
     }));
   }
 
-  async getLedger(days: number) {
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
-    const cutoffIso = cutoff.toISOString();
+  async getLedger(daysOrQuery: number | InventoryLedgerQueryDto = 30) {
+    const queryObj: InventoryLedgerQueryDto =
+      typeof daysOrQuery === 'number'
+        ? { days: daysOrQuery }
+        : daysOrQuery || {};
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(queryObj);
+    const validatedCursor = validateCursor(cursor, {
+      date: assertValidIsoTimestamp,
+      ledgerId: assertValidUuid,
+    });
 
-    const query = sql`
-      SELECT
-        e.entry_id AS "entryId",
-        e.entry_date AS "date",
-        e.entry_number AS "document",
-        e.source_type AS "sourceType",
-        p.product_number AS "productNumber",
-        p.name AS "productName",
-        l.quantity::numeric AS "change",
-        l.unit_cost::numeric AS "unitCost",
-        l.total_value::numeric AS "totalValue",
-        l.uom_id AS "uomId",
-        l.original_quantity::numeric AS "originalQuantity",
-        COALESCE(inv.qty, 0) AS "onHand",
-        e.created_by AS "actor"
-      FROM herobm_core.inventory_ledger l
-      JOIN herobm_core.inventory_entries e ON e.entry_id = l.entry_id
-      JOIN herobm_core.products p ON p.product_id = l.product_id
-      LEFT JOIN (
-        SELECT bc.product_id, SUM(bc.actual_quantity) as qty
-        FROM herobm_core.bin_contents bc
-        JOIN herobm_core.bins b ON b.bin_id = bc.bin_id
-        WHERE ${isPickableBinSqlCondition('b')}
-        GROUP BY bc.product_id
-      ) inv ON inv.product_id = p.product_id
-      WHERE e.entry_date >= ${cutoffIso}
-        AND e.source_type != 'INITIAL_IMPORT'
-      ORDER BY e.entry_date DESC, l.ledger_id DESC
-      LIMIT 10000
-    `;
+    const conditions = [ne(inventoryEntries.sourceType, 'INITIAL_IMPORT')];
 
-    const result = await this.db.execute(query);
-    const rows = Array.isArray(result)
-      ? result
-      : (result as { rows: unknown[] }).rows;
+    const effectiveDays = queryObj.days === undefined ? 30 : queryObj.days;
+    if (String(effectiveDays).toLowerCase() === 'mtd') {
+      conditions.push(
+        sql`date_trunc('month', ${inventoryEntries.entryDate}) = date_trunc('month', CURRENT_DATE)`,
+      );
+    } else if (
+      String(effectiveDays).toLowerCase() !== 'all' &&
+      Number(effectiveDays) > 0
+    ) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - Number(effectiveDays));
+      conditions.push(sql`${inventoryEntries.entryDate} >= ${cutoff}`);
+    }
+
+    if (queryObj.productId) {
+      conditions.push(eq(inventoryLedger.productId, queryObj.productId));
+    }
+    if (queryObj.sourceType) {
+      conditions.push(eq(inventoryEntries.sourceType, queryObj.sourceType));
+    }
+    if (searchTerm) {
+      const rawSearch = searchTerm.replace(/^%+|%+$/g, '');
+      const pattern = `%${rawSearch}%`;
+      conditions.push(
+        or(
+          ilike(inventoryEntries.entryNumber, pattern),
+          ilike(inventoryEntries.sourceType, pattern),
+          ilike(inventoryEntries.createdBy, pattern),
+          ilike(products.productNumber, pattern),
+          ilike(products.name, pattern),
+        )!,
+      );
+    }
+
+    const whereClause = and(...conditions);
+
+    const qb = this.db
+      .select({
+        ledgerId: inventoryLedger.ledgerId,
+        entryId: inventoryEntries.entryId,
+        date: inventoryEntries.entryDate,
+        dateCursor: sql<string>`to_char(${inventoryEntries.entryDate} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        document: inventoryEntries.entryNumber,
+        sourceType: inventoryEntries.sourceType,
+        productId: inventoryLedger.productId,
+        productNumber: products.productNumber,
+        productName: products.name,
+        change: sql<string>`${inventoryLedger.quantity}::numeric`,
+        unitCost: sql<string | null>`${inventoryLedger.unitCost}::numeric`,
+        totalValue: sql<string | null>`${inventoryLedger.totalValue}::numeric`,
+        uomId: inventoryLedger.uomId,
+        originalQuantity: sql<
+          string | null
+        >`${inventoryLedger.originalQuantity}::numeric`,
+        actor: inventoryEntries.createdBy,
+      })
+      .from(inventoryLedger)
+      .innerJoin(
+        inventoryEntries,
+        eq(inventoryLedger.entryId, inventoryEntries.entryId),
+      )
+      .innerJoin(products, eq(inventoryLedger.productId, products.productId))
+      .where(whereClause)
+      .$dynamic();
+
+    const [{ count }] = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(inventoryLedger)
+      .innerJoin(
+        inventoryEntries,
+        eq(inventoryLedger.entryId, inventoryEntries.entryId),
+      )
+      .innerJoin(products, eq(inventoryLedger.productId, products.productId))
+      .where(whereClause);
+
+    const {
+      data: rows,
+      nextCursor,
+      prevCursor,
+    } = await withCursorPagination({
+      qb,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const cursorTs = sql`${c.date}::timestamptz`;
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${inventoryEntries.entryDate} < ${cursorTs}`,
+                and(
+                  sql`${inventoryEntries.entryDate} = ${cursorTs}`,
+                  sql`${inventoryLedger.ledgerId} < ${c.ledgerId}`,
+                ),
+              )
+            : or(
+                sql`${inventoryEntries.entryDate} > ${cursorTs}`,
+                and(
+                  sql`${inventoryEntries.entryDate} = ${cursorTs}`,
+                  sql`${inventoryLedger.ledgerId} > ${c.ledgerId}`,
+                ),
+              );
+        return q.where(and(whereClause, cursorCond));
+      },
+      applyOrderBy: (q, dir) => {
+        const orderFn = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          orderFn(inventoryEntries.entryDate),
+          orderFn(inventoryLedger.ledgerId),
+        );
+      },
+      encodeRow: (row) => ({
+        date: row.dateCursor,
+        ledgerId: row.ledgerId,
+      }),
+    });
+
+    const productIds = Array.from(new Set(rows.map((r) => r.productId)));
+    const onHandByProduct = new Map<string, string>();
+    if (productIds.length > 0) {
+      const onHandRows = await this.db
+        .select({
+          productId: binContents.productId,
+          qty: sql<string>`COALESCE(SUM(${binContents.actualQuantity}), 0)`,
+        })
+        .from(binContents)
+        .innerJoin(bins, eq(binContents.binId, bins.binId))
+        .where(
+          and(
+            inArray(binContents.productId, productIds),
+            isPickableBinCondition(bins),
+          ),
+        )
+        .groupBy(binContents.productId);
+      for (const r of onHandRows) {
+        onHandByProduct.set(r.productId, String(r.qty));
+      }
+    }
+
     return {
-      data: rows as Array<{
-        entryId: string;
-        date: string;
-        document: string | null;
-        sourceType: string;
-        productNumber: string;
-        productName: string;
-        change: string;
-        unitCost: string;
-        totalValue: string;
-        uomId: string;
-        originalQuantity: string;
-        onHand: string;
-        actor: string | null;
-      }>,
+      data: rows.map(({ dateCursor: _dc, ...rest }) => ({
+        ...rest,
+        date:
+          rest.date instanceof Date
+            ? rest.date.toISOString()
+            : String(rest.date),
+        change: String(rest.change),
+        unitCost: rest.unitCost !== null ? String(rest.unitCost) : null,
+        totalValue: rest.totalValue !== null ? String(rest.totalValue) : null,
+        originalQuantity:
+          rest.originalQuantity !== null ? String(rest.originalQuantity) : null,
+        onHand: onHandByProduct.get(rest.productId) ?? '0',
+      })),
+      limit,
+      total: Number(count || 0),
+      nextCursor,
+      prevCursor,
     };
   }
 

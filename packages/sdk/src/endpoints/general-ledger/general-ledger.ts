@@ -3,21 +3,12 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   ActivitiesControllerFindAllParams,
   ActivityResponseDto,
-  AutoMatchRequestDto,
-  AutoMatchResponseDto,
   BalanceSheetResponseDto,
-  BankStatementBulkMatchDto,
-  BankStatementConfirmMatchDto,
-  BankStatementControllerGetLinesParams,
-  BankStatementLineDto,
-  BankStatementManualMatchDto,
-  BankStatementMatchGroupResponseDto,
-  BankStatementSuccessResponseDto,
   BulkImportResultDto,
   CashFlowDrilldownResponseDto,
   CashFlowStatementResponseDto,
@@ -27,22 +18,13 @@ import type {
   CostCentersControllerFindAllParams,
   CreateAccountRequestDto,
   CreateActivityDto,
-  CreateAdjustmentDto,
-  CreateAdjustmentResponseDto,
-  CreateBankStatementLineDto,
   CreateCostCenterDto,
   CreateExchangeRateDto,
   CreateJournalEntryDto,
-  CreateMappingProfileDto,
-  CreateReconciliationDto,
-  CreateReconciliationResponseDto,
-  CreateReconciliationRuleDto,
-  DiscardReconciliationResponseDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   ExchangeRateResponseDto,
   ExchangeRatesControllerFindAllParams,
   ExchangeRatesControllerFindOneParams,
-  FileUploadDto,
   FiscalPeriodResponseDto,
   FxRevalCandidatesResponseDto,
   FxRevalCommitResponseDto,
@@ -56,24 +38,21 @@ import type {
   GlControllerGetFxCandidatesParams,
   GlControllerGetGeneralLedger200,
   GlControllerGetGeneralLedgerParams,
+  GlControllerGetIntegrityAuditByIdParams,
   GlControllerGetJournalEntries200,
   GlControllerGetJournalEntriesParams,
+  GlControllerGetJournalEntryBySourceParams,
+  GlControllerGetJournalEntryParams,
+  GlControllerGetLatestIntegrityAuditParams,
   GlControllerGetProfitAndLossParams,
+  GlControllerGetSettingsParams,
   GlControllerGetSubledgerReconciliationParams,
   GlControllerGetTrialBalanceParams,
-  ImportCsvDto,
-  ImportCsvResponseDto,
+  GlControllerListChartsParams,
+  GlControllerListTaxSettingsFilesParams,
   JournalEntryResponseDto,
   LedgerIntegrityAuditResponseDto,
-  MappingProfileResponseDto,
-  MatchConfirmedResponseDto,
-  ParseCsvResponseDto,
-  PostReconciliationResponseDto,
   ProfitAndLossResponseDto,
-  ReconciliationControllerGetLines200Item,
-  ReconciliationControllerGetReconciliations200Item,
-  ReconciliationDetailResponseDto,
-  ReconciliationRuleResponseDto,
   RunIntegrityAuditDto,
   SeedRequestDto,
   SeedTaxRequestDto,
@@ -81,18 +60,13 @@ import type {
   SettingsResponseDto,
   SubledgerReconciliationResponseDto,
   SuccessMessageResponseDto,
-  ToggleLineDto,
-  ToggleLineResponseDto,
   TrialBalanceResponseDto,
-  UnmatchRequestDto,
   UpdateAccountRequestDto,
   UpdateActivityDto,
   UpdateCostCenterDto,
   UpdateExchangeRateDto,
   UpdateFiscalPeriodStatusDto,
-  UpdateGlSettingsDto,
-  UpdateMappingProfileDto,
-  UpdateReconciliationRuleDto
+  UpdateGlSettingsDto
 } from '../../model';
 
 import { customFetch } from '../../mutator';
@@ -105,13 +79,58 @@ export type exchangeRatesControllerFindAllResponse200 = {
   data: ExchangeRateResponseDto[]
   status: 200
 }
+
+export type exchangeRatesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type exchangeRatesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type exchangeRatesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type exchangeRatesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type exchangeRatesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type exchangeRatesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type exchangeRatesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type exchangeRatesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type exchangeRatesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type exchangeRatesControllerFindAllResponseSuccess = (exchangeRatesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type exchangeRatesControllerFindAllResponse = (exchangeRatesControllerFindAllResponseSuccess)
+export type exchangeRatesControllerFindAllResponseError = (exchangeRatesControllerFindAllResponse400 | exchangeRatesControllerFindAllResponse401 | exchangeRatesControllerFindAllResponse403 | exchangeRatesControllerFindAllResponse404 | exchangeRatesControllerFindAllResponse409 | exchangeRatesControllerFindAllResponse412 | exchangeRatesControllerFindAllResponse422 | exchangeRatesControllerFindAllResponse429 | exchangeRatesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getExchangeRatesControllerFindAllUrl = (params?: ExchangeRatesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -125,12 +144,12 @@ export const getExchangeRatesControllerFindAllUrl = (params?: ExchangeRatesContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/settings/exchange-rates?${stringifiedParams}` : `/settings/exchange-rates`
+  return stringifiedParams.length > 0 ? `/api/settings/exchange-rates?${stringifiedParams}` : `/api/settings/exchange-rates`
 }
 
-export const exchangeRatesControllerFindAll = async (params?: ExchangeRatesControllerFindAllParams, options?: RequestInit): Promise<exchangeRatesControllerFindAllResponse> => {
+export const exchangeRatesControllerFindAll = async (params?: ExchangeRatesControllerFindAllParams, options?: RequestInit): Promise<exchangeRatesControllerFindAllResponseSuccess> => {
   
-  return customFetch<exchangeRatesControllerFindAllResponse>(getExchangeRatesControllerFindAllUrl(params),
+  return customFetch<exchangeRatesControllerFindAllResponseSuccess>(getExchangeRatesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -148,25 +167,70 @@ export type exchangeRatesControllerCreateResponse201 = {
   data: ExchangeRateResponseDto
   status: 201
 }
+
+export type exchangeRatesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type exchangeRatesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type exchangeRatesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type exchangeRatesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type exchangeRatesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type exchangeRatesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type exchangeRatesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type exchangeRatesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type exchangeRatesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type exchangeRatesControllerCreateResponseSuccess = (exchangeRatesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type exchangeRatesControllerCreateResponse = (exchangeRatesControllerCreateResponseSuccess)
+export type exchangeRatesControllerCreateResponseError = (exchangeRatesControllerCreateResponse400 | exchangeRatesControllerCreateResponse401 | exchangeRatesControllerCreateResponse403 | exchangeRatesControllerCreateResponse404 | exchangeRatesControllerCreateResponse409 | exchangeRatesControllerCreateResponse412 | exchangeRatesControllerCreateResponse422 | exchangeRatesControllerCreateResponse429 | exchangeRatesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getExchangeRatesControllerCreateUrl = () => {
 
 
   
 
-  return `/settings/exchange-rates`
+  return `/api/settings/exchange-rates`
 }
 
-export const exchangeRatesControllerCreate = async (createExchangeRateDto: CreateExchangeRateDto, options?: RequestInit): Promise<exchangeRatesControllerCreateResponse> => {
+export const exchangeRatesControllerCreate = async (createExchangeRateDto: CreateExchangeRateDto, options?: RequestInit): Promise<exchangeRatesControllerCreateResponseSuccess> => {
   
-  return customFetch<exchangeRatesControllerCreateResponse>(getExchangeRatesControllerCreateUrl(),
+  return customFetch<exchangeRatesControllerCreateResponseSuccess>(getExchangeRatesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -185,13 +249,58 @@ export type exchangeRatesControllerFindOneResponse200 = {
   data: ExchangeRateResponseDto
   status: 200
 }
+
+export type exchangeRatesControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type exchangeRatesControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type exchangeRatesControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type exchangeRatesControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type exchangeRatesControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type exchangeRatesControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type exchangeRatesControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type exchangeRatesControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type exchangeRatesControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type exchangeRatesControllerFindOneResponseSuccess = (exchangeRatesControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
-
-export type exchangeRatesControllerFindOneResponse = (exchangeRatesControllerFindOneResponseSuccess)
+export type exchangeRatesControllerFindOneResponseError = (exchangeRatesControllerFindOneResponse400 | exchangeRatesControllerFindOneResponse401 | exchangeRatesControllerFindOneResponse403 | exchangeRatesControllerFindOneResponse404 | exchangeRatesControllerFindOneResponse409 | exchangeRatesControllerFindOneResponse412 | exchangeRatesControllerFindOneResponse422 | exchangeRatesControllerFindOneResponse429 | exchangeRatesControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
 export const getExchangeRatesControllerFindOneUrl = (id: string,
     params?: ExchangeRatesControllerFindOneParams,) => {
@@ -206,13 +315,13 @@ export const getExchangeRatesControllerFindOneUrl = (id: string,
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/settings/exchange-rates/${id}?${stringifiedParams}` : `/settings/exchange-rates/${id}`
+  return stringifiedParams.length > 0 ? `/api/settings/exchange-rates/${id}?${stringifiedParams}` : `/api/settings/exchange-rates/${id}`
 }
 
 export const exchangeRatesControllerFindOne = async (id: string,
-    params?: ExchangeRatesControllerFindOneParams, options?: RequestInit): Promise<exchangeRatesControllerFindOneResponse> => {
+    params?: ExchangeRatesControllerFindOneParams, options?: RequestInit): Promise<exchangeRatesControllerFindOneResponseSuccess> => {
   
-  return customFetch<exchangeRatesControllerFindOneResponse>(getExchangeRatesControllerFindOneUrl(id,params),
+  return customFetch<exchangeRatesControllerFindOneResponseSuccess>(getExchangeRatesControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -230,26 +339,71 @@ export type exchangeRatesControllerUpdateResponse200 = {
   data: ExchangeRateResponseDto
   status: 200
 }
+
+export type exchangeRatesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type exchangeRatesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type exchangeRatesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type exchangeRatesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type exchangeRatesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type exchangeRatesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type exchangeRatesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type exchangeRatesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type exchangeRatesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type exchangeRatesControllerUpdateResponseSuccess = (exchangeRatesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type exchangeRatesControllerUpdateResponse = (exchangeRatesControllerUpdateResponseSuccess)
+export type exchangeRatesControllerUpdateResponseError = (exchangeRatesControllerUpdateResponse400 | exchangeRatesControllerUpdateResponse401 | exchangeRatesControllerUpdateResponse403 | exchangeRatesControllerUpdateResponse404 | exchangeRatesControllerUpdateResponse409 | exchangeRatesControllerUpdateResponse412 | exchangeRatesControllerUpdateResponse422 | exchangeRatesControllerUpdateResponse429 | exchangeRatesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getExchangeRatesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/settings/exchange-rates/${id}`
+  return `/api/settings/exchange-rates/${id}`
 }
 
 export const exchangeRatesControllerUpdate = async (id: string,
-    updateExchangeRateDto: UpdateExchangeRateDto, options?: RequestInit): Promise<exchangeRatesControllerUpdateResponse> => {
+    updateExchangeRateDto: UpdateExchangeRateDto, options?: RequestInit): Promise<exchangeRatesControllerUpdateResponseSuccess> => {
   
-  return customFetch<exchangeRatesControllerUpdateResponse>(getExchangeRatesControllerUpdateUrl(id),
+  return customFetch<exchangeRatesControllerUpdateResponseSuccess>(getExchangeRatesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -268,25 +422,70 @@ export type exchangeRatesControllerRemoveResponse200 = {
   data: ExchangeRateResponseDto
   status: 200
 }
+
+export type exchangeRatesControllerRemoveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type exchangeRatesControllerRemoveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type exchangeRatesControllerRemoveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type exchangeRatesControllerRemoveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type exchangeRatesControllerRemoveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type exchangeRatesControllerRemoveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type exchangeRatesControllerRemoveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type exchangeRatesControllerRemoveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type exchangeRatesControllerRemoveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type exchangeRatesControllerRemoveResponseSuccess = (exchangeRatesControllerRemoveResponse200) & {
   headers: Headers;
 };
-;
-
-export type exchangeRatesControllerRemoveResponse = (exchangeRatesControllerRemoveResponseSuccess)
+export type exchangeRatesControllerRemoveResponseError = (exchangeRatesControllerRemoveResponse400 | exchangeRatesControllerRemoveResponse401 | exchangeRatesControllerRemoveResponse403 | exchangeRatesControllerRemoveResponse404 | exchangeRatesControllerRemoveResponse409 | exchangeRatesControllerRemoveResponse412 | exchangeRatesControllerRemoveResponse422 | exchangeRatesControllerRemoveResponse429 | exchangeRatesControllerRemoveResponse500) & {
+  headers: Headers;
+};
 
 export const getExchangeRatesControllerRemoveUrl = (id: string,) => {
 
 
   
 
-  return `/settings/exchange-rates/${id}`
+  return `/api/settings/exchange-rates/${id}`
 }
 
-export const exchangeRatesControllerRemove = async (id: string, options?: RequestInit): Promise<exchangeRatesControllerRemoveResponse> => {
+export const exchangeRatesControllerRemove = async (id: string, options?: RequestInit): Promise<exchangeRatesControllerRemoveResponseSuccess> => {
   
-  return customFetch<exchangeRatesControllerRemoveResponse>(getExchangeRatesControllerRemoveUrl(id),
+  return customFetch<exchangeRatesControllerRemoveResponseSuccess>(getExchangeRatesControllerRemoveUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -304,13 +503,58 @@ export type costCentersControllerFindAllResponse200 = {
   data: CostCenterResponseDto[]
   status: 200
 }
+
+export type costCentersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type costCentersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type costCentersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type costCentersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type costCentersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type costCentersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type costCentersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type costCentersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type costCentersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type costCentersControllerFindAllResponseSuccess = (costCentersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type costCentersControllerFindAllResponse = (costCentersControllerFindAllResponseSuccess)
+export type costCentersControllerFindAllResponseError = (costCentersControllerFindAllResponse400 | costCentersControllerFindAllResponse401 | costCentersControllerFindAllResponse403 | costCentersControllerFindAllResponse404 | costCentersControllerFindAllResponse409 | costCentersControllerFindAllResponse412 | costCentersControllerFindAllResponse422 | costCentersControllerFindAllResponse429 | costCentersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getCostCentersControllerFindAllUrl = (params?: CostCentersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -324,12 +568,12 @@ export const getCostCentersControllerFindAllUrl = (params?: CostCentersControlle
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/settings/cost-centers?${stringifiedParams}` : `/settings/cost-centers`
+  return stringifiedParams.length > 0 ? `/api/settings/cost-centers?${stringifiedParams}` : `/api/settings/cost-centers`
 }
 
-export const costCentersControllerFindAll = async (params?: CostCentersControllerFindAllParams, options?: RequestInit): Promise<costCentersControllerFindAllResponse> => {
+export const costCentersControllerFindAll = async (params?: CostCentersControllerFindAllParams, options?: RequestInit): Promise<costCentersControllerFindAllResponseSuccess> => {
   
-  return customFetch<costCentersControllerFindAllResponse>(getCostCentersControllerFindAllUrl(params),
+  return customFetch<costCentersControllerFindAllResponseSuccess>(getCostCentersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -347,25 +591,70 @@ export type costCentersControllerCreateResponse201 = {
   data: CostCenterResponseDto
   status: 201
 }
+
+export type costCentersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type costCentersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type costCentersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type costCentersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type costCentersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type costCentersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type costCentersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type costCentersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type costCentersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type costCentersControllerCreateResponseSuccess = (costCentersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type costCentersControllerCreateResponse = (costCentersControllerCreateResponseSuccess)
+export type costCentersControllerCreateResponseError = (costCentersControllerCreateResponse400 | costCentersControllerCreateResponse401 | costCentersControllerCreateResponse403 | costCentersControllerCreateResponse404 | costCentersControllerCreateResponse409 | costCentersControllerCreateResponse412 | costCentersControllerCreateResponse422 | costCentersControllerCreateResponse429 | costCentersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getCostCentersControllerCreateUrl = () => {
 
 
   
 
-  return `/settings/cost-centers`
+  return `/api/settings/cost-centers`
 }
 
-export const costCentersControllerCreate = async (createCostCenterDto: CreateCostCenterDto, options?: RequestInit): Promise<costCentersControllerCreateResponse> => {
+export const costCentersControllerCreate = async (createCostCenterDto: CreateCostCenterDto, options?: RequestInit): Promise<costCentersControllerCreateResponseSuccess> => {
   
-  return customFetch<costCentersControllerCreateResponse>(getCostCentersControllerCreateUrl(),
+  return customFetch<costCentersControllerCreateResponseSuccess>(getCostCentersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -384,26 +673,71 @@ export type costCentersControllerUpdateResponse200 = {
   data: CostCenterResponseDto
   status: 200
 }
+
+export type costCentersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type costCentersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type costCentersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type costCentersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type costCentersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type costCentersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type costCentersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type costCentersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type costCentersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type costCentersControllerUpdateResponseSuccess = (costCentersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type costCentersControllerUpdateResponse = (costCentersControllerUpdateResponseSuccess)
+export type costCentersControllerUpdateResponseError = (costCentersControllerUpdateResponse400 | costCentersControllerUpdateResponse401 | costCentersControllerUpdateResponse403 | costCentersControllerUpdateResponse404 | costCentersControllerUpdateResponse409 | costCentersControllerUpdateResponse412 | costCentersControllerUpdateResponse422 | costCentersControllerUpdateResponse429 | costCentersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getCostCentersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/settings/cost-centers/${id}`
+  return `/api/settings/cost-centers/${id}`
 }
 
 export const costCentersControllerUpdate = async (id: string,
-    updateCostCenterDto: UpdateCostCenterDto, options?: RequestInit): Promise<costCentersControllerUpdateResponse> => {
+    updateCostCenterDto: UpdateCostCenterDto, options?: RequestInit): Promise<costCentersControllerUpdateResponseSuccess> => {
   
-  return customFetch<costCentersControllerUpdateResponse>(getCostCentersControllerUpdateUrl(id),
+  return customFetch<costCentersControllerUpdateResponseSuccess>(getCostCentersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -422,25 +756,70 @@ export type costCentersControllerDeleteResponse200 = {
   data: CostCenterResponseDto
   status: 200
 }
+
+export type costCentersControllerDeleteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type costCentersControllerDeleteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type costCentersControllerDeleteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type costCentersControllerDeleteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type costCentersControllerDeleteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type costCentersControllerDeleteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type costCentersControllerDeleteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type costCentersControllerDeleteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type costCentersControllerDeleteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type costCentersControllerDeleteResponseSuccess = (costCentersControllerDeleteResponse200) & {
   headers: Headers;
 };
-;
-
-export type costCentersControllerDeleteResponse = (costCentersControllerDeleteResponseSuccess)
+export type costCentersControllerDeleteResponseError = (costCentersControllerDeleteResponse400 | costCentersControllerDeleteResponse401 | costCentersControllerDeleteResponse403 | costCentersControllerDeleteResponse404 | costCentersControllerDeleteResponse409 | costCentersControllerDeleteResponse412 | costCentersControllerDeleteResponse422 | costCentersControllerDeleteResponse429 | costCentersControllerDeleteResponse500) & {
+  headers: Headers;
+};
 
 export const getCostCentersControllerDeleteUrl = (id: string,) => {
 
 
   
 
-  return `/settings/cost-centers/${id}`
+  return `/api/settings/cost-centers/${id}`
 }
 
-export const costCentersControllerDelete = async (id: string, options?: RequestInit): Promise<costCentersControllerDeleteResponse> => {
+export const costCentersControllerDelete = async (id: string, options?: RequestInit): Promise<costCentersControllerDeleteResponseSuccess> => {
   
-  return customFetch<costCentersControllerDeleteResponse>(getCostCentersControllerDeleteUrl(id),
+  return customFetch<costCentersControllerDeleteResponseSuccess>(getCostCentersControllerDeleteUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -454,29 +833,74 @@ export const costCentersControllerDelete = async (id: string, options?: RequestI
  * Bulk import cost centers
  * @summary Bulk import cost centers
  */
-export type costCentersControllerImportResponse201 = {
+export type costCentersControllerImportResponse200 = {
   data: BulkImportResultDto
-  status: 201
+  status: 200
+}
+
+export type costCentersControllerImportResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type costCentersControllerImportResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type costCentersControllerImportResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type costCentersControllerImportResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type costCentersControllerImportResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type costCentersControllerImportResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type costCentersControllerImportResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type costCentersControllerImportResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type costCentersControllerImportResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type costCentersControllerImportResponseSuccess = (costCentersControllerImportResponse201) & {
+export type costCentersControllerImportResponseSuccess = (costCentersControllerImportResponse200) & {
   headers: Headers;
 };
-;
-
-export type costCentersControllerImportResponse = (costCentersControllerImportResponseSuccess)
+export type costCentersControllerImportResponseError = (costCentersControllerImportResponse400 | costCentersControllerImportResponse401 | costCentersControllerImportResponse403 | costCentersControllerImportResponse404 | costCentersControllerImportResponse409 | costCentersControllerImportResponse412 | costCentersControllerImportResponse422 | costCentersControllerImportResponse429 | costCentersControllerImportResponse500) & {
+  headers: Headers;
+};
 
 export const getCostCentersControllerImportUrl = () => {
 
 
   
 
-  return `/settings/cost-centers/import`
+  return `/api/settings/cost-centers/import`
 }
 
-export const costCentersControllerImport = async (createCostCenterDto: CreateCostCenterDto[], options?: RequestInit): Promise<costCentersControllerImportResponse> => {
+export const costCentersControllerImport = async (createCostCenterDto: CreateCostCenterDto[], options?: RequestInit): Promise<costCentersControllerImportResponseSuccess> => {
   
-  return customFetch<costCentersControllerImportResponse>(getCostCentersControllerImportUrl(),
+  return customFetch<costCentersControllerImportResponseSuccess>(getCostCentersControllerImportUrl(),
   {      
     ...options,
     method: 'POST',
@@ -495,13 +919,58 @@ export type activitiesControllerFindAllResponse200 = {
   data: ActivityResponseDto[]
   status: 200
 }
+
+export type activitiesControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type activitiesControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type activitiesControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type activitiesControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type activitiesControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type activitiesControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type activitiesControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type activitiesControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type activitiesControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type activitiesControllerFindAllResponseSuccess = (activitiesControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type activitiesControllerFindAllResponse = (activitiesControllerFindAllResponseSuccess)
+export type activitiesControllerFindAllResponseError = (activitiesControllerFindAllResponse400 | activitiesControllerFindAllResponse401 | activitiesControllerFindAllResponse403 | activitiesControllerFindAllResponse404 | activitiesControllerFindAllResponse409 | activitiesControllerFindAllResponse412 | activitiesControllerFindAllResponse422 | activitiesControllerFindAllResponse429 | activitiesControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getActivitiesControllerFindAllUrl = (params?: ActivitiesControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -515,12 +984,12 @@ export const getActivitiesControllerFindAllUrl = (params?: ActivitiesControllerF
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/settings/activities?${stringifiedParams}` : `/settings/activities`
+  return stringifiedParams.length > 0 ? `/api/settings/activities?${stringifiedParams}` : `/api/settings/activities`
 }
 
-export const activitiesControllerFindAll = async (params?: ActivitiesControllerFindAllParams, options?: RequestInit): Promise<activitiesControllerFindAllResponse> => {
+export const activitiesControllerFindAll = async (params?: ActivitiesControllerFindAllParams, options?: RequestInit): Promise<activitiesControllerFindAllResponseSuccess> => {
   
-  return customFetch<activitiesControllerFindAllResponse>(getActivitiesControllerFindAllUrl(params),
+  return customFetch<activitiesControllerFindAllResponseSuccess>(getActivitiesControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -538,25 +1007,70 @@ export type activitiesControllerCreateResponse201 = {
   data: ActivityResponseDto
   status: 201
 }
+
+export type activitiesControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type activitiesControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type activitiesControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type activitiesControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type activitiesControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type activitiesControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type activitiesControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type activitiesControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type activitiesControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type activitiesControllerCreateResponseSuccess = (activitiesControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type activitiesControllerCreateResponse = (activitiesControllerCreateResponseSuccess)
+export type activitiesControllerCreateResponseError = (activitiesControllerCreateResponse400 | activitiesControllerCreateResponse401 | activitiesControllerCreateResponse403 | activitiesControllerCreateResponse404 | activitiesControllerCreateResponse409 | activitiesControllerCreateResponse412 | activitiesControllerCreateResponse422 | activitiesControllerCreateResponse429 | activitiesControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getActivitiesControllerCreateUrl = () => {
 
 
   
 
-  return `/settings/activities`
+  return `/api/settings/activities`
 }
 
-export const activitiesControllerCreate = async (createActivityDto: CreateActivityDto, options?: RequestInit): Promise<activitiesControllerCreateResponse> => {
+export const activitiesControllerCreate = async (createActivityDto: CreateActivityDto, options?: RequestInit): Promise<activitiesControllerCreateResponseSuccess> => {
   
-  return customFetch<activitiesControllerCreateResponse>(getActivitiesControllerCreateUrl(),
+  return customFetch<activitiesControllerCreateResponseSuccess>(getActivitiesControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -575,26 +1089,71 @@ export type activitiesControllerUpdateResponse200 = {
   data: ActivityResponseDto
   status: 200
 }
+
+export type activitiesControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type activitiesControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type activitiesControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type activitiesControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type activitiesControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type activitiesControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type activitiesControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type activitiesControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type activitiesControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type activitiesControllerUpdateResponseSuccess = (activitiesControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type activitiesControllerUpdateResponse = (activitiesControllerUpdateResponseSuccess)
+export type activitiesControllerUpdateResponseError = (activitiesControllerUpdateResponse400 | activitiesControllerUpdateResponse401 | activitiesControllerUpdateResponse403 | activitiesControllerUpdateResponse404 | activitiesControllerUpdateResponse409 | activitiesControllerUpdateResponse412 | activitiesControllerUpdateResponse422 | activitiesControllerUpdateResponse429 | activitiesControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getActivitiesControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/settings/activities/${id}`
+  return `/api/settings/activities/${id}`
 }
 
 export const activitiesControllerUpdate = async (id: string,
-    updateActivityDto: UpdateActivityDto, options?: RequestInit): Promise<activitiesControllerUpdateResponse> => {
+    updateActivityDto: UpdateActivityDto, options?: RequestInit): Promise<activitiesControllerUpdateResponseSuccess> => {
   
-  return customFetch<activitiesControllerUpdateResponse>(getActivitiesControllerUpdateUrl(id),
+  return customFetch<activitiesControllerUpdateResponseSuccess>(getActivitiesControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -613,25 +1172,70 @@ export type activitiesControllerDeleteResponse200 = {
   data: ActivityResponseDto
   status: 200
 }
+
+export type activitiesControllerDeleteResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type activitiesControllerDeleteResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type activitiesControllerDeleteResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type activitiesControllerDeleteResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type activitiesControllerDeleteResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type activitiesControllerDeleteResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type activitiesControllerDeleteResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type activitiesControllerDeleteResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type activitiesControllerDeleteResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type activitiesControllerDeleteResponseSuccess = (activitiesControllerDeleteResponse200) & {
   headers: Headers;
 };
-;
-
-export type activitiesControllerDeleteResponse = (activitiesControllerDeleteResponseSuccess)
+export type activitiesControllerDeleteResponseError = (activitiesControllerDeleteResponse400 | activitiesControllerDeleteResponse401 | activitiesControllerDeleteResponse403 | activitiesControllerDeleteResponse404 | activitiesControllerDeleteResponse409 | activitiesControllerDeleteResponse412 | activitiesControllerDeleteResponse422 | activitiesControllerDeleteResponse429 | activitiesControllerDeleteResponse500) & {
+  headers: Headers;
+};
 
 export const getActivitiesControllerDeleteUrl = (id: string,) => {
 
 
   
 
-  return `/settings/activities/${id}`
+  return `/api/settings/activities/${id}`
 }
 
-export const activitiesControllerDelete = async (id: string, options?: RequestInit): Promise<activitiesControllerDeleteResponse> => {
+export const activitiesControllerDelete = async (id: string, options?: RequestInit): Promise<activitiesControllerDeleteResponseSuccess> => {
   
-  return customFetch<activitiesControllerDeleteResponse>(getActivitiesControllerDeleteUrl(id),
+  return customFetch<activitiesControllerDeleteResponseSuccess>(getActivitiesControllerDeleteUrl(id),
   {      
     ...options,
     method: 'DELETE'
@@ -645,29 +1249,74 @@ export const activitiesControllerDelete = async (id: string, options?: RequestIn
  * Bulk import General Ledger accounting dimension activities
  * @summary Bulk import General Ledger activities
  */
-export type activitiesControllerImportResponse201 = {
+export type activitiesControllerImportResponse200 = {
   data: BulkImportResultDto
-  status: 201
+  status: 200
+}
+
+export type activitiesControllerImportResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type activitiesControllerImportResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type activitiesControllerImportResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type activitiesControllerImportResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type activitiesControllerImportResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type activitiesControllerImportResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type activitiesControllerImportResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type activitiesControllerImportResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type activitiesControllerImportResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type activitiesControllerImportResponseSuccess = (activitiesControllerImportResponse201) & {
+export type activitiesControllerImportResponseSuccess = (activitiesControllerImportResponse200) & {
   headers: Headers;
 };
-;
-
-export type activitiesControllerImportResponse = (activitiesControllerImportResponseSuccess)
+export type activitiesControllerImportResponseError = (activitiesControllerImportResponse400 | activitiesControllerImportResponse401 | activitiesControllerImportResponse403 | activitiesControllerImportResponse404 | activitiesControllerImportResponse409 | activitiesControllerImportResponse412 | activitiesControllerImportResponse422 | activitiesControllerImportResponse429 | activitiesControllerImportResponse500) & {
+  headers: Headers;
+};
 
 export const getActivitiesControllerImportUrl = () => {
 
 
   
 
-  return `/settings/activities/import`
+  return `/api/settings/activities/import`
 }
 
-export const activitiesControllerImport = async (createActivityDto: CreateActivityDto[], options?: RequestInit): Promise<activitiesControllerImportResponse> => {
+export const activitiesControllerImport = async (createActivityDto: CreateActivityDto[], options?: RequestInit): Promise<activitiesControllerImportResponseSuccess> => {
   
-  return customFetch<activitiesControllerImportResponse>(getActivitiesControllerImportUrl(),
+  return customFetch<activitiesControllerImportResponseSuccess>(getActivitiesControllerImportUrl(),
   {      
     ...options,
     method: 'POST',
@@ -686,13 +1335,58 @@ export type glControllerGetAccountsResponse200 = {
   data: GlAccountResponseDto[]
   status: 200
 }
+
+export type glControllerGetAccountsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetAccountsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetAccountsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetAccountsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetAccountsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetAccountsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetAccountsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetAccountsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetAccountsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetAccountsResponseSuccess = (glControllerGetAccountsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetAccountsResponse = (glControllerGetAccountsResponseSuccess)
+export type glControllerGetAccountsResponseError = (glControllerGetAccountsResponse400 | glControllerGetAccountsResponse401 | glControllerGetAccountsResponse403 | glControllerGetAccountsResponse404 | glControllerGetAccountsResponse409 | glControllerGetAccountsResponse412 | glControllerGetAccountsResponse422 | glControllerGetAccountsResponse429 | glControllerGetAccountsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetAccountsUrl = (params?: GlControllerGetAccountsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -706,12 +1400,12 @@ export const getGlControllerGetAccountsUrl = (params?: GlControllerGetAccountsPa
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/accounts?${stringifiedParams}` : `/gl/accounts`
+  return stringifiedParams.length > 0 ? `/api/gl/accounts?${stringifiedParams}` : `/api/gl/accounts`
 }
 
-export const glControllerGetAccounts = async (params?: GlControllerGetAccountsParams, options?: RequestInit): Promise<glControllerGetAccountsResponse> => {
+export const glControllerGetAccounts = async (params?: GlControllerGetAccountsParams, options?: RequestInit): Promise<glControllerGetAccountsResponseSuccess> => {
   
-  return customFetch<glControllerGetAccountsResponse>(getGlControllerGetAccountsUrl(params),
+  return customFetch<glControllerGetAccountsResponseSuccess>(getGlControllerGetAccountsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -729,25 +1423,70 @@ export type glControllerCreateAccountResponse201 = {
   data: GlAccountResponseDto
   status: 201
 }
+
+export type glControllerCreateAccountResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerCreateAccountResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerCreateAccountResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerCreateAccountResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerCreateAccountResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerCreateAccountResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerCreateAccountResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerCreateAccountResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerCreateAccountResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerCreateAccountResponseSuccess = (glControllerCreateAccountResponse201) & {
   headers: Headers;
 };
-;
-
-export type glControllerCreateAccountResponse = (glControllerCreateAccountResponseSuccess)
+export type glControllerCreateAccountResponseError = (glControllerCreateAccountResponse400 | glControllerCreateAccountResponse401 | glControllerCreateAccountResponse403 | glControllerCreateAccountResponse404 | glControllerCreateAccountResponse409 | glControllerCreateAccountResponse412 | glControllerCreateAccountResponse422 | glControllerCreateAccountResponse429 | glControllerCreateAccountResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerCreateAccountUrl = () => {
 
 
   
 
-  return `/gl/accounts`
+  return `/api/gl/accounts`
 }
 
-export const glControllerCreateAccount = async (createAccountRequestDto: CreateAccountRequestDto, options?: RequestInit): Promise<glControllerCreateAccountResponse> => {
+export const glControllerCreateAccount = async (createAccountRequestDto: CreateAccountRequestDto, options?: RequestInit): Promise<glControllerCreateAccountResponseSuccess> => {
   
-  return customFetch<glControllerCreateAccountResponse>(getGlControllerCreateAccountUrl(),
+  return customFetch<glControllerCreateAccountResponseSuccess>(getGlControllerCreateAccountUrl(),
   {      
     ...options,
     method: 'POST',
@@ -766,26 +1505,71 @@ export type glControllerUpdateAccountResponse200 = {
   data: GlAccountResponseDto
   status: 200
 }
+
+export type glControllerUpdateAccountResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerUpdateAccountResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerUpdateAccountResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerUpdateAccountResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerUpdateAccountResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerUpdateAccountResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerUpdateAccountResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerUpdateAccountResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerUpdateAccountResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerUpdateAccountResponseSuccess = (glControllerUpdateAccountResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerUpdateAccountResponse = (glControllerUpdateAccountResponseSuccess)
+export type glControllerUpdateAccountResponseError = (glControllerUpdateAccountResponse400 | glControllerUpdateAccountResponse401 | glControllerUpdateAccountResponse403 | glControllerUpdateAccountResponse404 | glControllerUpdateAccountResponse409 | glControllerUpdateAccountResponse412 | glControllerUpdateAccountResponse422 | glControllerUpdateAccountResponse429 | glControllerUpdateAccountResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerUpdateAccountUrl = (id: string,) => {
 
 
   
 
-  return `/gl/accounts/${id}`
+  return `/api/gl/accounts/${id}`
 }
 
 export const glControllerUpdateAccount = async (id: string,
-    updateAccountRequestDto: UpdateAccountRequestDto, options?: RequestInit): Promise<glControllerUpdateAccountResponse> => {
+    updateAccountRequestDto: UpdateAccountRequestDto, options?: RequestInit): Promise<glControllerUpdateAccountResponseSuccess> => {
   
-  return customFetch<glControllerUpdateAccountResponse>(getGlControllerUpdateAccountUrl(id),
+  return customFetch<glControllerUpdateAccountResponseSuccess>(getGlControllerUpdateAccountUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -804,13 +1588,58 @@ export type glControllerGetJournalEntriesResponse200 = {
   data: GlControllerGetJournalEntries200
   status: 200
 }
+
+export type glControllerGetJournalEntriesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetJournalEntriesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetJournalEntriesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetJournalEntriesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetJournalEntriesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetJournalEntriesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetJournalEntriesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetJournalEntriesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetJournalEntriesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetJournalEntriesResponseSuccess = (glControllerGetJournalEntriesResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetJournalEntriesResponse = (glControllerGetJournalEntriesResponseSuccess)
+export type glControllerGetJournalEntriesResponseError = (glControllerGetJournalEntriesResponse400 | glControllerGetJournalEntriesResponse401 | glControllerGetJournalEntriesResponse403 | glControllerGetJournalEntriesResponse404 | glControllerGetJournalEntriesResponse409 | glControllerGetJournalEntriesResponse412 | glControllerGetJournalEntriesResponse422 | glControllerGetJournalEntriesResponse429 | glControllerGetJournalEntriesResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetJournalEntriesUrl = (params?: GlControllerGetJournalEntriesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -824,12 +1653,12 @@ export const getGlControllerGetJournalEntriesUrl = (params?: GlControllerGetJour
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/journal-entries?${stringifiedParams}` : `/gl/journal-entries`
+  return stringifiedParams.length > 0 ? `/api/gl/journal-entries?${stringifiedParams}` : `/api/gl/journal-entries`
 }
 
-export const glControllerGetJournalEntries = async (params?: GlControllerGetJournalEntriesParams, options?: RequestInit): Promise<glControllerGetJournalEntriesResponse> => {
+export const glControllerGetJournalEntries = async (params?: GlControllerGetJournalEntriesParams, options?: RequestInit): Promise<glControllerGetJournalEntriesResponseSuccess> => {
   
-  return customFetch<glControllerGetJournalEntriesResponse>(getGlControllerGetJournalEntriesUrl(params),
+  return customFetch<glControllerGetJournalEntriesResponseSuccess>(getGlControllerGetJournalEntriesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -847,25 +1676,70 @@ export type glControllerCreateManualJournalEntryResponse201 = {
   data: JournalEntryResponseDto
   status: 201
 }
+
+export type glControllerCreateManualJournalEntryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerCreateManualJournalEntryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerCreateManualJournalEntryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerCreateManualJournalEntryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerCreateManualJournalEntryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerCreateManualJournalEntryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerCreateManualJournalEntryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerCreateManualJournalEntryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerCreateManualJournalEntryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerCreateManualJournalEntryResponseSuccess = (glControllerCreateManualJournalEntryResponse201) & {
   headers: Headers;
 };
-;
-
-export type glControllerCreateManualJournalEntryResponse = (glControllerCreateManualJournalEntryResponseSuccess)
+export type glControllerCreateManualJournalEntryResponseError = (glControllerCreateManualJournalEntryResponse400 | glControllerCreateManualJournalEntryResponse401 | glControllerCreateManualJournalEntryResponse403 | glControllerCreateManualJournalEntryResponse404 | glControllerCreateManualJournalEntryResponse409 | glControllerCreateManualJournalEntryResponse412 | glControllerCreateManualJournalEntryResponse422 | glControllerCreateManualJournalEntryResponse429 | glControllerCreateManualJournalEntryResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerCreateManualJournalEntryUrl = () => {
 
 
   
 
-  return `/gl/journal-entries`
+  return `/api/gl/journal-entries`
 }
 
-export const glControllerCreateManualJournalEntry = async (createJournalEntryDto: CreateJournalEntryDto, options?: RequestInit): Promise<glControllerCreateManualJournalEntryResponse> => {
+export const glControllerCreateManualJournalEntry = async (createJournalEntryDto: CreateJournalEntryDto, options?: RequestInit): Promise<glControllerCreateManualJournalEntryResponseSuccess> => {
   
-  return customFetch<glControllerCreateManualJournalEntryResponse>(getGlControllerCreateManualJournalEntryUrl(),
+  return customFetch<glControllerCreateManualJournalEntryResponseSuccess>(getGlControllerCreateManualJournalEntryUrl(),
   {      
     ...options,
     method: 'POST',
@@ -884,25 +1758,79 @@ export type glControllerGetJournalEntryResponse200 = {
   data: JournalEntryResponseDto
   status: 200
 }
+
+export type glControllerGetJournalEntryResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetJournalEntryResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetJournalEntryResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetJournalEntryResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetJournalEntryResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetJournalEntryResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetJournalEntryResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetJournalEntryResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetJournalEntryResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetJournalEntryResponseSuccess = (glControllerGetJournalEntryResponse200) & {
   headers: Headers;
 };
-;
+export type glControllerGetJournalEntryResponseError = (glControllerGetJournalEntryResponse400 | glControllerGetJournalEntryResponse401 | glControllerGetJournalEntryResponse403 | glControllerGetJournalEntryResponse404 | glControllerGetJournalEntryResponse409 | glControllerGetJournalEntryResponse412 | glControllerGetJournalEntryResponse422 | glControllerGetJournalEntryResponse429 | glControllerGetJournalEntryResponse500) & {
+  headers: Headers;
+};
 
-export type glControllerGetJournalEntryResponse = (glControllerGetJournalEntryResponseSuccess)
+export const getGlControllerGetJournalEntryUrl = (id: string,
+    params?: GlControllerGetJournalEntryParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlControllerGetJournalEntryUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/gl/journal-entries/${id}`
+  return stringifiedParams.length > 0 ? `/api/gl/journal-entries/${id}?${stringifiedParams}` : `/api/gl/journal-entries/${id}`
 }
 
-export const glControllerGetJournalEntry = async (id: string, options?: RequestInit): Promise<glControllerGetJournalEntryResponse> => {
+export const glControllerGetJournalEntry = async (id: string,
+    params?: GlControllerGetJournalEntryParams, options?: RequestInit): Promise<glControllerGetJournalEntryResponseSuccess> => {
   
-  return customFetch<glControllerGetJournalEntryResponse>(getGlControllerGetJournalEntryUrl(id),
+  return customFetch<glControllerGetJournalEntryResponseSuccess>(getGlControllerGetJournalEntryUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -920,27 +1848,81 @@ export type glControllerGetJournalEntryBySourceResponse200 = {
   data: JournalEntryResponseDto
   status: 200
 }
+
+export type glControllerGetJournalEntryBySourceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetJournalEntryBySourceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetJournalEntryBySourceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetJournalEntryBySourceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetJournalEntryBySourceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetJournalEntryBySourceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetJournalEntryBySourceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetJournalEntryBySourceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetJournalEntryBySourceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetJournalEntryBySourceResponseSuccess = (glControllerGetJournalEntryBySourceResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetJournalEntryBySourceResponse = (glControllerGetJournalEntryBySourceResponseSuccess)
+export type glControllerGetJournalEntryBySourceResponseError = (glControllerGetJournalEntryBySourceResponse400 | glControllerGetJournalEntryBySourceResponse401 | glControllerGetJournalEntryBySourceResponse403 | glControllerGetJournalEntryBySourceResponse404 | glControllerGetJournalEntryBySourceResponse409 | glControllerGetJournalEntryBySourceResponse412 | glControllerGetJournalEntryBySourceResponse422 | glControllerGetJournalEntryBySourceResponse429 | glControllerGetJournalEntryBySourceResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetJournalEntryBySourceUrl = (type: string,
-    id: string,) => {
+    id: string,
+    params?: GlControllerGetJournalEntryBySourceParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
-  
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/gl/journal-entries/source/${type}/${id}`
+  return stringifiedParams.length > 0 ? `/api/gl/journal-entries/source/${type}/${id}?${stringifiedParams}` : `/api/gl/journal-entries/source/${type}/${id}`
 }
 
 export const glControllerGetJournalEntryBySource = async (type: string,
-    id: string, options?: RequestInit): Promise<glControllerGetJournalEntryBySourceResponse> => {
+    id: string,
+    params?: GlControllerGetJournalEntryBySourceParams, options?: RequestInit): Promise<glControllerGetJournalEntryBySourceResponseSuccess> => {
   
-  return customFetch<glControllerGetJournalEntryBySourceResponse>(getGlControllerGetJournalEntryBySourceUrl(type,id),
+  return customFetch<glControllerGetJournalEntryBySourceResponseSuccess>(getGlControllerGetJournalEntryBySourceUrl(type,id,params),
   {      
     ...options,
     method: 'GET'
@@ -958,13 +1940,58 @@ export type glControllerGetTrialBalanceResponse200 = {
   data: TrialBalanceResponseDto[]
   status: 200
 }
+
+export type glControllerGetTrialBalanceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetTrialBalanceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetTrialBalanceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetTrialBalanceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetTrialBalanceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetTrialBalanceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetTrialBalanceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetTrialBalanceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetTrialBalanceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetTrialBalanceResponseSuccess = (glControllerGetTrialBalanceResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetTrialBalanceResponse = (glControllerGetTrialBalanceResponseSuccess)
+export type glControllerGetTrialBalanceResponseError = (glControllerGetTrialBalanceResponse400 | glControllerGetTrialBalanceResponse401 | glControllerGetTrialBalanceResponse403 | glControllerGetTrialBalanceResponse404 | glControllerGetTrialBalanceResponse409 | glControllerGetTrialBalanceResponse412 | glControllerGetTrialBalanceResponse422 | glControllerGetTrialBalanceResponse429 | glControllerGetTrialBalanceResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetTrialBalanceUrl = (params?: GlControllerGetTrialBalanceParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -978,12 +2005,12 @@ export const getGlControllerGetTrialBalanceUrl = (params?: GlControllerGetTrialB
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/trial-balance?${stringifiedParams}` : `/gl/trial-balance`
+  return stringifiedParams.length > 0 ? `/api/gl/trial-balance?${stringifiedParams}` : `/api/gl/trial-balance`
 }
 
-export const glControllerGetTrialBalance = async (params?: GlControllerGetTrialBalanceParams, options?: RequestInit): Promise<glControllerGetTrialBalanceResponse> => {
+export const glControllerGetTrialBalance = async (params?: GlControllerGetTrialBalanceParams, options?: RequestInit): Promise<glControllerGetTrialBalanceResponseSuccess> => {
   
-  return customFetch<glControllerGetTrialBalanceResponse>(getGlControllerGetTrialBalanceUrl(params),
+  return customFetch<glControllerGetTrialBalanceResponseSuccess>(getGlControllerGetTrialBalanceUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1001,13 +2028,58 @@ export type glControllerGetProfitAndLossResponse200 = {
   data: ProfitAndLossResponseDto
   status: 200
 }
+
+export type glControllerGetProfitAndLossResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetProfitAndLossResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetProfitAndLossResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetProfitAndLossResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetProfitAndLossResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetProfitAndLossResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetProfitAndLossResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetProfitAndLossResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetProfitAndLossResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetProfitAndLossResponseSuccess = (glControllerGetProfitAndLossResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetProfitAndLossResponse = (glControllerGetProfitAndLossResponseSuccess)
+export type glControllerGetProfitAndLossResponseError = (glControllerGetProfitAndLossResponse400 | glControllerGetProfitAndLossResponse401 | glControllerGetProfitAndLossResponse403 | glControllerGetProfitAndLossResponse404 | glControllerGetProfitAndLossResponse409 | glControllerGetProfitAndLossResponse412 | glControllerGetProfitAndLossResponse422 | glControllerGetProfitAndLossResponse429 | glControllerGetProfitAndLossResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetProfitAndLossUrl = (params: GlControllerGetProfitAndLossParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1021,12 +2093,12 @@ export const getGlControllerGetProfitAndLossUrl = (params: GlControllerGetProfit
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/profit-and-loss?${stringifiedParams}` : `/gl/profit-and-loss`
+  return stringifiedParams.length > 0 ? `/api/gl/profit-and-loss?${stringifiedParams}` : `/api/gl/profit-and-loss`
 }
 
-export const glControllerGetProfitAndLoss = async (params: GlControllerGetProfitAndLossParams, options?: RequestInit): Promise<glControllerGetProfitAndLossResponse> => {
+export const glControllerGetProfitAndLoss = async (params: GlControllerGetProfitAndLossParams, options?: RequestInit): Promise<glControllerGetProfitAndLossResponseSuccess> => {
   
-  return customFetch<glControllerGetProfitAndLossResponse>(getGlControllerGetProfitAndLossUrl(params),
+  return customFetch<glControllerGetProfitAndLossResponseSuccess>(getGlControllerGetProfitAndLossUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1044,13 +2116,58 @@ export type glControllerGetBalanceSheetResponse200 = {
   data: BalanceSheetResponseDto
   status: 200
 }
+
+export type glControllerGetBalanceSheetResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetBalanceSheetResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetBalanceSheetResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetBalanceSheetResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetBalanceSheetResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetBalanceSheetResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetBalanceSheetResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetBalanceSheetResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetBalanceSheetResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetBalanceSheetResponseSuccess = (glControllerGetBalanceSheetResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetBalanceSheetResponse = (glControllerGetBalanceSheetResponseSuccess)
+export type glControllerGetBalanceSheetResponseError = (glControllerGetBalanceSheetResponse400 | glControllerGetBalanceSheetResponse401 | glControllerGetBalanceSheetResponse403 | glControllerGetBalanceSheetResponse404 | glControllerGetBalanceSheetResponse409 | glControllerGetBalanceSheetResponse412 | glControllerGetBalanceSheetResponse422 | glControllerGetBalanceSheetResponse429 | glControllerGetBalanceSheetResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetBalanceSheetUrl = (params: GlControllerGetBalanceSheetParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1064,12 +2181,12 @@ export const getGlControllerGetBalanceSheetUrl = (params: GlControllerGetBalance
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/balance-sheet?${stringifiedParams}` : `/gl/balance-sheet`
+  return stringifiedParams.length > 0 ? `/api/gl/balance-sheet?${stringifiedParams}` : `/api/gl/balance-sheet`
 }
 
-export const glControllerGetBalanceSheet = async (params: GlControllerGetBalanceSheetParams, options?: RequestInit): Promise<glControllerGetBalanceSheetResponse> => {
+export const glControllerGetBalanceSheet = async (params: GlControllerGetBalanceSheetParams, options?: RequestInit): Promise<glControllerGetBalanceSheetResponseSuccess> => {
   
-  return customFetch<glControllerGetBalanceSheetResponse>(getGlControllerGetBalanceSheetUrl(params),
+  return customFetch<glControllerGetBalanceSheetResponseSuccess>(getGlControllerGetBalanceSheetUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1087,13 +2204,58 @@ export type glControllerGetCashFlowResponse200 = {
   data: CashFlowStatementResponseDto
   status: 200
 }
+
+export type glControllerGetCashFlowResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetCashFlowResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetCashFlowResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetCashFlowResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetCashFlowResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetCashFlowResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetCashFlowResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetCashFlowResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetCashFlowResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetCashFlowResponseSuccess = (glControllerGetCashFlowResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetCashFlowResponse = (glControllerGetCashFlowResponseSuccess)
+export type glControllerGetCashFlowResponseError = (glControllerGetCashFlowResponse400 | glControllerGetCashFlowResponse401 | glControllerGetCashFlowResponse403 | glControllerGetCashFlowResponse404 | glControllerGetCashFlowResponse409 | glControllerGetCashFlowResponse412 | glControllerGetCashFlowResponse422 | glControllerGetCashFlowResponse429 | glControllerGetCashFlowResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetCashFlowUrl = (params: GlControllerGetCashFlowParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1107,12 +2269,12 @@ export const getGlControllerGetCashFlowUrl = (params: GlControllerGetCashFlowPar
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/cash-flow?${stringifiedParams}` : `/gl/cash-flow`
+  return stringifiedParams.length > 0 ? `/api/gl/cash-flow?${stringifiedParams}` : `/api/gl/cash-flow`
 }
 
-export const glControllerGetCashFlow = async (params: GlControllerGetCashFlowParams, options?: RequestInit): Promise<glControllerGetCashFlowResponse> => {
+export const glControllerGetCashFlow = async (params: GlControllerGetCashFlowParams, options?: RequestInit): Promise<glControllerGetCashFlowResponseSuccess> => {
   
-  return customFetch<glControllerGetCashFlowResponse>(getGlControllerGetCashFlowUrl(params),
+  return customFetch<glControllerGetCashFlowResponseSuccess>(getGlControllerGetCashFlowUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1130,13 +2292,58 @@ export type glControllerGetCashFlowDrilldownResponse200 = {
   data: CashFlowDrilldownResponseDto
   status: 200
 }
+
+export type glControllerGetCashFlowDrilldownResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetCashFlowDrilldownResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetCashFlowDrilldownResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetCashFlowDrilldownResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetCashFlowDrilldownResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetCashFlowDrilldownResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetCashFlowDrilldownResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetCashFlowDrilldownResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetCashFlowDrilldownResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetCashFlowDrilldownResponseSuccess = (glControllerGetCashFlowDrilldownResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetCashFlowDrilldownResponse = (glControllerGetCashFlowDrilldownResponseSuccess)
+export type glControllerGetCashFlowDrilldownResponseError = (glControllerGetCashFlowDrilldownResponse400 | glControllerGetCashFlowDrilldownResponse401 | glControllerGetCashFlowDrilldownResponse403 | glControllerGetCashFlowDrilldownResponse404 | glControllerGetCashFlowDrilldownResponse409 | glControllerGetCashFlowDrilldownResponse412 | glControllerGetCashFlowDrilldownResponse422 | glControllerGetCashFlowDrilldownResponse429 | glControllerGetCashFlowDrilldownResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetCashFlowDrilldownUrl = (params: GlControllerGetCashFlowDrilldownParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1150,12 +2357,12 @@ export const getGlControllerGetCashFlowDrilldownUrl = (params: GlControllerGetCa
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/cash-flow/drilldown?${stringifiedParams}` : `/gl/cash-flow/drilldown`
+  return stringifiedParams.length > 0 ? `/api/gl/cash-flow/drilldown?${stringifiedParams}` : `/api/gl/cash-flow/drilldown`
 }
 
-export const glControllerGetCashFlowDrilldown = async (params: GlControllerGetCashFlowDrilldownParams, options?: RequestInit): Promise<glControllerGetCashFlowDrilldownResponse> => {
+export const glControllerGetCashFlowDrilldown = async (params: GlControllerGetCashFlowDrilldownParams, options?: RequestInit): Promise<glControllerGetCashFlowDrilldownResponseSuccess> => {
   
-  return customFetch<glControllerGetCashFlowDrilldownResponse>(getGlControllerGetCashFlowDrilldownUrl(params),
+  return customFetch<glControllerGetCashFlowDrilldownResponseSuccess>(getGlControllerGetCashFlowDrilldownUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1173,13 +2380,58 @@ export type glControllerGetGeneralLedgerResponse200 = {
   data: GlControllerGetGeneralLedger200
   status: 200
 }
+
+export type glControllerGetGeneralLedgerResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetGeneralLedgerResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetGeneralLedgerResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetGeneralLedgerResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetGeneralLedgerResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetGeneralLedgerResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetGeneralLedgerResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetGeneralLedgerResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetGeneralLedgerResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetGeneralLedgerResponseSuccess = (glControllerGetGeneralLedgerResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetGeneralLedgerResponse = (glControllerGetGeneralLedgerResponseSuccess)
+export type glControllerGetGeneralLedgerResponseError = (glControllerGetGeneralLedgerResponse400 | glControllerGetGeneralLedgerResponse401 | glControllerGetGeneralLedgerResponse403 | glControllerGetGeneralLedgerResponse404 | glControllerGetGeneralLedgerResponse409 | glControllerGetGeneralLedgerResponse412 | glControllerGetGeneralLedgerResponse422 | glControllerGetGeneralLedgerResponse429 | glControllerGetGeneralLedgerResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetGeneralLedgerUrl = (params?: GlControllerGetGeneralLedgerParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1193,12 +2445,12 @@ export const getGlControllerGetGeneralLedgerUrl = (params?: GlControllerGetGener
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/general-ledger?${stringifiedParams}` : `/gl/general-ledger`
+  return stringifiedParams.length > 0 ? `/api/gl/general-ledger?${stringifiedParams}` : `/api/gl/general-ledger`
 }
 
-export const glControllerGetGeneralLedger = async (params?: GlControllerGetGeneralLedgerParams, options?: RequestInit): Promise<glControllerGetGeneralLedgerResponse> => {
+export const glControllerGetGeneralLedger = async (params?: GlControllerGetGeneralLedgerParams, options?: RequestInit): Promise<glControllerGetGeneralLedgerResponseSuccess> => {
   
-  return customFetch<glControllerGetGeneralLedgerResponse>(getGlControllerGetGeneralLedgerUrl(params),
+  return customFetch<glControllerGetGeneralLedgerResponseSuccess>(getGlControllerGetGeneralLedgerUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1216,25 +2468,77 @@ export type glControllerGetSettingsResponse200 = {
   data: SettingsResponseDto
   status: 200
 }
+
+export type glControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetSettingsResponseSuccess = (glControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type glControllerGetSettingsResponseError = (glControllerGetSettingsResponse400 | glControllerGetSettingsResponse401 | glControllerGetSettingsResponse403 | glControllerGetSettingsResponse404 | glControllerGetSettingsResponse409 | glControllerGetSettingsResponse412 | glControllerGetSettingsResponse422 | glControllerGetSettingsResponse429 | glControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type glControllerGetSettingsResponse = (glControllerGetSettingsResponseSuccess)
+export const getGlControllerGetSettingsUrl = (params?: GlControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/gl/settings`
+  return stringifiedParams.length > 0 ? `/api/gl/settings?${stringifiedParams}` : `/api/gl/settings`
 }
 
-export const glControllerGetSettings = async ( options?: RequestInit): Promise<glControllerGetSettingsResponse> => {
+export const glControllerGetSettings = async (params?: GlControllerGetSettingsParams, options?: RequestInit): Promise<glControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<glControllerGetSettingsResponse>(getGlControllerGetSettingsUrl(),
+  return customFetch<glControllerGetSettingsResponseSuccess>(getGlControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1252,25 +2556,70 @@ export type glControllerUpdateSettingsResponse200 = {
   data: SettingsResponseDto
   status: 200
 }
+
+export type glControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerUpdateSettingsResponseSuccess = (glControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerUpdateSettingsResponse = (glControllerUpdateSettingsResponseSuccess)
+export type glControllerUpdateSettingsResponseError = (glControllerUpdateSettingsResponse400 | glControllerUpdateSettingsResponse401 | glControllerUpdateSettingsResponse403 | glControllerUpdateSettingsResponse404 | glControllerUpdateSettingsResponse409 | glControllerUpdateSettingsResponse412 | glControllerUpdateSettingsResponse422 | glControllerUpdateSettingsResponse429 | glControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/gl/settings`
+  return `/api/gl/settings`
 }
 
-export const glControllerUpdateSettings = async (updateGlSettingsDto: UpdateGlSettingsDto, options?: RequestInit): Promise<glControllerUpdateSettingsResponse> => {
+export const glControllerUpdateSettings = async (updateGlSettingsDto: UpdateGlSettingsDto, options?: RequestInit): Promise<glControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<glControllerUpdateSettingsResponse>(getGlControllerUpdateSettingsUrl(),
+  return customFetch<glControllerUpdateSettingsResponseSuccess>(getGlControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -1289,13 +2638,58 @@ export type glControllerGetFxCandidatesResponse200 = {
   data: FxRevalCandidatesResponseDto
   status: 200
 }
+
+export type glControllerGetFxCandidatesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetFxCandidatesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetFxCandidatesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetFxCandidatesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetFxCandidatesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetFxCandidatesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetFxCandidatesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetFxCandidatesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetFxCandidatesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetFxCandidatesResponseSuccess = (glControllerGetFxCandidatesResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetFxCandidatesResponse = (glControllerGetFxCandidatesResponseSuccess)
+export type glControllerGetFxCandidatesResponseError = (glControllerGetFxCandidatesResponse400 | glControllerGetFxCandidatesResponse401 | glControllerGetFxCandidatesResponse403 | glControllerGetFxCandidatesResponse404 | glControllerGetFxCandidatesResponse409 | glControllerGetFxCandidatesResponse412 | glControllerGetFxCandidatesResponse422 | glControllerGetFxCandidatesResponse429 | glControllerGetFxCandidatesResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetFxCandidatesUrl = (params: GlControllerGetFxCandidatesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1309,12 +2703,12 @@ export const getGlControllerGetFxCandidatesUrl = (params: GlControllerGetFxCandi
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/fx-revaluation/candidates?${stringifiedParams}` : `/gl/fx-revaluation/candidates`
+  return stringifiedParams.length > 0 ? `/api/gl/fx-revaluation/candidates?${stringifiedParams}` : `/api/gl/fx-revaluation/candidates`
 }
 
-export const glControllerGetFxCandidates = async (params: GlControllerGetFxCandidatesParams, options?: RequestInit): Promise<glControllerGetFxCandidatesResponse> => {
+export const glControllerGetFxCandidates = async (params: GlControllerGetFxCandidatesParams, options?: RequestInit): Promise<glControllerGetFxCandidatesResponseSuccess> => {
   
-  return customFetch<glControllerGetFxCandidatesResponse>(getGlControllerGetFxCandidatesUrl(params),
+  return customFetch<glControllerGetFxCandidatesResponseSuccess>(getGlControllerGetFxCandidatesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1328,29 +2722,74 @@ export const glControllerGetFxCandidates = async (params: GlControllerGetFxCandi
  * Commits the user-approved FX Revaluation adjustments and automatically generates their corresponding reversing journals for the following day.
  * @summary Commit Period-End FX Revaluation
  */
-export type glControllerCommitFxRevaluationResponse201 = {
+export type glControllerCommitFxRevaluationResponse200 = {
   data: FxRevalCommitResponseDto
-  status: 201
+  status: 200
+}
+
+export type glControllerCommitFxRevaluationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerCommitFxRevaluationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerCommitFxRevaluationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerCommitFxRevaluationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerCommitFxRevaluationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerCommitFxRevaluationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerCommitFxRevaluationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerCommitFxRevaluationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerCommitFxRevaluationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerCommitFxRevaluationResponseSuccess = (glControllerCommitFxRevaluationResponse201) & {
+export type glControllerCommitFxRevaluationResponseSuccess = (glControllerCommitFxRevaluationResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerCommitFxRevaluationResponse = (glControllerCommitFxRevaluationResponseSuccess)
+export type glControllerCommitFxRevaluationResponseError = (glControllerCommitFxRevaluationResponse400 | glControllerCommitFxRevaluationResponse401 | glControllerCommitFxRevaluationResponse403 | glControllerCommitFxRevaluationResponse404 | glControllerCommitFxRevaluationResponse409 | glControllerCommitFxRevaluationResponse412 | glControllerCommitFxRevaluationResponse422 | glControllerCommitFxRevaluationResponse429 | glControllerCommitFxRevaluationResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerCommitFxRevaluationUrl = () => {
 
 
   
 
-  return `/gl/fx-revaluation/commit`
+  return `/api/gl/fx-revaluation/commit`
 }
 
-export const glControllerCommitFxRevaluation = async (commitFxRevaluationDto: CommitFxRevaluationDto, options?: RequestInit): Promise<glControllerCommitFxRevaluationResponse> => {
+export const glControllerCommitFxRevaluation = async (commitFxRevaluationDto: CommitFxRevaluationDto, options?: RequestInit): Promise<glControllerCommitFxRevaluationResponseSuccess> => {
   
-  return customFetch<glControllerCommitFxRevaluationResponse>(getGlControllerCommitFxRevaluationUrl(),
+  return customFetch<glControllerCommitFxRevaluationResponseSuccess>(getGlControllerCommitFxRevaluationUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1365,35 +2804,79 @@ export const glControllerCommitFxRevaluation = async (commitFxRevaluationDto: Co
  * Force a reload of the application configuration cache.
  * @summary Reload Settings
  */
-export type glControllerReloadSettingsResponse201 = {
+export type glControllerReloadSettingsResponse200 = {
   data: SuccessMessageResponseDto
-  status: 201
+  status: 200
+}
+
+export type glControllerReloadSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerReloadSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerReloadSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerReloadSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerReloadSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerReloadSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerReloadSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerReloadSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerReloadSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerReloadSettingsResponseSuccess = (glControllerReloadSettingsResponse201) & {
+export type glControllerReloadSettingsResponseSuccess = (glControllerReloadSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerReloadSettingsResponse = (glControllerReloadSettingsResponseSuccess)
+export type glControllerReloadSettingsResponseError = (glControllerReloadSettingsResponse400 | glControllerReloadSettingsResponse401 | glControllerReloadSettingsResponse403 | glControllerReloadSettingsResponse404 | glControllerReloadSettingsResponse409 | glControllerReloadSettingsResponse412 | glControllerReloadSettingsResponse422 | glControllerReloadSettingsResponse429 | glControllerReloadSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerReloadSettingsUrl = () => {
 
 
   
 
-  return `/gl/settings/reload`
+  return `/api/gl/settings/reload`
 }
 
-export const glControllerReloadSettings = async (emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<glControllerReloadSettingsResponse> => {
+export const glControllerReloadSettings = async ( options?: RequestInit): Promise<glControllerReloadSettingsResponseSuccess> => {
   
-  return customFetch<glControllerReloadSettingsResponse>(getGlControllerReloadSettingsUrl(),
+  return customFetch<glControllerReloadSettingsResponseSuccess>(getGlControllerReloadSettingsUrl(),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -1406,25 +2889,77 @@ export type glControllerListChartsResponse200 = {
   data: ChartFileDto[]
   status: 200
 }
+
+export type glControllerListChartsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerListChartsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerListChartsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerListChartsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerListChartsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerListChartsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerListChartsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerListChartsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerListChartsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerListChartsResponseSuccess = (glControllerListChartsResponse200) & {
   headers: Headers;
 };
-;
+export type glControllerListChartsResponseError = (glControllerListChartsResponse400 | glControllerListChartsResponse401 | glControllerListChartsResponse403 | glControllerListChartsResponse404 | glControllerListChartsResponse409 | glControllerListChartsResponse412 | glControllerListChartsResponse422 | glControllerListChartsResponse429 | glControllerListChartsResponse500) & {
+  headers: Headers;
+};
 
-export type glControllerListChartsResponse = (glControllerListChartsResponseSuccess)
+export const getGlControllerListChartsUrl = (params?: GlControllerListChartsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlControllerListChartsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/gl/charts`
+  return stringifiedParams.length > 0 ? `/api/gl/charts?${stringifiedParams}` : `/api/gl/charts`
 }
 
-export const glControllerListCharts = async ( options?: RequestInit): Promise<glControllerListChartsResponse> => {
+export const glControllerListCharts = async (params?: GlControllerListChartsParams, options?: RequestInit): Promise<glControllerListChartsResponseSuccess> => {
   
-  return customFetch<glControllerListChartsResponse>(getGlControllerListChartsUrl(),
+  return customFetch<glControllerListChartsResponseSuccess>(getGlControllerListChartsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1438,29 +2973,74 @@ export const glControllerListCharts = async ( options?: RequestInit): Promise<gl
  * Initialize the chart of accounts from a predefined template file or uploaded JSON data.
  * @summary Seed Chart of Accounts
  */
-export type glControllerSeedChartOfAccountsResponse201 = {
+export type glControllerSeedChartOfAccountsResponse200 = {
   data: SuccessMessageResponseDto
-  status: 201
+  status: 200
+}
+
+export type glControllerSeedChartOfAccountsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerSeedChartOfAccountsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerSeedChartOfAccountsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerSeedChartOfAccountsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerSeedChartOfAccountsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerSeedChartOfAccountsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerSeedChartOfAccountsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerSeedChartOfAccountsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerSeedChartOfAccountsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerSeedChartOfAccountsResponseSuccess = (glControllerSeedChartOfAccountsResponse201) & {
+export type glControllerSeedChartOfAccountsResponseSuccess = (glControllerSeedChartOfAccountsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerSeedChartOfAccountsResponse = (glControllerSeedChartOfAccountsResponseSuccess)
+export type glControllerSeedChartOfAccountsResponseError = (glControllerSeedChartOfAccountsResponse400 | glControllerSeedChartOfAccountsResponse401 | glControllerSeedChartOfAccountsResponse403 | glControllerSeedChartOfAccountsResponse404 | glControllerSeedChartOfAccountsResponse409 | glControllerSeedChartOfAccountsResponse412 | glControllerSeedChartOfAccountsResponse422 | glControllerSeedChartOfAccountsResponse429 | glControllerSeedChartOfAccountsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerSeedChartOfAccountsUrl = () => {
 
 
   
 
-  return `/gl/seed`
+  return `/api/gl/seed`
 }
 
-export const glControllerSeedChartOfAccounts = async (seedRequestDto: SeedRequestDto, options?: RequestInit): Promise<glControllerSeedChartOfAccountsResponse> => {
+export const glControllerSeedChartOfAccounts = async (seedRequestDto: SeedRequestDto, options?: RequestInit): Promise<glControllerSeedChartOfAccountsResponseSuccess> => {
   
-  return customFetch<glControllerSeedChartOfAccountsResponse>(getGlControllerSeedChartOfAccountsUrl(),
+  return customFetch<glControllerSeedChartOfAccountsResponseSuccess>(getGlControllerSeedChartOfAccountsUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1479,25 +3059,77 @@ export type glControllerListTaxSettingsFilesResponse200 = {
   data: SettingsFileDto[]
   status: 200
 }
+
+export type glControllerListTaxSettingsFilesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerListTaxSettingsFilesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerListTaxSettingsFilesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerListTaxSettingsFilesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerListTaxSettingsFilesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerListTaxSettingsFilesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerListTaxSettingsFilesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerListTaxSettingsFilesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerListTaxSettingsFilesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerListTaxSettingsFilesResponseSuccess = (glControllerListTaxSettingsFilesResponse200) & {
   headers: Headers;
 };
-;
+export type glControllerListTaxSettingsFilesResponseError = (glControllerListTaxSettingsFilesResponse400 | glControllerListTaxSettingsFilesResponse401 | glControllerListTaxSettingsFilesResponse403 | glControllerListTaxSettingsFilesResponse404 | glControllerListTaxSettingsFilesResponse409 | glControllerListTaxSettingsFilesResponse412 | glControllerListTaxSettingsFilesResponse422 | glControllerListTaxSettingsFilesResponse429 | glControllerListTaxSettingsFilesResponse500) & {
+  headers: Headers;
+};
 
-export type glControllerListTaxSettingsFilesResponse = (glControllerListTaxSettingsFilesResponseSuccess)
+export const getGlControllerListTaxSettingsFilesUrl = (params?: GlControllerListTaxSettingsFilesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlControllerListTaxSettingsFilesUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/gl/tax-settings-files`
+  return stringifiedParams.length > 0 ? `/api/gl/tax-settings-files?${stringifiedParams}` : `/api/gl/tax-settings-files`
 }
 
-export const glControllerListTaxSettingsFiles = async ( options?: RequestInit): Promise<glControllerListTaxSettingsFilesResponse> => {
+export const glControllerListTaxSettingsFiles = async (params?: GlControllerListTaxSettingsFilesParams, options?: RequestInit): Promise<glControllerListTaxSettingsFilesResponseSuccess> => {
   
-  return customFetch<glControllerListTaxSettingsFilesResponse>(getGlControllerListTaxSettingsFilesUrl(),
+  return customFetch<glControllerListTaxSettingsFilesResponseSuccess>(getGlControllerListTaxSettingsFilesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1511,29 +3143,74 @@ export const glControllerListTaxSettingsFiles = async ( options?: RequestInit): 
  * Initialize tax rates and rules from a predefined template file.
  * @summary Seed Tax Settings
  */
-export type glControllerSeedTaxSettingsResponse201 = {
+export type glControllerSeedTaxSettingsResponse200 = {
   data: SuccessMessageResponseDto
-  status: 201
+  status: 200
+}
+
+export type glControllerSeedTaxSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerSeedTaxSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerSeedTaxSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerSeedTaxSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerSeedTaxSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerSeedTaxSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerSeedTaxSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerSeedTaxSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerSeedTaxSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerSeedTaxSettingsResponseSuccess = (glControllerSeedTaxSettingsResponse201) & {
+export type glControllerSeedTaxSettingsResponseSuccess = (glControllerSeedTaxSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerSeedTaxSettingsResponse = (glControllerSeedTaxSettingsResponseSuccess)
+export type glControllerSeedTaxSettingsResponseError = (glControllerSeedTaxSettingsResponse400 | glControllerSeedTaxSettingsResponse401 | glControllerSeedTaxSettingsResponse403 | glControllerSeedTaxSettingsResponse404 | glControllerSeedTaxSettingsResponse409 | glControllerSeedTaxSettingsResponse412 | glControllerSeedTaxSettingsResponse422 | glControllerSeedTaxSettingsResponse429 | glControllerSeedTaxSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerSeedTaxSettingsUrl = () => {
 
 
   
 
-  return `/gl/seed-tax`
+  return `/api/gl/seed-tax`
 }
 
-export const glControllerSeedTaxSettings = async (seedTaxRequestDto: SeedTaxRequestDto, options?: RequestInit): Promise<glControllerSeedTaxSettingsResponse> => {
+export const glControllerSeedTaxSettings = async (seedTaxRequestDto: SeedTaxRequestDto, options?: RequestInit): Promise<glControllerSeedTaxSettingsResponseSuccess> => {
   
-  return customFetch<glControllerSeedTaxSettingsResponse>(getGlControllerSeedTaxSettingsUrl(),
+  return customFetch<glControllerSeedTaxSettingsResponseSuccess>(getGlControllerSeedTaxSettingsUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1552,13 +3229,58 @@ export type glControllerGetFiscalPeriodsResponse200 = {
   data: FiscalPeriodResponseDto[]
   status: 200
 }
+
+export type glControllerGetFiscalPeriodsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetFiscalPeriodsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetFiscalPeriodsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetFiscalPeriodsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetFiscalPeriodsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetFiscalPeriodsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetFiscalPeriodsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetFiscalPeriodsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetFiscalPeriodsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetFiscalPeriodsResponseSuccess = (glControllerGetFiscalPeriodsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetFiscalPeriodsResponse = (glControllerGetFiscalPeriodsResponseSuccess)
+export type glControllerGetFiscalPeriodsResponseError = (glControllerGetFiscalPeriodsResponse400 | glControllerGetFiscalPeriodsResponse401 | glControllerGetFiscalPeriodsResponse403 | glControllerGetFiscalPeriodsResponse404 | glControllerGetFiscalPeriodsResponse409 | glControllerGetFiscalPeriodsResponse412 | glControllerGetFiscalPeriodsResponse422 | glControllerGetFiscalPeriodsResponse429 | glControllerGetFiscalPeriodsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetFiscalPeriodsUrl = (params?: GlControllerGetFiscalPeriodsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1572,12 +3294,12 @@ export const getGlControllerGetFiscalPeriodsUrl = (params?: GlControllerGetFisca
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/periods?${stringifiedParams}` : `/gl/periods`
+  return stringifiedParams.length > 0 ? `/api/gl/periods?${stringifiedParams}` : `/api/gl/periods`
 }
 
-export const glControllerGetFiscalPeriods = async (params?: GlControllerGetFiscalPeriodsParams, options?: RequestInit): Promise<glControllerGetFiscalPeriodsResponse> => {
+export const glControllerGetFiscalPeriods = async (params?: GlControllerGetFiscalPeriodsParams, options?: RequestInit): Promise<glControllerGetFiscalPeriodsResponseSuccess> => {
   
-  return customFetch<glControllerGetFiscalPeriodsResponse>(getGlControllerGetFiscalPeriodsUrl(params),
+  return customFetch<glControllerGetFiscalPeriodsResponseSuccess>(getGlControllerGetFiscalPeriodsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1591,29 +3313,74 @@ export const glControllerGetFiscalPeriods = async (params?: GlControllerGetFisca
  * Auto-generate 12 monthly fiscal periods for the specified fiscal year.
  * @summary Generate Fiscal Periods
  */
-export type glControllerGenerateFiscalPeriodsResponse201 = {
+export type glControllerGenerateFiscalPeriodsResponse200 = {
   data: FiscalPeriodResponseDto[]
-  status: 201
+  status: 200
+}
+
+export type glControllerGenerateFiscalPeriodsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGenerateFiscalPeriodsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGenerateFiscalPeriodsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGenerateFiscalPeriodsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGenerateFiscalPeriodsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGenerateFiscalPeriodsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGenerateFiscalPeriodsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGenerateFiscalPeriodsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGenerateFiscalPeriodsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerGenerateFiscalPeriodsResponseSuccess = (glControllerGenerateFiscalPeriodsResponse201) & {
+export type glControllerGenerateFiscalPeriodsResponseSuccess = (glControllerGenerateFiscalPeriodsResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGenerateFiscalPeriodsResponse = (glControllerGenerateFiscalPeriodsResponseSuccess)
+export type glControllerGenerateFiscalPeriodsResponseError = (glControllerGenerateFiscalPeriodsResponse400 | glControllerGenerateFiscalPeriodsResponse401 | glControllerGenerateFiscalPeriodsResponse403 | glControllerGenerateFiscalPeriodsResponse404 | glControllerGenerateFiscalPeriodsResponse409 | glControllerGenerateFiscalPeriodsResponse412 | glControllerGenerateFiscalPeriodsResponse422 | glControllerGenerateFiscalPeriodsResponse429 | glControllerGenerateFiscalPeriodsResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGenerateFiscalPeriodsUrl = () => {
 
 
   
 
-  return `/gl/periods/generate`
+  return `/api/gl/periods/generate`
 }
 
-export const glControllerGenerateFiscalPeriods = async (generateFiscalPeriodsDto: GenerateFiscalPeriodsDto, options?: RequestInit): Promise<glControllerGenerateFiscalPeriodsResponse> => {
+export const glControllerGenerateFiscalPeriods = async (generateFiscalPeriodsDto: GenerateFiscalPeriodsDto, options?: RequestInit): Promise<glControllerGenerateFiscalPeriodsResponseSuccess> => {
   
-  return customFetch<glControllerGenerateFiscalPeriodsResponse>(getGlControllerGenerateFiscalPeriodsUrl(),
+  return customFetch<glControllerGenerateFiscalPeriodsResponseSuccess>(getGlControllerGenerateFiscalPeriodsUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1632,26 +3399,71 @@ export type glControllerUpdateFiscalPeriodStatusResponse200 = {
   data: FiscalPeriodResponseDto
   status: 200
 }
+
+export type glControllerUpdateFiscalPeriodStatusResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerUpdateFiscalPeriodStatusResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerUpdateFiscalPeriodStatusResponseSuccess = (glControllerUpdateFiscalPeriodStatusResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerUpdateFiscalPeriodStatusResponse = (glControllerUpdateFiscalPeriodStatusResponseSuccess)
+export type glControllerUpdateFiscalPeriodStatusResponseError = (glControllerUpdateFiscalPeriodStatusResponse400 | glControllerUpdateFiscalPeriodStatusResponse401 | glControllerUpdateFiscalPeriodStatusResponse403 | glControllerUpdateFiscalPeriodStatusResponse404 | glControllerUpdateFiscalPeriodStatusResponse409 | glControllerUpdateFiscalPeriodStatusResponse412 | glControllerUpdateFiscalPeriodStatusResponse422 | glControllerUpdateFiscalPeriodStatusResponse429 | glControllerUpdateFiscalPeriodStatusResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerUpdateFiscalPeriodStatusUrl = (id: string,) => {
 
 
   
 
-  return `/gl/periods/${id}/status`
+  return `/api/gl/periods/${id}/status`
 }
 
 export const glControllerUpdateFiscalPeriodStatus = async (id: string,
-    updateFiscalPeriodStatusDto: UpdateFiscalPeriodStatusDto, options?: RequestInit): Promise<glControllerUpdateFiscalPeriodStatusResponse> => {
+    updateFiscalPeriodStatusDto: UpdateFiscalPeriodStatusDto, options?: RequestInit): Promise<glControllerUpdateFiscalPeriodStatusResponseSuccess> => {
   
-  return customFetch<glControllerUpdateFiscalPeriodStatusResponse>(getGlControllerUpdateFiscalPeriodStatusUrl(id),
+  return customFetch<glControllerUpdateFiscalPeriodStatusResponseSuccess>(getGlControllerUpdateFiscalPeriodStatusUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -1670,13 +3482,58 @@ export type glControllerGetSubledgerReconciliationResponse200 = {
   data: SubledgerReconciliationResponseDto
   status: 200
 }
+
+export type glControllerGetSubledgerReconciliationResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetSubledgerReconciliationResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetSubledgerReconciliationResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetSubledgerReconciliationResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetSubledgerReconciliationResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetSubledgerReconciliationResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetSubledgerReconciliationResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetSubledgerReconciliationResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetSubledgerReconciliationResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetSubledgerReconciliationResponseSuccess = (glControllerGetSubledgerReconciliationResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetSubledgerReconciliationResponse = (glControllerGetSubledgerReconciliationResponseSuccess)
+export type glControllerGetSubledgerReconciliationResponseError = (glControllerGetSubledgerReconciliationResponse400 | glControllerGetSubledgerReconciliationResponse401 | glControllerGetSubledgerReconciliationResponse403 | glControllerGetSubledgerReconciliationResponse404 | glControllerGetSubledgerReconciliationResponse409 | glControllerGetSubledgerReconciliationResponse412 | glControllerGetSubledgerReconciliationResponse422 | glControllerGetSubledgerReconciliationResponse429 | glControllerGetSubledgerReconciliationResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerGetSubledgerReconciliationUrl = (params?: GlControllerGetSubledgerReconciliationParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -1690,12 +3547,12 @@ export const getGlControllerGetSubledgerReconciliationUrl = (params?: GlControll
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/reconciliation/subledger?${stringifiedParams}` : `/gl/reconciliation/subledger`
+  return stringifiedParams.length > 0 ? `/api/gl/reconciliation/subledger?${stringifiedParams}` : `/api/gl/reconciliation/subledger`
 }
 
-export const glControllerGetSubledgerReconciliation = async (params?: GlControllerGetSubledgerReconciliationParams, options?: RequestInit): Promise<glControllerGetSubledgerReconciliationResponse> => {
+export const glControllerGetSubledgerReconciliation = async (params?: GlControllerGetSubledgerReconciliationParams, options?: RequestInit): Promise<glControllerGetSubledgerReconciliationResponseSuccess> => {
   
-  return customFetch<glControllerGetSubledgerReconciliationResponse>(getGlControllerGetSubledgerReconciliationUrl(params),
+  return customFetch<glControllerGetSubledgerReconciliationResponseSuccess>(getGlControllerGetSubledgerReconciliationUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1713,25 +3570,77 @@ export type glControllerGetLatestIntegrityAuditResponse200 = {
   data: LedgerIntegrityAuditResponseDto
   status: 200
 }
+
+export type glControllerGetLatestIntegrityAuditResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetLatestIntegrityAuditResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetLatestIntegrityAuditResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetLatestIntegrityAuditResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetLatestIntegrityAuditResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetLatestIntegrityAuditResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetLatestIntegrityAuditResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetLatestIntegrityAuditResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetLatestIntegrityAuditResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetLatestIntegrityAuditResponseSuccess = (glControllerGetLatestIntegrityAuditResponse200) & {
   headers: Headers;
 };
-;
+export type glControllerGetLatestIntegrityAuditResponseError = (glControllerGetLatestIntegrityAuditResponse400 | glControllerGetLatestIntegrityAuditResponse401 | glControllerGetLatestIntegrityAuditResponse403 | glControllerGetLatestIntegrityAuditResponse404 | glControllerGetLatestIntegrityAuditResponse409 | glControllerGetLatestIntegrityAuditResponse412 | glControllerGetLatestIntegrityAuditResponse422 | glControllerGetLatestIntegrityAuditResponse429 | glControllerGetLatestIntegrityAuditResponse500) & {
+  headers: Headers;
+};
 
-export type glControllerGetLatestIntegrityAuditResponse = (glControllerGetLatestIntegrityAuditResponseSuccess)
+export const getGlControllerGetLatestIntegrityAuditUrl = (params?: GlControllerGetLatestIntegrityAuditParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getGlControllerGetLatestIntegrityAuditUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/gl/integrity-audit`
+  return stringifiedParams.length > 0 ? `/api/gl/integrity-audit?${stringifiedParams}` : `/api/gl/integrity-audit`
 }
 
-export const glControllerGetLatestIntegrityAudit = async ( options?: RequestInit): Promise<glControllerGetLatestIntegrityAuditResponse> => {
+export const glControllerGetLatestIntegrityAudit = async (params?: GlControllerGetLatestIntegrityAuditParams, options?: RequestInit): Promise<glControllerGetLatestIntegrityAuditResponseSuccess> => {
   
-  return customFetch<glControllerGetLatestIntegrityAuditResponse>(getGlControllerGetLatestIntegrityAuditUrl(),
+  return customFetch<glControllerGetLatestIntegrityAuditResponseSuccess>(getGlControllerGetLatestIntegrityAuditUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -1750,29 +3659,69 @@ export type glControllerRunIntegrityAuditResponse200 = {
   status: 200
 }
 
-export type glControllerRunIntegrityAuditResponse201 = {
-  data: LedgerIntegrityAuditResponseDto
-  status: 201
+export type glControllerRunIntegrityAuditResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerRunIntegrityAuditResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerRunIntegrityAuditResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerRunIntegrityAuditResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerRunIntegrityAuditResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerRunIntegrityAuditResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerRunIntegrityAuditResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerRunIntegrityAuditResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerRunIntegrityAuditResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type glControllerRunIntegrityAuditResponseSuccess = (glControllerRunIntegrityAuditResponse200 | glControllerRunIntegrityAuditResponse201) & {
+export type glControllerRunIntegrityAuditResponseSuccess = (glControllerRunIntegrityAuditResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerRunIntegrityAuditResponse = (glControllerRunIntegrityAuditResponseSuccess)
+export type glControllerRunIntegrityAuditResponseError = (glControllerRunIntegrityAuditResponse400 | glControllerRunIntegrityAuditResponse401 | glControllerRunIntegrityAuditResponse403 | glControllerRunIntegrityAuditResponse404 | glControllerRunIntegrityAuditResponse409 | glControllerRunIntegrityAuditResponse412 | glControllerRunIntegrityAuditResponse422 | glControllerRunIntegrityAuditResponse429 | glControllerRunIntegrityAuditResponse500) & {
+  headers: Headers;
+};
 
 export const getGlControllerRunIntegrityAuditUrl = () => {
 
 
   
 
-  return `/gl/integrity-audit/run`
+  return `/api/gl/integrity-audit/run`
 }
 
-export const glControllerRunIntegrityAudit = async (runIntegrityAuditDto?: RunIntegrityAuditDto, options?: RequestInit): Promise<glControllerRunIntegrityAuditResponse> => {
+export const glControllerRunIntegrityAudit = async (runIntegrityAuditDto?: RunIntegrityAuditDto, options?: RequestInit): Promise<glControllerRunIntegrityAuditResponseSuccess> => {
   
-  return customFetch<glControllerRunIntegrityAuditResponse>(getGlControllerRunIntegrityAuditUrl(),
+  return customFetch<glControllerRunIntegrityAuditResponseSuccess>(getGlControllerRunIntegrityAuditUrl(),
   {      
     ...options,
     method: 'POST',
@@ -1791,726 +3740,61 @@ export type glControllerGetIntegrityAuditByIdResponse200 = {
   data: LedgerIntegrityAuditResponseDto
   status: 200
 }
+
+export type glControllerGetIntegrityAuditByIdResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type glControllerGetIntegrityAuditByIdResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type glControllerGetIntegrityAuditByIdResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type glControllerGetIntegrityAuditByIdResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type glControllerGetIntegrityAuditByIdResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type glControllerGetIntegrityAuditByIdResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type glControllerGetIntegrityAuditByIdResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type glControllerGetIntegrityAuditByIdResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type glControllerGetIntegrityAuditByIdResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type glControllerGetIntegrityAuditByIdResponseSuccess = (glControllerGetIntegrityAuditByIdResponse200) & {
   headers: Headers;
 };
-;
-
-export type glControllerGetIntegrityAuditByIdResponse = (glControllerGetIntegrityAuditByIdResponseSuccess)
-
-export const getGlControllerGetIntegrityAuditByIdUrl = (eventId: string,) => {
-
-
-  
-
-  return `/gl/integrity-audit/${eventId}`
-}
-
-export const glControllerGetIntegrityAuditById = async (eventId: string, options?: RequestInit): Promise<glControllerGetIntegrityAuditByIdResponse> => {
-  
-  return customFetch<glControllerGetIntegrityAuditByIdResponse>(getGlControllerGetIntegrityAuditByIdUrl(eventId),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve a list of all bank reconciliations.
- * @summary Get Reconciliations
- */
-export type reconciliationControllerGetReconciliationsResponse200 = {
-  data: ReconciliationControllerGetReconciliations200Item[]
-  status: 200
-}
-    
-export type reconciliationControllerGetReconciliationsResponseSuccess = (reconciliationControllerGetReconciliationsResponse200) & {
+export type glControllerGetIntegrityAuditByIdResponseError = (glControllerGetIntegrityAuditByIdResponse400 | glControllerGetIntegrityAuditByIdResponse401 | glControllerGetIntegrityAuditByIdResponse403 | glControllerGetIntegrityAuditByIdResponse404 | glControllerGetIntegrityAuditByIdResponse409 | glControllerGetIntegrityAuditByIdResponse412 | glControllerGetIntegrityAuditByIdResponse422 | glControllerGetIntegrityAuditByIdResponse429 | glControllerGetIntegrityAuditByIdResponse500) & {
   headers: Headers;
 };
-;
 
-export type reconciliationControllerGetReconciliationsResponse = (reconciliationControllerGetReconciliationsResponseSuccess)
-
-export const getReconciliationControllerGetReconciliationsUrl = () => {
-
-
-  
-
-  return `/gl/reconciliations`
-}
-
-export const reconciliationControllerGetReconciliations = async ( options?: RequestInit): Promise<reconciliationControllerGetReconciliationsResponse> => {
-  
-  return customFetch<reconciliationControllerGetReconciliationsResponse>(getReconciliationControllerGetReconciliationsUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Start a new bank reconciliation process.
- * @summary Create Reconciliation
- */
-export type reconciliationControllerCreateReconciliationResponse201 = {
-  data: CreateReconciliationResponseDto
-  status: 201
-}
-    
-export type reconciliationControllerCreateReconciliationResponseSuccess = (reconciliationControllerCreateReconciliationResponse201) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerCreateReconciliationResponse = (reconciliationControllerCreateReconciliationResponseSuccess)
-
-export const getReconciliationControllerCreateReconciliationUrl = () => {
-
-
-  
-
-  return `/gl/reconciliations`
-}
-
-export const reconciliationControllerCreateReconciliation = async (createReconciliationDto: CreateReconciliationDto, options?: RequestInit): Promise<reconciliationControllerCreateReconciliationResponse> => {
-  
-  return customFetch<reconciliationControllerCreateReconciliationResponse>(getReconciliationControllerCreateReconciliationUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createReconciliationDto,)
-  }
-);}
-
-
-/**
- * Retrieve details of a specific bank reconciliation.
- * @summary Get Reconciliation
- */
-export type reconciliationControllerGetReconciliationResponse200 = {
-  data: ReconciliationDetailResponseDto
-  status: 200
-}
-    
-export type reconciliationControllerGetReconciliationResponseSuccess = (reconciliationControllerGetReconciliationResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerGetReconciliationResponse = (reconciliationControllerGetReconciliationResponseSuccess)
-
-export const getReconciliationControllerGetReconciliationUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}`
-}
-
-export const reconciliationControllerGetReconciliation = async (id: string, options?: RequestInit): Promise<reconciliationControllerGetReconciliationResponse> => {
-  
-  return customFetch<reconciliationControllerGetReconciliationResponse>(getReconciliationControllerGetReconciliationUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Cancel and delete an in-progress bank reconciliation.
- * @summary Discard Reconciliation
- */
-export type reconciliationControllerDiscardReconciliationResponse200 = {
-  data: DiscardReconciliationResponseDto
-  status: 200
-}
-    
-export type reconciliationControllerDiscardReconciliationResponseSuccess = (reconciliationControllerDiscardReconciliationResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerDiscardReconciliationResponse = (reconciliationControllerDiscardReconciliationResponseSuccess)
-
-export const getReconciliationControllerDiscardReconciliationUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}`
-}
-
-export const reconciliationControllerDiscardReconciliation = async (id: string, options?: RequestInit): Promise<reconciliationControllerDiscardReconciliationResponse> => {
-  
-  return customFetch<reconciliationControllerDiscardReconciliationResponse>(getReconciliationControllerDiscardReconciliationUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieve unreconciled ledger lines for the bank account.
- * @summary Get Unreconciled Lines
- */
-export type reconciliationControllerGetLinesResponse200 = {
-  data: ReconciliationControllerGetLines200Item[]
-  status: 200
-}
-    
-export type reconciliationControllerGetLinesResponseSuccess = (reconciliationControllerGetLinesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerGetLinesResponse = (reconciliationControllerGetLinesResponseSuccess)
-
-export const getReconciliationControllerGetLinesUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}/unreconciled`
-}
-
-export const reconciliationControllerGetLines = async (id: string, options?: RequestInit): Promise<reconciliationControllerGetLinesResponse> => {
-  
-  return customFetch<reconciliationControllerGetLinesResponse>(getReconciliationControllerGetLinesUrl(id),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Mark a specific ledger line as cleared or uncleared.
- * @summary Toggle Line Status
- */
-export type reconciliationControllerToggleLineResponse201 = {
-  data: ToggleLineResponseDto
-  status: 201
-}
-    
-export type reconciliationControllerToggleLineResponseSuccess = (reconciliationControllerToggleLineResponse201) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerToggleLineResponse = (reconciliationControllerToggleLineResponseSuccess)
-
-export const getReconciliationControllerToggleLineUrl = (id: string,
-    lineId: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}/lines/${lineId}/toggle`
-}
-
-export const reconciliationControllerToggleLine = async (id: string,
-    lineId: string,
-    toggleLineDto: ToggleLineDto, options?: RequestInit): Promise<reconciliationControllerToggleLineResponse> => {
-  
-  return customFetch<reconciliationControllerToggleLineResponse>(getReconciliationControllerToggleLineUrl(id,lineId),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      toggleLineDto,)
-  }
-);}
-
-
-/**
- * Finalize and post the completed bank reconciliation.
- * @summary Post Reconciliation
- */
-export type reconciliationControllerPostReconciliationResponse201 = {
-  data: PostReconciliationResponseDto
-  status: 201
-}
-    
-export type reconciliationControllerPostReconciliationResponseSuccess = (reconciliationControllerPostReconciliationResponse201) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerPostReconciliationResponse = (reconciliationControllerPostReconciliationResponseSuccess)
-
-export const getReconciliationControllerPostReconciliationUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}/post`
-}
-
-export const reconciliationControllerPostReconciliation = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<reconciliationControllerPostReconciliationResponse> => {
-  
-  return customFetch<reconciliationControllerPostReconciliationResponse>(getReconciliationControllerPostReconciliationUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
-  }
-);}
-
-
-/**
- * Create a journal entry adjustment for bank fees or interest.
- * @summary Create Adjustment
- */
-export type reconciliationControllerCreateAdjustmentResponse201 = {
-  data: CreateAdjustmentResponseDto
-  status: 201
-}
-    
-export type reconciliationControllerCreateAdjustmentResponseSuccess = (reconciliationControllerCreateAdjustmentResponse201) & {
-  headers: Headers;
-};
-;
-
-export type reconciliationControllerCreateAdjustmentResponse = (reconciliationControllerCreateAdjustmentResponseSuccess)
-
-export const getReconciliationControllerCreateAdjustmentUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/reconciliations/${id}/adjustments`
-}
-
-export const reconciliationControllerCreateAdjustment = async (id: string,
-    createAdjustmentDto: CreateAdjustmentDto, options?: RequestInit): Promise<reconciliationControllerCreateAdjustmentResponse> => {
-  
-  return customFetch<reconciliationControllerCreateAdjustmentResponse>(getReconciliationControllerCreateAdjustmentUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createAdjustmentDto,)
-  }
-);}
-
-
-/**
- * Parses a CSV file and returns the headers and sample rows.
- * @summary Parse CSV
- */
-export type bankFeedsControllerParseCsvResponse201 = {
-  data: ParseCsvResponseDto
-  status: 201
-}
-    
-export type bankFeedsControllerParseCsvResponseSuccess = (bankFeedsControllerParseCsvResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerParseCsvResponse = (bankFeedsControllerParseCsvResponseSuccess)
-
-export const getBankFeedsControllerParseCsvUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/parse`
-}
-
-export const bankFeedsControllerParseCsv = async (fileUploadDto: FileUploadDto, options?: RequestInit): Promise<bankFeedsControllerParseCsvResponse> => {
-    const formData = new FormData();
-if(fileUploadDto.file !== undefined) {
- formData.append(`file`, fileUploadDto.file)
- }
-
-  return customFetch<bankFeedsControllerParseCsvResponse>(getBankFeedsControllerParseCsvUrl(),
-  {      
-    ...options,
-    method: 'POST'
-    ,
-    body: 
-      formData,
-  }
-);}
-
-
-/**
- * Imports a CSV file and creates journal entries based on rules.
- * @summary Import CSV
- */
-export type bankFeedsControllerImportCsvResponse201 = {
-  data: ImportCsvResponseDto
-  status: 201
-}
-    
-export type bankFeedsControllerImportCsvResponseSuccess = (bankFeedsControllerImportCsvResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerImportCsvResponse = (bankFeedsControllerImportCsvResponseSuccess)
-
-export const getBankFeedsControllerImportCsvUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/import`
-}
-
-export const bankFeedsControllerImportCsv = async (importCsvDto: ImportCsvDto, options?: RequestInit): Promise<bankFeedsControllerImportCsvResponse> => {
-    const formData = new FormData();
-if(importCsvDto.file !== undefined) {
- formData.append(`file`, importCsvDto.file)
- }
-formData.append(`glAccountId`, importCsvDto.glAccountId)
-formData.append(`profileId`, importCsvDto.profileId)
-
-  return customFetch<bankFeedsControllerImportCsvResponse>(getBankFeedsControllerImportCsvUrl(),
-  {      
-    ...options,
-    method: 'POST'
-    ,
-    body: 
-      formData,
-  }
-);}
-
-
-/**
- * Retrieves all mapping profiles.
- * @summary Get Mapping Profiles
- */
-export type bankFeedsControllerGetProfilesResponse200 = {
-  data: MappingProfileResponseDto[]
-  status: 200
-}
-    
-export type bankFeedsControllerGetProfilesResponseSuccess = (bankFeedsControllerGetProfilesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerGetProfilesResponse = (bankFeedsControllerGetProfilesResponseSuccess)
-
-export const getBankFeedsControllerGetProfilesUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/profiles`
-}
-
-export const bankFeedsControllerGetProfiles = async ( options?: RequestInit): Promise<bankFeedsControllerGetProfilesResponse> => {
-  
-  return customFetch<bankFeedsControllerGetProfilesResponse>(getBankFeedsControllerGetProfilesUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Creates a new CSV mapping profile.
- * @summary Create Mapping Profile
- */
-export type bankFeedsControllerCreateProfileResponse201 = {
-  data: MappingProfileResponseDto
-  status: 201
-}
-    
-export type bankFeedsControllerCreateProfileResponseSuccess = (bankFeedsControllerCreateProfileResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerCreateProfileResponse = (bankFeedsControllerCreateProfileResponseSuccess)
-
-export const getBankFeedsControllerCreateProfileUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/profiles`
-}
-
-export const bankFeedsControllerCreateProfile = async (createMappingProfileDto: CreateMappingProfileDto, options?: RequestInit): Promise<bankFeedsControllerCreateProfileResponse> => {
-  
-  return customFetch<bankFeedsControllerCreateProfileResponse>(getBankFeedsControllerCreateProfileUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createMappingProfileDto,)
-  }
-);}
-
-
-/**
- * Updates an existing CSV mapping profile.
- * @summary Update Mapping Profile
- */
-export type bankFeedsControllerUpdateProfileResponse200 = {
-  data: MappingProfileResponseDto
-  status: 200
-}
-    
-export type bankFeedsControllerUpdateProfileResponseSuccess = (bankFeedsControllerUpdateProfileResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerUpdateProfileResponse = (bankFeedsControllerUpdateProfileResponseSuccess)
-
-export const getBankFeedsControllerUpdateProfileUrl = (profileId: string,) => {
-
-
-  
-
-  return `/gl/bank-feeds/profiles/${profileId}`
-}
-
-export const bankFeedsControllerUpdateProfile = async (profileId: string,
-    updateMappingProfileDto: UpdateMappingProfileDto, options?: RequestInit): Promise<bankFeedsControllerUpdateProfileResponse> => {
-  
-  return customFetch<bankFeedsControllerUpdateProfileResponse>(getBankFeedsControllerUpdateProfileUrl(profileId),
-  {      
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateMappingProfileDto,)
-  }
-);}
-
-
-/**
- * Deletes a CSV mapping profile.
- * @summary Delete Mapping Profile
- */
-export type bankFeedsControllerDeleteProfileResponse200 = {
-  data: MappingProfileResponseDto
-  status: 200
-}
-    
-export type bankFeedsControllerDeleteProfileResponseSuccess = (bankFeedsControllerDeleteProfileResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerDeleteProfileResponse = (bankFeedsControllerDeleteProfileResponseSuccess)
-
-export const getBankFeedsControllerDeleteProfileUrl = (profileId: string,) => {
-
-
-  
-
-  return `/gl/bank-feeds/profiles/${profileId}`
-}
-
-export const bankFeedsControllerDeleteProfile = async (profileId: string, options?: RequestInit): Promise<bankFeedsControllerDeleteProfileResponse> => {
-  
-  return customFetch<bankFeedsControllerDeleteProfileResponse>(getBankFeedsControllerDeleteProfileUrl(profileId),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves all reconciliation rules.
- * @summary Get Rules
- */
-export type bankFeedsControllerGetRulesResponse200 = {
-  data: ReconciliationRuleResponseDto[]
-  status: 200
-}
-    
-export type bankFeedsControllerGetRulesResponseSuccess = (bankFeedsControllerGetRulesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerGetRulesResponse = (bankFeedsControllerGetRulesResponseSuccess)
-
-export const getBankFeedsControllerGetRulesUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/rules`
-}
-
-export const bankFeedsControllerGetRules = async ( options?: RequestInit): Promise<bankFeedsControllerGetRulesResponse> => {
-  
-  return customFetch<bankFeedsControllerGetRulesResponse>(getBankFeedsControllerGetRulesUrl(),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Creates a new reconciliation rule.
- * @summary Create Rule
- */
-export type bankFeedsControllerCreateRuleResponse201 = {
-  data: ReconciliationRuleResponseDto
-  status: 201
-}
-    
-export type bankFeedsControllerCreateRuleResponseSuccess = (bankFeedsControllerCreateRuleResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerCreateRuleResponse = (bankFeedsControllerCreateRuleResponseSuccess)
-
-export const getBankFeedsControllerCreateRuleUrl = () => {
-
-
-  
-
-  return `/gl/bank-feeds/rules`
-}
-
-export const bankFeedsControllerCreateRule = async (createReconciliationRuleDto: CreateReconciliationRuleDto, options?: RequestInit): Promise<bankFeedsControllerCreateRuleResponse> => {
-  
-  return customFetch<bankFeedsControllerCreateRuleResponse>(getBankFeedsControllerCreateRuleUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createReconciliationRuleDto,)
-  }
-);}
-
-
-/**
- * Updates an existing reconciliation rule.
- * @summary Update Rule
- */
-export type bankFeedsControllerUpdateRuleResponse200 = {
-  data: ReconciliationRuleResponseDto
-  status: 200
-}
-    
-export type bankFeedsControllerUpdateRuleResponseSuccess = (bankFeedsControllerUpdateRuleResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerUpdateRuleResponse = (bankFeedsControllerUpdateRuleResponseSuccess)
-
-export const getBankFeedsControllerUpdateRuleUrl = (ruleId: string,) => {
-
-
-  
-
-  return `/gl/bank-feeds/rules/${ruleId}`
-}
-
-export const bankFeedsControllerUpdateRule = async (ruleId: string,
-    updateReconciliationRuleDto: UpdateReconciliationRuleDto, options?: RequestInit): Promise<bankFeedsControllerUpdateRuleResponse> => {
-  
-  return customFetch<bankFeedsControllerUpdateRuleResponse>(getBankFeedsControllerUpdateRuleUrl(ruleId),
-  {      
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      updateReconciliationRuleDto,)
-  }
-);}
-
-
-/**
- * Deletes a reconciliation rule.
- * @summary Delete Rule
- */
-export type bankFeedsControllerDeleteRuleResponse200 = {
-  data: ReconciliationRuleResponseDto
-  status: 200
-}
-    
-export type bankFeedsControllerDeleteRuleResponseSuccess = (bankFeedsControllerDeleteRuleResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankFeedsControllerDeleteRuleResponse = (bankFeedsControllerDeleteRuleResponseSuccess)
-
-export const getBankFeedsControllerDeleteRuleUrl = (ruleId: string,) => {
-
-
-  
-
-  return `/gl/bank-feeds/rules/${ruleId}`
-}
-
-export const bankFeedsControllerDeleteRule = async (ruleId: string, options?: RequestInit): Promise<bankFeedsControllerDeleteRuleResponse> => {
-  
-  return customFetch<bankFeedsControllerDeleteRuleResponse>(getBankFeedsControllerDeleteRuleUrl(ruleId),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Fetch imported bank statement lines.
- * @summary Get bank statement lines
- */
-export type bankStatementControllerGetLinesResponse200 = {
-  data: BankStatementLineDto[]
-  status: 200
-}
-    
-export type bankStatementControllerGetLinesResponseSuccess = (bankStatementControllerGetLinesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerGetLinesResponse = (bankStatementControllerGetLinesResponseSuccess)
-
-export const getBankStatementControllerGetLinesUrl = (params: BankStatementControllerGetLinesParams,) => {
+export const getGlControllerGetIntegrityAuditByIdUrl = (eventId: string,
+    params?: GlControllerGetIntegrityAuditByIdParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -2522,308 +3806,13 @@ export const getBankStatementControllerGetLinesUrl = (params: BankStatementContr
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/gl/bank-statement/lines?${stringifiedParams}` : `/gl/bank-statement/lines`
+  return stringifiedParams.length > 0 ? `/api/gl/integrity-audit/${eventId}?${stringifiedParams}` : `/api/gl/integrity-audit/${eventId}`
 }
 
-export const bankStatementControllerGetLines = async (params: BankStatementControllerGetLinesParams, options?: RequestInit): Promise<bankStatementControllerGetLinesResponse> => {
+export const glControllerGetIntegrityAuditById = async (eventId: string,
+    params?: GlControllerGetIntegrityAuditByIdParams, options?: RequestInit): Promise<glControllerGetIntegrityAuditByIdResponseSuccess> => {
   
-  return customFetch<bankStatementControllerGetLinesResponse>(getBankStatementControllerGetLinesUrl(params),
-  {      
-    ...options,
-    method: 'GET'
-    
-    
-  }
-);}
-
-
-/**
- * Confirms a suggested match between a bank line and a journal line.
- * @summary Confirm a smart match
- */
-export type bankStatementControllerConfirmMatchResponse201 = {
-  data: MatchConfirmedResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerConfirmMatchResponseSuccess = (bankStatementControllerConfirmMatchResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerConfirmMatchResponse = (bankStatementControllerConfirmMatchResponseSuccess)
-
-export const getBankStatementControllerConfirmMatchUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/bank-statement/lines/${id}/confirm-match`
-}
-
-export const bankStatementControllerConfirmMatch = async (id: string,
-    bankStatementConfirmMatchDto: BankStatementConfirmMatchDto, options?: RequestInit): Promise<bankStatementControllerConfirmMatchResponse> => {
-  
-  return customFetch<bankStatementControllerConfirmMatchResponse>(getBankStatementControllerConfirmMatchUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bankStatementConfirmMatchDto,)
-  }
-);}
-
-
-/**
- * Manually links a bank line to a specific journal line.
- * @summary Manually match a line
- */
-export type bankStatementControllerManualMatchResponse201 = {
-  data: MatchConfirmedResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerManualMatchResponseSuccess = (bankStatementControllerManualMatchResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerManualMatchResponse = (bankStatementControllerManualMatchResponseSuccess)
-
-export const getBankStatementControllerManualMatchUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/bank-statement/lines/${id}/manual-match`
-}
-
-export const bankStatementControllerManualMatch = async (id: string,
-    bankStatementManualMatchDto: BankStatementManualMatchDto, options?: RequestInit): Promise<bankStatementControllerManualMatchResponse> => {
-  
-  return customFetch<bankStatementControllerManualMatchResponse>(getBankStatementControllerManualMatchUrl(id),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bankStatementManualMatchDto,)
-  }
-);}
-
-
-/**
- * Manually creates multiple bank statement lines at once.
- * @summary Create bank statement lines in bulk
- */
-export type bankStatementControllerCreateLinesBulkResponse201 = {
-  data: MatchConfirmedResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerCreateLinesBulkResponseSuccess = (bankStatementControllerCreateLinesBulkResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerCreateLinesBulkResponse = (bankStatementControllerCreateLinesBulkResponseSuccess)
-
-export const getBankStatementControllerCreateLinesBulkUrl = () => {
-
-
-  
-
-  return `/gl/bank-statement/lines/bulk`
-}
-
-export const bankStatementControllerCreateLinesBulk = async (createBankStatementLineDto: CreateBankStatementLineDto[], options?: RequestInit): Promise<bankStatementControllerCreateLinesBulkResponse> => {
-  
-  return customFetch<bankStatementControllerCreateLinesBulkResponse>(getBankStatementControllerCreateLinesBulkUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      createBankStatementLineDto,)
-  }
-);}
-
-
-/**
- * Links an N:M set of bank lines and journal lines together.
- * @summary Bulk match bank statement lines and journal lines
- */
-export type bankStatementControllerMatchBulkResponse201 = {
-  data: MatchConfirmedResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerMatchBulkResponseSuccess = (bankStatementControllerMatchBulkResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerMatchBulkResponse = (bankStatementControllerMatchBulkResponseSuccess)
-
-export const getBankStatementControllerMatchBulkUrl = () => {
-
-
-  
-
-  return `/gl/bank-statement/match-bulk`
-}
-
-export const bankStatementControllerMatchBulk = async (bankStatementBulkMatchDto: BankStatementBulkMatchDto, options?: RequestInit): Promise<bankStatementControllerMatchBulkResponse> => {
-  
-  return customFetch<bankStatementControllerMatchBulkResponse>(getBankStatementControllerMatchBulkUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      bankStatementBulkMatchDto,)
-  }
-);}
-
-
-/**
- * Runs auto-matching rules and suggests smart matches.
- * @summary Auto match bank statement lines
- */
-export type bankStatementControllerAutoMatchResponse201 = {
-  data: AutoMatchResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerAutoMatchResponseSuccess = (bankStatementControllerAutoMatchResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerAutoMatchResponse = (bankStatementControllerAutoMatchResponseSuccess)
-
-export const getBankStatementControllerAutoMatchUrl = () => {
-
-
-  
-
-  return `/gl/bank-statement/auto-match`
-}
-
-export const bankStatementControllerAutoMatch = async (autoMatchRequestDto: AutoMatchRequestDto, options?: RequestInit): Promise<bankStatementControllerAutoMatchResponse> => {
-  
-  return customFetch<bankStatementControllerAutoMatchResponse>(getBankStatementControllerAutoMatchUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      autoMatchRequestDto,)
-  }
-);}
-
-
-/**
- * Breaks a match group, and reverses any rule-generated entries.
- * @summary Unmatch items
- */
-export type bankStatementControllerUnmatchResponse201 = {
-  data: BankStatementSuccessResponseDto
-  status: 201
-}
-    
-export type bankStatementControllerUnmatchResponseSuccess = (bankStatementControllerUnmatchResponse201) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerUnmatchResponse = (bankStatementControllerUnmatchResponseSuccess)
-
-export const getBankStatementControllerUnmatchUrl = () => {
-
-
-  
-
-  return `/gl/bank-statement/unmatch`
-}
-
-export const bankStatementControllerUnmatch = async (unmatchRequestDto: UnmatchRequestDto, options?: RequestInit): Promise<bankStatementControllerUnmatchResponse> => {
-  
-  return customFetch<bankStatementControllerUnmatchResponse>(getBankStatementControllerUnmatchUrl(),
-  {      
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      unmatchRequestDto,)
-  }
-);}
-
-
-/**
- * Deletes a bank statement line that has not been reconciled.
- * @summary Delete bank statement line
- */
-export type bankStatementControllerDeleteLineResponse200 = {
-  data: BankStatementSuccessResponseDto
-  status: 200
-}
-    
-export type bankStatementControllerDeleteLineResponseSuccess = (bankStatementControllerDeleteLineResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerDeleteLineResponse = (bankStatementControllerDeleteLineResponseSuccess)
-
-export const getBankStatementControllerDeleteLineUrl = (id: string,) => {
-
-
-  
-
-  return `/gl/bank-statement/lines/${id}`
-}
-
-export const bankStatementControllerDeleteLine = async (id: string, options?: RequestInit): Promise<bankStatementControllerDeleteLineResponse> => {
-  
-  return customFetch<bankStatementControllerDeleteLineResponse>(getBankStatementControllerDeleteLineUrl(id),
-  {      
-    ...options,
-    method: 'DELETE'
-    
-    
-  }
-);}
-
-
-/**
- * Retrieves metadata about a match group
- * @summary Get match group
- */
-export type bankStatementControllerGetMatchGroupResponse200 = {
-  data: BankStatementMatchGroupResponseDto
-  status: 200
-}
-    
-export type bankStatementControllerGetMatchGroupResponseSuccess = (bankStatementControllerGetMatchGroupResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bankStatementControllerGetMatchGroupResponse = (bankStatementControllerGetMatchGroupResponseSuccess)
-
-export const getBankStatementControllerGetMatchGroupUrl = (matchGroupId: string,) => {
-
-
-  
-
-  return `/gl/bank-statement/match-group/${matchGroupId}`
-}
-
-export const bankStatementControllerGetMatchGroup = async (matchGroupId: string, options?: RequestInit): Promise<bankStatementControllerGetMatchGroupResponse> => {
-  
-  return customFetch<bankStatementControllerGetMatchGroupResponse>(getBankStatementControllerGetMatchGroupUrl(matchGroupId),
+  return customFetch<glControllerGetIntegrityAuditByIdResponseSuccess>(getGlControllerGetIntegrityAuditByIdUrl(eventId,params),
   {      
     ...options,
     method: 'GET'

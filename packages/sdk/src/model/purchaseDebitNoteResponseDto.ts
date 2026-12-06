@@ -3,7 +3,7 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type { PurchaseDebitNoteResponseDtoMetadata } from './purchaseDebitNoteResponseDtoMetadata';
 import type { PurchaseDebitNoteLineResponseDto } from './purchaseDebitNoteLineResponseDto';
@@ -11,16 +11,32 @@ import type { PurchaseDebitNoteLineResponseDto } from './purchaseDebitNoteLineRe
 export interface PurchaseDebitNoteResponseDto {
   debitNoteId: string;
   debitNoteNumber: string;
-  returnId: string;
-  purchaseOrderId: string;
+  /** @nullable */
+  supplierReferenceNumber?: string | null;
+  /** @nullable */
+  returnId?: string | null;
+  /** @nullable */
+  purchaseOrderId?: string | null;
+  /** @nullable */
+  vendorId?: string | null;
   stateCode: string;
   totalAmount: string;
   taxAmount: string;
   feeAmount: string;
   /** @nullable */
+  outstandingAmount?: string | null;
+  /** @nullable */
+  currencyCode?: string | null;
+  /** @nullable */
+  notes?: string | null;
+  /** @nullable */
+  orderNumber?: string | null;
+  /** @nullable */
   vendorCode?: string | null;
   /** @nullable */
   vendorName?: string | null;
+  /** @nullable */
+  createdBy?: string | null;
   /** @nullable */
   createdOn?: string | null;
   /** @nullable */

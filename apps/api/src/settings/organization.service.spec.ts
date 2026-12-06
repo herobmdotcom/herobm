@@ -1,9 +1,12 @@
 import { tenantSettings } from '@herobm/db-schema';
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { StorageService } from '../common/storage/storage.service';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import { setupPgliteSuite } from '../test-utils/pglite-suite';
+import { UpdateOrganizationSettingsDto } from './dto';
 import { OrganizationService } from './organization.service';
 
 describe('OrganizationService', () => {
@@ -174,6 +177,26 @@ describe('OrganizationService', () => {
 
       const stored = await service.get();
       expect(stored.logoUrl).toBe('');
+    });
+  });
+
+  describe('UpdateOrganizationSettingsDto validation', () => {
+    it('should accept a relative uploaded logo storage path', async () => {
+      const dto = plainToInstance(UpdateOrganizationSettingsDto, {
+        name: 'Acme Corp',
+        logoUrl: 'organization/12345_my_logo.png',
+      });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
+    });
+
+    it('should accept an absolute logo URL', async () => {
+      const dto = plainToInstance(UpdateOrganizationSettingsDto, {
+        name: 'Acme Corp',
+        logoUrl: 'https://example.com/logo.png',
+      });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(0);
     });
   });
 });

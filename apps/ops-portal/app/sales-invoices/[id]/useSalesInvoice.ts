@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { reportError } from '@/lib/api';
 import * as api from '@herobm/sdk';
 
@@ -54,7 +54,7 @@ export function useSalesInvoice(id: string) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
+  const loadInvoice = useCallback(() => {
     setLoading(true);
     setError(null);
     api.invoiceDetailControllerGetSalesInvoiceDetails(id)
@@ -68,10 +68,15 @@ export function useSalesInvoice(id: string) {
       .finally(() => setLoading(false));
   }, [id]);
 
+  useEffect(() => {
+    loadInvoice();
+  }, [loadInvoice]);
+
   return {
     invoice,
     loading,
     saving,
     error,
+    reload: loadInvoice,
   };
 }

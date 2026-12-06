@@ -17,27 +17,26 @@ make dev-generate-sdk
 This command will:
 1. Build the API project.
 2. Run the `generate-openapi.js` script to output `openapi.json`.
-3. Run Orval to generate the strictly-typed Axios client in `packages/sdk/src`.
+3. Run Orval to generate the strictly-typed Fetch client (`customFetch`) in `packages/sdk/src`.
 
 ## Usage
 
-In the Next.js frontend (`apps/ops-portal`), the SDK is imported and configured via the `@herobm/sdk` alias.
+In the Next.js frontend (`apps/ops-portal`), the SDK is imported and configured via the `@herobm/sdk` workspace package (see `apps/ops-portal/lib/api.ts`). For Node.js / server-side integrations, `@herobm/sdk` also exports the `HeroBM` client and `WebhookReceiver` helpers.
 
 ### Configuration
-The Axios instance must be configured with the base URL and authentication tokens. This is usually done in the layout or initialization phase of the app:
+Configure the Fetch mutator using `setSdkConfig` during app initialization:
 
 ```typescript
-import { axiosInstance } from '@herobm/sdk';
+import { setSdkConfig } from '@herobm/sdk';
 
-axiosInstance.defaults.baseURL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
-
-axiosInstance.interceptors.request.use((config) => {
-  // Add auth token from session/cookies
-  const token = getToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
+setSdkConfig({
+  baseUrl: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001',
+  // Portal uses httpOnly session cookies (credentials: 'same-origin');
+  // programmatic clients may supply getToken or getApiKey instead:
+  getApiKey: () => process.env.HEROBM_API_KEY,
+  onUnauthorized: () => {
+    // Handle 401 redirect or token refresh
+  },
 });
 ```
 
@@ -59,7 +58,7 @@ const newProduct = await api.productsControllerCreate({ name: 'New Item', code: 
 
 **No `any` casting is allowed.** 
 
-The Continuous Improvement pipeline (`test_fe_no_api_any_casting.ps1`) enforces that frontend code never uses `as any` or `: any` when interacting with the API SDK. 
+ESLint (`@typescript-eslint/no-explicit-any` in `apps/ops-portal/eslint.config.mjs`) and the structural test (`infra/tests/test_no_untyped_api_boundaries.ts`) enforce that frontend code never uses `as any` or `: any` when interacting with the API SDK. 
 
 If you find that an endpoint returns `unknown` or lacks specific property types:
 1. Go to the corresponding controller in `apps/api`.

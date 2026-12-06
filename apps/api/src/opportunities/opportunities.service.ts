@@ -9,10 +9,9 @@ import {
   projects,
   salesOrderLineItems,
   salesOrders,
-  users,
 } from '@herobm/db-schema';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, asc, desc, eq, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, ne, or, sql } from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
@@ -20,9 +19,11 @@ import { OPPORTUNITY_STATE } from '@herobm/shared';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
+  assertValidIsoTimestamp,
+  assertValidUuid,
   PaginatedResponse,
-  PaginationQuery,
-  parsePagination,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import {
@@ -37,6 +38,7 @@ import {
   UpdateOpportunityDto,
   UpdateOpportunityOrganizationDto,
 } from './dto';
+import { enrichOpportunitiesList } from './opportunities.utils';
 
 @Injectable()
 export class OpportunitiesService {
@@ -98,7 +100,7 @@ export class OpportunitiesService {
     dto: UpdateOpportunityDto,
     userId: string,
   ): Promise<OpportunityResponseDto> {
-    const updateValues: Record<string, unknown> = {
+    const updateValues: Partial<typeof opportunities.$inferInsert> = {
       modifiedOn: new Date(),
     };
     if (dto.name !== undefined) updateValues.name = dto.name;
@@ -729,10 +731,18 @@ export class OpportunitiesService {
   }
 
   async getOpportunities(
-    query?: PaginationQuery & OpportunityQueryDto,
+    query?: OpportunityQueryDto,
   ): Promise<PaginatedResponse<OpportunityResponseDto>> {
     const includeArchived = query?.includeArchived ?? false;
-    const { limit = 50, direction = 'next', cursor } = parsePagination(query);
+    const {
+      limit = 50,
+      direction = 'next',
+      cursor,
+    } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      opportunityId: assertValidUuid,
+      createdOn: assertValidIsoTimestamp,
+    });
     const conditions = [];
 
     if (!includeArchived) {
@@ -754,7 +764,13 @@ export class OpportunitiesService {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    let qb = this.db.select().from(opportunities).$dynamic();
+    let qb = this.db
+      .select({
+        ...getTableColumns(opportunities),
+        createdOnCursor: sql<string>`to_char(${opportunities.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
+      .from(opportunities)
+      .$dynamic();
     if (whereClause) {
       qb = qb.where(whereClause);
     }
@@ -762,19 +778,17 @@ export class OpportunitiesService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        opportunityId: string;
-        createdOn: Date;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
 
         const cursorCond = or(
-          sql`${opportunities.createdOn} ${op} ${new Date(c.createdOn)}`,
+          sql`${opportunities.createdOn} ${op} ${cursorTs}`,
           and(
-            sql`${opportunities.createdOn} = ${new Date(c.createdOn)}`,
+            sql`${opportunities.createdOn} = ${cursorTs}`,
             sql`${opportunities.opportunityId} ${idOp} ${c.opportunityId}`,
           ),
         );
@@ -791,12 +805,19 @@ export class OpportunitiesService {
       },
       encodeRow: (item) => ({
         opportunityId: item.opportunityId,
-        createdOn: item.createdOn,
+        createdOn:
+          item.createdOnCursor ??
+          (item.createdOn
+            ? new Date(item.createdOn).toISOString()
+            : new Date(0).toISOString()),
       }),
     });
 
     // Eagerly enrich page with organizations/actors and owner for immediate cards display
-    const enrichedData = await this.enrichOpportunities(data);
+    const enrichedData = await enrichOpportunitiesList(
+      this.db,
+      data.map(({ createdOnCursor: _c, ...rest }) => rest),
+    );
 
     return {
       data: enrichedData.map((o) => this.mapResponse(o)),
@@ -833,123 +854,6 @@ export class OpportunitiesService {
     });
 
     return { success: true };
-  }
-
-  private async enrichOpportunities<
-    T extends { opportunityId: string; ownerId?: string | null },
-  >(
-    items: T[],
-  ): Promise<
-    (T & {
-      opportunityOrganizations?: unknown[];
-      opportunityActors?: unknown[];
-      owner?: unknown;
-    })[]
-  > {
-    if (!items || items.length === 0) return [];
-    const oppIds = items.map((i) => i.opportunityId);
-
-    // Fetch linked organizations
-    const linkedOrgs = await this.db.query.opportunityOrganizations.findMany({
-      where: inArray(opportunityOrganizations.opportunityId, oppIds),
-      with: {
-        organization: {
-          with: {
-            customers: true,
-          },
-        },
-      },
-    });
-
-    // Fetch owners
-    const ownerIds = [
-      ...new Set(items.map((i) => i.ownerId).filter(Boolean)),
-    ] as string[];
-    const loadedOwners =
-      ownerIds.length > 0
-        ? await this.db.query.users.findMany({
-            where: inArray(users.userId, ownerIds),
-          })
-        : [];
-
-    const orgsByOpp = new Map<string, unknown[]>();
-    for (const lo of linkedOrgs) {
-      const list = orgsByOpp.get(lo.opportunityId) || [];
-      list.push(lo);
-      orgsByOpp.set(lo.opportunityId, list);
-    }
-
-    const ownersById = new Map<string, unknown>();
-    for (const u of loadedOwners) {
-      ownersById.set(u.userId, u);
-    }
-
-    // Fetch live quote deal revenue and quote counts
-    const revenueRows = await this.db
-      .select({
-        opportunityId: salesOrders.opportunityId,
-        dealRevenue:
-          sql<number>`COALESCE(SUM(${salesOrderLineItems.totalAmount}::numeric), 0)::float8`.mapWith(
-            Number,
-          ),
-        quoteCount: sql<number>`COUNT(DISTINCT ${salesOrders.salesOrderId})::int`,
-      })
-      .from(salesOrders)
-      .leftJoin(
-        salesOrderLineItems,
-        eq(salesOrders.salesOrderId, salesOrderLineItems.salesOrderId),
-      )
-      .where(
-        and(
-          inArray(salesOrders.opportunityId, oppIds),
-          sql`${salesOrders.stateCode} NOT IN ('cancelled', 'archived')`,
-        ),
-      )
-      .groupBy(salesOrders.opportunityId);
-
-    const revenueByOpp = new Map<
-      string,
-      { dealRevenue: number; quoteCount: number }
-    >();
-    for (const r of revenueRows) {
-      if (r.opportunityId) {
-        revenueByOpp.set(r.opportunityId, {
-          dealRevenue: Number(r.dealRevenue || 0),
-          quoteCount: Number(r.quoteCount || 0),
-        });
-      }
-    }
-
-    const projectRows = await this.db
-      .select({
-        opportunityId: projects.opportunityId,
-        projectCount: sql<number>`COUNT(DISTINCT ${projects.projectId})::int`,
-      })
-      .from(projects)
-      .where(
-        and(
-          inArray(projects.opportunityId, oppIds),
-          sql`${projects.stateCode} != 'cancelled'`,
-        ),
-      )
-      .groupBy(projects.opportunityId);
-
-    const projectsByOpp = new Map<string, number>();
-    for (const p of projectRows) {
-      if (p.opportunityId) {
-        projectsByOpp.set(p.opportunityId, Number(p.projectCount || 0));
-      }
-    }
-
-    return items.map((item) => ({
-      ...item,
-      opportunityOrganizations: orgsByOpp.get(item.opportunityId) || [],
-      opportunityActors: orgsByOpp.get(item.opportunityId) || [],
-      owner: item.ownerId ? ownersById.get(item.ownerId) : null,
-      dealRevenue: revenueByOpp.get(item.opportunityId)?.dealRevenue ?? 0,
-      quoteCount: revenueByOpp.get(item.opportunityId)?.quoteCount ?? 0,
-      projectCount: projectsByOpp.get(item.opportunityId) ?? 0,
-    }));
   }
 
   // @herobm-skip-audit

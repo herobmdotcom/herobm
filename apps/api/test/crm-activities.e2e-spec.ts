@@ -19,7 +19,7 @@ describe('CRM Activities (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminRes = await request(app.getHttpServer())
@@ -29,7 +29,7 @@ describe('CRM Activities (e2e)', () => {
         password: process.env.ADMIN_PASSWORD || 'password',
       });
 
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(`admin login failed: ${adminRes.status}`);
     }
     adminToken = adminRes.body.access_token;
@@ -42,7 +42,7 @@ describe('CRM Activities (e2e)', () => {
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       });
 
-    if (viewerRes.status !== 201) {
+    if (viewerRes.status !== 200) {
       throw new Error(`viewer login failed: ${viewerRes.status}`);
     }
     viewerToken = viewerRes.body.access_token;

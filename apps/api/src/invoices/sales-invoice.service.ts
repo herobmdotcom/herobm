@@ -125,6 +125,18 @@ export class SalesInvoiceService {
     return this.queryService.findActiveInvoices(query);
   }
 
+  async findInvoiceLines(query: {
+    days?: number | string;
+    customerId?: string;
+    productId?: string;
+    limit?: number;
+    cursor?: unknown;
+    direction?: 'next' | 'prev';
+    searchTerm?: string | null;
+  }) {
+    return this.queryService.findInvoiceLines(query);
+  }
+
   // --- State Transitions & Administrative Operations ---
 
   async changeSalesInvoiceState(

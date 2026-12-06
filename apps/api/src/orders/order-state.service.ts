@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common';
 import Decimal from 'decimal.js';
 import { eq, getTableColumns, sql } from 'drizzle-orm';
+import { assertEntityRequiredCustomFields } from '../common/custom-fields.util';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -175,6 +176,11 @@ export class OrderStateService {
     // INVENTORY GAP CHECK - Ensure we evaluate backorders upon Sales confirmation
     let gaps: InventoryGap[] = [];
     if (newState === SALES_ORDER_STATE.CONFIRMED) {
+      await assertEntityRequiredCustomFields(
+        this.db,
+        'salesOrder',
+        existing.metadata as Record<string, unknown> | null | undefined,
+      );
       gaps = await this.backordersService.evaluateGaps(id);
 
       if (

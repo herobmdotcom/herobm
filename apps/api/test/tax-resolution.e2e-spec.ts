@@ -24,7 +24,7 @@ describe('API E2E — Tax Resolution engine', () => {
 
     app = moduleFixture.createNestApplication();
     setupE2eApp(app);
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     const loginRes = await request(app.getHttpServer())
       .post('/api/auth/login')

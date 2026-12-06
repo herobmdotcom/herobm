@@ -1074,7 +1074,16 @@ export class GlService implements OnModuleInit {
       // If no settings exist, create them (should be rare, but safe fallback)
       const [newSettings] = await db
         .insert(glSettings)
-        .values(data as typeof glSettings.$inferInsert)
+        .values({
+          ...data,
+          fiscalYearStartMonth: data.fiscalYearStartMonth ?? 1,
+          bankMatchDateToleranceDays: data.bankMatchDateToleranceDays ?? 3,
+          baseCurrency: data.baseCurrency ?? this.appConfig.homeCurrency(),
+          revenueRoutingPrecedence:
+            data.revenueRoutingPrecedence ?? REVENUE_ROUTING_PRECEDENCE,
+          expenseRoutingPrecedence:
+            data.expenseRoutingPrecedence ?? EXPENSE_ROUTING_PRECEDENCE,
+        })
         .returning();
 
       await emitEvent(db, {

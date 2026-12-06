@@ -15,7 +15,7 @@ fields:
     summary: "Walk-in Cash Customer or assigned account debtor."
   payment_method:
     title: "Tender Type"
-    summary: "Payment tender: Cash, EFTPOS / Card, Direct Deposit, or Customer Account."
+    summary: "Payment tender: Cash, EFTPOS / Card, Direct Deposit, Cheque (saved as Draft until cleared), or Customer Account."
   amount_tendered:
     title: "Amount Tendered"
     summary: "Physical cash handed over (calculates exact change required)."
@@ -23,7 +23,7 @@ related:
   - "sales-orders"
   - "sales-invoices"
   - "payments"
-  - "inventory"
+  - "inventory-management"
 ---
 
 # Over-the-Counter Sales & POS
@@ -51,8 +51,10 @@ When the cashier completes an OTC sale, HeroBM executes in a single database tra
 3. Generates a fully paid Sales Invoice and records the payment entry into the Cash Drawer or EFTPOS clearing GL account.
 4. Generates a compact thermal receipt formatted for counter printers.
 
-### 2. General Ledger Prerequisites
-To process counter sales with cash or EFTPOS settlement, the organization must configure default OTC Cash & Card clearing accounts in **Administration** → **Settings** → **Financial Settings** (`/admin/settings/financial`).
+### 2. General Ledger Prerequisites & Permissions
+- **GL Accounts:** To process counter sales with cash, card, direct-deposit, or cheque settlement, configure a **Default Bank Account** in **Administration** → **Settings** → **Financial Settings** (`/admin/settings/financial`). **Default OTC Cash** and **Default OTC Card / EFTPOS** accounts automatically inherit from the Default Bank Account unless overridden with separate till or card-clearing accounts. Bank accounts are resolved automatically on the server, so counter staff do **not** need `gl:read` permission.
+- **Permissions:** Counter staff need `payments:handle` (included by default in the `sales` role) to accept and apply customer receipts — they do **not** need `payments:write` or access to **Finance → Payments**.
+- **Cheque Payments:** Cheques accepted at the counter are always saved as **Draft** receipts with the invoice allocation attached and do not post to the GL or reduce the invoice balance until Finance confirms bank clearance and submits the payment.
 
 ---
 
@@ -86,6 +88,6 @@ In the **Lines** section, you can add items continuously from the keyboard (in a
 | Field | Description |
 | :--- | :--- |
 | **Customer** | Account receiving the receipt (Cash Walk-In by default). |
-| **Payment Method** | Cash, Card/EFTPOS, Direct Deposit, or Trade Account. |
+| **Payment Method** | Cash, Card/EFTPOS, Direct Deposit, Cheque (Draft until cleared), or Trade Account. |
 | **Tendered Amount** | Cash received from customer. |
 | **Change Due** | Difference returned to walk-in customer. |

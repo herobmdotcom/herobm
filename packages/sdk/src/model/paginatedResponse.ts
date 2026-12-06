@@ -3,12 +3,11 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 
 export interface PaginatedResponse {
   limit: number;
-  page?: number;
   total?: number;
   nextCursor?: string;
   prevCursor?: string;

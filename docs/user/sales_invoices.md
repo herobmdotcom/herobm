@@ -4,7 +4,7 @@ title: "Sales Invoices"
 description: "Generate customer tax invoices from dispatched orders, post double-entry GL revenue journals, and track payment settlements."
 category: "Sales"
 order: 8
-resource: "sales-invoices"
+resource: "sales-orders"
 action: "read"
 routes:
   - "/sales-invoices"
@@ -15,8 +15,8 @@ fields:
     title: "Invoice Number"
     summary: "Unique legal tax invoice number (e.g. INV-2026-00089)."
   sales_order_id:
-    title: "Sales Order"
-    summary: "Originating sales order from which invoice lines and terms were pulled."
+    title: "Sales Order / Project Source"
+    summary: "Originating sales order (nullable for Project-originated invoices, which link via project_id and project_ledger_entry_id)."
   due_date:
     title: "Payment Due Date"
     summary: "Commercial settlement date computed from customer trading terms."
@@ -70,10 +70,11 @@ Credit: Output Tax / GST Payable            (Statutory Sales Tax Total)
 ```
 
 ### 2. Pricing, Compound Discounts & Tax Rounding
-Invoice calculations strictly follow the platform's **[5-Tier Precision Architecture](currency-and-precision)**:
+Invoice calculations strictly follow the platform's **[5-Tier Precision Architecture](currency-and-precision)** and snapshot `discount_percentage`, `tax_amount`, and `tax_category_id` on every `sales_invoice_lines` row at posting time so subsequent catalog/tax changes never alter historical invoices:
 - **Line Pricing**: Evaluated with 28-decimal intermediate precision using strict Half-Up rounding (`Decimal.ROUND_HALF_UP`) to the currency's native minor unit (2 decimals for USD/EUR/AUD, 0 decimals for JPY/KRW).
 - **Compound Discounts**: Multi-tier percentage discounts are evaluated multiplicatively and clamped strictly between 0% and 100% (`0 <= discount <= 100`).
 - **Tax Extraction**: Handled cleanly for both tax-inclusive and tax-exclusive pricing without fractional penny leakage.
+- **Project-Originated Invoices**: Invoices generated from the **Projects** module link directly via `project_id` and `project_ledger_entry_id` (with `sales_order_id` and `sales_order_line_id` left `null`), supporting both product lines and service/expense lines (`gl_account_id`, `description`).
 
 ### 3. Payment Due Date & Trading Terms Computation
 Upon invoice creation, the system automatically resolves the customer's effective trading terms (`Customer Record` → `Customer Group` → `System Default`) to calculate the legal **Payment Due Date**:
@@ -90,7 +91,7 @@ Upon invoice creation, the system automatically resolves the customer's effectiv
 Payment terms and early settlement discount windows (e.g. 2% within 10 days) are rendered automatically on official customer Typst PDF invoices.
 
 ### 4. Database Immutability & Reversals
-* Once posted, a sales invoice cannot be edited or deleted due to database immutability triggers (`herobm_core.prevent_financial_deletion`).
+* Once posted, a sales invoice cannot be edited or deleted due to database immutability triggers (`herobm_core.prevent_financial_deletion`, `herobm_core.prevent_sales_invoice_modification`, and `herobm_core.prevent_sales_invoice_line_modification`).
 * To correct or void a posted invoice, operators must issue a formal [Sales Credit Note](./sales_credit_notes.md).
 
 ---
@@ -103,6 +104,13 @@ Payment terms and early settlement discount windows (e.g. 2% within 10 days) are
 3. Review lines, billing contact, and payment due date.
 4. Click **Post Invoice** to commit to the General Ledger and Accounts Receivable.
 5. In **Sales** → **Invoices** (`/sales-invoices`), locate the invoice and click **Email Invoice** to transmit the official branded Typst PDF invoice to the customer.
+
+### 2. Recording a Customer Payment Against an Invoice
+1. Open an unpaid or partially paid invoice (`/sales-invoices/:id`).
+2. In the **Payment Allocations** card, click **Record Payment** (available to users with `payments:handle` or `payments:write`).
+3. Choose the **Mode** (`Cash`, `Credit Card`, `EFT`, or `Cheque`), confirm the amount and allocation, and click **Record Payment**.
+   - Cash, Credit Card, and EFT receipts post immediately and update the invoice's outstanding balance.
+   - Cheque payments are saved as **Draft** until Finance confirms bank clearance.
 
 ---
 

@@ -4,7 +4,7 @@ title: "Shipments & Delivery"
 description: "Manage outbound shipments, packing slips, shipping labels, carrier tracking, and order dispatch."
 category: "Sales"
 order: 5
-resource: "orders"
+resource: "sales-orders"
 action: "read"
 routes:
   - "/shipments"
@@ -67,14 +67,13 @@ stateDiagram-v2
 
 ## Step-by-Step Workflows
 
-### 1. Creating and Dispatching a Shipment (Manual Workbench)
-1. Go to **Sales** → **Shipments** (`/shipments`).
-2. Click **New Shipment** and select the **Sales Order**.
-3. Verify the delivery address and packed line quantities.
-4. Select the **Carrier** and enter the **Tracking Number**.
-5. Click **Print Shipping Label** to affix to cartons.
-6. Click **Print Shipping Docket** or **Email Docket** to send confirmation to the client.
-7. Click **Mark as Dispatched**.
+### 1. Creating and Dispatching a Shipment
+1. Open the confirmed/picked **Sales Order** (`/sales-orders/:id`) or go to **Inventory** → **Shipping** (`/inventory/shipping`). *(The `/shipments` page is a searchable register of existing shipments.)*
+2. Click **Create Shipment** (or **Pick & Ship** on the order) and verify the delivery address, shipment-level delivery instructions (`shippingNotes`), and packed line quantities.
+3. Select the **Carrier** and enter the **Tracking Number**.
+4. Click **Print Shipping Label** to affix to cartons.
+5. Click **Print Shipping Docket** or **Email Docket** to send confirmation to the client.
+6. Click **Mark as Dispatched**.
 
 ### 2. Fast-Track Barcode Dispatch
 - Use the **Scan-to-Dispatch** terminal (`/inventory/shipping/scan-to-dispatch`) to scan Zebra pick labels directly, create shipments automatically, and mark them `Dispatched` in real time.
@@ -101,7 +100,7 @@ The system clearly distinguishes between **internal** notes (private operational
 
 | Field Name | Origin / Scope | Classification | Target Audience | Where to Enter / Edit | Printed on Documents / PDFs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload. |
+| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order / Outbound Shipment | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench; individual Shipment override | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload (shipment-level `shippingNotes` overrides order-level instructions when set). |
 | **Shipment Notes** (`notes`) | Outbound Shipment | **Internal** | Warehouse team, logistics history | **Create Shipment** dialog, **Pick & Ship** panel, Shipment details | Kept off customer documents; saved in shipment audit record and inventory dispatch memo (`DSP-DIR-...`). |
 | **Order Notes** (`notes`) | Sales Order | **Internal** | Sales team, customer service, operations | Sales Order &rarr; **Notes** card; Counter Sales checkout | **Not printed** on any customer PDFs (Quotes, Confirmations, Invoices, Dockets) to prevent private sales remarks leaking. |
 | **Tracking Number** (`trackingNumber`) | Outbound Shipment | **External** | Customer, carrier, warehouse | **Create Shipment** dialog, **Pick & Ship** panel, Shipping Workbench | **Printed on Shipping Dockets** and encoded as barcode/QR code on **Shipping Labels**. |

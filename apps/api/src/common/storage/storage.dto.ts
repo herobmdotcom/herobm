@@ -14,7 +14,4 @@ export class StorageFileResponseDto {
   byteSize!: number;
 }
 
-export class StorageDeleteResponseDto {
-  @ApiProperty({ description: 'Indicates whether the deletion succeeded' })
-  success!: boolean;
-}
+export { SuccessResponseDto } from '../dto/success-response.dto';

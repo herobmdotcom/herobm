@@ -3,9 +3,57 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { InventoryControllerGetLedgerDirection } from './inventoryControllerGetLedgerDirection';
+import type { InventoryControllerGetLedgerSortDirection } from './inventoryControllerGetLedgerSortDirection';
 
 export type InventoryControllerGetLedgerParams = {
+/**
+ * Full-text search term
+ * @maxLength 200
+ */
+q?: string;
+/**
+ * Maximum results per page (default: 50, max: 2000)
+ * @minimum 1
+ * @maximum 2000
+ */
+limit?: number;
+/**
+ * Base64 encoded cursor
+ */
+cursor?: string;
+/**
+ * Cursor pagination direction
+ */
+direction?: InventoryControllerGetLedgerDirection;
+/**
+ * Field to sort by
+ */
+sort?: string;
+/**
+ * Sort direction
+ */
+sortDirection?: InventoryControllerGetLedgerSortDirection;
+/**
+ * Lookback window in days (default: 30), "mtd", or "all" for full history
+ */
 days?: string;
+/**
+ * Filter by product ID
+ */
+productId?: string;
+/**
+ * Filter by ledger source type
+ */
+sourceType?: string;
+/**
+ * Comma-separated list of nested dot-path fields to include in the response (e.g. "id,customer.name,lines.sku")
+ */
+fields?: string;
+/**
+ * When true, returns 400 INVALID_FIELD_MASK if any requested top-level field does not exist on the response record
+ */
+strictFields?: boolean;
 };

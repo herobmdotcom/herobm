@@ -16,6 +16,9 @@ interface GlSettings {
   defaultExpenseAccountId?: string | null;
   defaultFeeRevenueAccountId?: string | null;
   defaultDiscountsReceivedAccountId?: string | null;
+  defaultBankAccountId?: string | null;
+  defaultOtcCashAccountId?: string | null;
+  defaultOtcCardAccountId?: string | null;
   realisedFxGainAccountId?: string | null;
   realisedFxLossAccountId?: string | null;
   unrealisedFxGainAccountId?: string | null;

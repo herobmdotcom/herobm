@@ -110,7 +110,7 @@ The order engine continuously monitors warehouse events to advance order states 
 3. Select the **Customer**. Price scale, currency, and tax positions load automatically.
 4. Set the **Required Delivery Date** and **Fulfillment Warehouse**.
 5. (Optional) Select or link an active **CRM Opportunity** to attribute booked revenue to a sales deal.
-6. Add items, quantities, and line discounts.
+6. Add items, quantities, and line discounts. Discounts are enforced against the configured **Discount Matrix** maximums (see **Groups & System Settings**); users with `settings:write` permission may enter a reason to override a cap on a specific order.
 7. Click **Confirm Order**. The system allocates inventory and queues the order for picking.
 8. Click **Email Order Confirmation** to send the branded Typst PDF confirmation.
 
@@ -126,6 +126,11 @@ On any editable order's **Line Items** tab, you can add items continuously using
 | **`Esc`** | Cancel a staged product (or close search results) and return to the search box. |
 
 *Tip: Focusing any existing **Qty**, **Unit Price**, **Unit Cost**, or **Disc %** cell auto-selects its value — type the new number and press **`Enter`** to save. On draft orders, click **`+`** next to any line number to insert a new line directly above it, or drag the **`⋮⋮`** handle to reorder existing lines.*
+
+### 3. Pricing Tab, Price History & Maximum Discount Overrides
+- Open the **Pricing** tab on any sales order to inspect line-by-line gross margin, centralized cost resolution, and customer pricing tiers.
+- Click the **Price History** action on a line item to open the **Price History** slide-over showing previous unit prices quoted or invoiced to that customer for the same SKU.
+- If a line discount exceeds the customer/product **Discount Matrix** cap, an inline validation prompt appears; users with `settings:write` permission can authorize the exception via the **Override Discount Limit** modal (recording the approver, timestamp, and reason on the order).
 
 ---
 
@@ -150,7 +155,7 @@ The system clearly distinguishes between **internal** notes (private operational
 
 | Field Name | Origin / Scope | Classification | Target Audience | Where to Enter / Edit | Printed on Documents / PDFs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload. |
+| **Delivery Instructions** (`shippingNotes`) | Sales Order / Transfer Order / Outbound Shipment | **External** | Carrier drivers, dispatchers | Sales Order &rarr; **Delivery** card; Shipping workbench; individual Shipment override | **Printed on Shipping Labels** (`DELIVERY INSTRUCTIONS:` box). Included in Shipping Docket data payload (shipment-level `shippingNotes` overrides order-level instructions when set). |
 | **Shipment Notes** (`notes`) | Outbound Shipment | **Internal** | Warehouse team, logistics history | **Create Shipment** dialog, **Pick & Ship** panel, Shipment details | Kept off customer documents; saved in shipment audit record and inventory dispatch memo (`DSP-DIR-...`). |
 | **Order Notes** (`notes`) | Sales Order | **Internal** | Sales team, customer service, operations | Sales Order &rarr; **Notes** card; Counter Sales checkout | **Not printed** on any customer PDFs (Quotes, Confirmations, Invoices, Dockets) to prevent private sales remarks leaking. |
 | **Tracking Number** (`trackingNumber`) | Outbound Shipment | **External** | Customer, carrier, warehouse | **Create Shipment** dialog, **Pick & Ship** panel, Shipping Workbench | **Printed on Shipping Dockets** and encoded as barcode/QR code on **Shipping Labels**. |

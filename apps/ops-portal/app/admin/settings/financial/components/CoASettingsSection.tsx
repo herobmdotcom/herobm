@@ -129,12 +129,30 @@ export function CoASettingsSection({ glSettings, updateGlSetting, glAccounts, lo
   const coaSave = async () => {
     if (!coaForm.accountCode || !coaForm.name || !coaForm.accountType) { toast.error(tCommon('errors.typeAndDateRequired') || 'Required fields missing'); return; }
     try {
-      const payload = { ...coaForm } as unknown as api.CreateAccountRequestDto;
       if (coaEditingId) {
-        await api.glControllerUpdateAccount(coaEditingId, payload);
+        const updatePayload: api.UpdateAccountRequestDto = {
+          name: String(coaForm.name),
+          reportCategory: coaForm.reportCategory ? String(coaForm.reportCategory) : '',
+          isActive: Boolean(coaForm.isActive),
+          isBankAccount: Boolean(coaForm.isBankAccount),
+          ...(coaForm.currencyCode ? { currencyCode: String(coaForm.currencyCode) } : {}),
+          ...(coaForm.metadata ? { metadata: coaForm.metadata as api.UpdateAccountRequestDtoMetadata } : {}),
+        };
+        await api.glControllerUpdateAccount(coaEditingId, updatePayload);
         toast.success(tSettings('toasts.saved'));
       } else {
-        await api.glControllerCreateAccount(payload);
+        const createPayload: api.CreateAccountRequestDto = {
+          accountCode: String(coaForm.accountCode),
+          name: String(coaForm.name),
+          accountType: String(coaForm.accountType),
+          ...(coaForm.reportCategory ? { reportCategory: String(coaForm.reportCategory) } : {}),
+          ...(coaForm.parentAccountId ? { parentAccountId: String(coaForm.parentAccountId) } : {}),
+          isGroup: Boolean(coaForm.isGroup),
+          isBankAccount: Boolean(coaForm.isBankAccount),
+          ...(coaForm.currencyCode ? { currencyCode: String(coaForm.currencyCode) } : {}),
+          ...(coaForm.metadata ? { metadata: coaForm.metadata as api.CreateAccountRequestDtoMetadata } : {}),
+        };
+        await api.glControllerCreateAccount(createPayload);
         toast.success(tSettings('toasts.saved'));
       }
       coaCancel(); loadGl();

@@ -30,7 +30,7 @@ describe('Projects & Job Costing (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     baseUrl = process.env.TEST_API_URL || app.getHttpServer();
 
@@ -41,7 +41,7 @@ describe('Projects & Job Costing (e2e)', () => {
         username: 'admin',
         password: process.env.ADMIN_PASSWORD || 'password',
       });
-    if (adminRes.status !== 201) {
+    if (adminRes.status !== 200) {
       throw new Error(`Admin login failed: ${adminRes.status}`);
     }
     adminToken = adminRes.body.access_token;
@@ -53,7 +53,7 @@ describe('Projects & Job Costing (e2e)', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       });
-    if (viewerRes.status !== 201) {
+    if (viewerRes.status !== 200) {
       throw new Error(`Viewer login failed: ${viewerRes.status}`);
     }
     viewerToken = viewerRes.body.access_token;
@@ -464,14 +464,14 @@ describe('Projects & Job Costing (e2e)', () => {
         .post(`/api/projects/resources/${createdResourceId}/archive`)
         .set('Authorization', `Bearer ${adminToken}`);
 
-      expect(archiveRes.status).toBe(201);
+      expect(archiveRes.status).toBe(200);
       expect(archiveRes.body.isActive).toBe(false);
 
       const unarchiveRes = await request(baseUrl)
         .post(`/api/projects/resources/${createdResourceId}/unarchive`)
         .set('Authorization', `Bearer ${adminToken}`);
 
-      expect(unarchiveRes.status).toBe(201);
+      expect(unarchiveRes.status).toBe(200);
       expect(unarchiveRes.body.isActive).toBe(true);
     });
 
@@ -556,13 +556,13 @@ describe('Projects & Job Costing (e2e)', () => {
           memo: 'Issued 4 cable drums for rack setup',
         });
 
-      if (issueRes.status !== 201) {
+      if (issueRes.status !== 200) {
         throw new Error(
           `Issue inventory failed: ${issueRes.status} ${JSON.stringify(issueRes.body)}`,
         );
       }
 
-      expect(issueRes.status).toBe(201);
+      expect(issueRes.status).toBe(200);
       expect(issueRes.body.ledgerId).toBeDefined();
       expect(Number(issueRes.body.quantity)).toBe(4);
       expect(Number(issueRes.body.totalCostBase)).toBe(800.0); // 4 * 200
@@ -580,13 +580,13 @@ describe('Projects & Job Costing (e2e)', () => {
           memo: 'Returned 1 unused cable drum',
         });
 
-      if (returnRes.status !== 201) {
+      if (returnRes.status !== 200) {
         throw new Error(
           `Return inventory failed: ${returnRes.status} ${JSON.stringify(returnRes.body)}`,
         );
       }
 
-      expect(returnRes.status).toBe(201);
+      expect(returnRes.status).toBe(200);
       expect(Number(returnRes.body.quantity)).toBe(-1);
       expect(Number(returnRes.body.totalCostBase)).toBe(-200.0);
     });
@@ -798,7 +798,7 @@ describe('Projects & Job Costing (e2e)', () => {
           isBillable: true,
           description: 'Lead DevOps Engineering Hours',
         });
-      if (resUsage.status !== 201) {
+      if (resUsage.status !== 200) {
         throw new Error(
           `Consume resource failed: ${resUsage.status} ${JSON.stringify(resUsage.body)}`,
         );
@@ -816,7 +816,7 @@ describe('Projects & Job Costing (e2e)', () => {
           billableAmount: 500,
           isBillable: true,
         });
-      if (expUsage.status !== 201) {
+      if (expUsage.status !== 200) {
         throw new Error(
           `Consume expense failed: ${expUsage.status} ${JSON.stringify(expUsage.body)}`,
         );
@@ -854,12 +854,12 @@ describe('Projects & Job Costing (e2e)', () => {
           ],
         });
 
-      if (billRes.status !== 201) {
+      if (billRes.status !== 200) {
         throw new Error(
           `BILL ERROR: status=${billRes.status} body=${JSON.stringify(billRes.body)}`,
         );
       }
-      expect(billRes.status).toBe(201);
+      expect(billRes.status).toBe(200);
       expect(billRes.body.invoiceId).toBeDefined();
       expect(billRes.body.invoiceNumber).toBeDefined();
       expect(parseFloat(billRes.body.totalAmount)).toBeGreaterThan(0);

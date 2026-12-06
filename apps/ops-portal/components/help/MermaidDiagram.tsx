@@ -99,7 +99,7 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
                   fontSize: '12px',
                   fontFamily: 'inherit',
                 },
-            securityLevel: 'loose',
+            securityLevel: 'strict',
           });
         }
 
@@ -114,7 +114,14 @@ export function MermaidDiagram({ chart }: MermaidDiagramProps) {
         } else {
           // Fallback if environment doesn't support rendering (e.g. node/jest)
           if (isMounted) {
-            const fallback = `<div class="font-mono text-xs text-[var(--text-muted)] p-2 whitespace-pre">${chart.trim()}</div>`;
+            const escapedChart = chart
+              .trim()
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+            const fallback = `<div class="font-mono text-xs text-[var(--text-muted)] p-2 whitespace-pre">${escapedChart}</div>`;
             setSvg(fallback);
             setDimensions({ width: 600, height: 300 });
           }

@@ -34,13 +34,13 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin (has orders:write)
     const adminLogin = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ username: 'admin', password: process.env.ADMIN_PASSWORD })
-      .expect(201);
+      .expect(200);
     adminToken = adminLogin.body.access_token;
     const locRes = await request(app.getHttpServer())
       .get('/api/inventory/locations')
@@ -57,9 +57,9 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
         username: 'viewer',
         password: process.env.DEV_VIEWER_PASSWORD || 'password',
       });
-    if (viewerLogin.status !== 201)
+    if (viewerLogin.status !== 200)
       console.log('viewerLogin Error:', viewerLogin.body);
-    expect(viewerLogin.status).toBe(201);
+    expect(viewerLogin.status).toBe(200);
     viewerToken = viewerLogin.body.access_token;
 
     // Create dedicated customer to avoid credit hold conflicts with other test data
@@ -298,12 +298,12 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
       // Helper: resolve first bin and pick all lines then ship
       async function pickAndShipOrder(oid: string) {
         const binsRes = await request(app.getHttpServer())
-          .get('/api/inventory/bins')
+          .get('/api/inventory/bins?binType=storage')
           .set('Authorization', `Bearer ${adminToken}`)
           .expect(200);
         const validBin = binsRes.body.data.find(
-          (b: { binNumber: string; binId: string }) =>
-            b.binNumber !== 'SHIPPING',
+          (b: { binNumber: string; binId: string; isUnavailable?: boolean }) =>
+            b.binNumber !== 'SHIPPING' && !b.isUnavailable,
         );
         const binId = validBin?.binId || '00000000-0000-4000-8000-000000000003';
 
@@ -323,7 +323,7 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
             )
             .set('Authorization', `Bearer ${adminToken}`)
             .send({ binId, quantity: line.quantity })
-            .expect(201);
+            .expect(200);
           shipLines.push({
             salesOrderLineId: line.salesOrderLineId,
             quantityShipped: line.quantity,
@@ -508,12 +508,15 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
         if (state === SALES_ORDER_STATE.SHIPPED) {
           // Pick all lines and create + dispatch shipment
           const binsRes = await request(app.getHttpServer())
-            .get('/api/inventory/bins')
+            .get('/api/inventory/bins?binType=storage')
             .set('Authorization', `Bearer ${adminToken}`)
             .expect(200);
           const validBin = binsRes.body.data.find(
-            (b: { binNumber: string; binId: string }) =>
-              b.binNumber !== 'SHIPPING',
+            (b: {
+              binNumber: string;
+              binId: string;
+              isUnavailable?: boolean;
+            }) => b.binNumber !== 'SHIPPING' && !b.isUnavailable,
           );
           const binId =
             validBin?.binId || '00000000-0000-4000-8000-000000000003';
@@ -534,10 +537,10 @@ describe('API E2E — Sales Portal Write Endpoints', () => {
               )
               .set('Authorization', `Bearer ${adminToken}`)
               .send({ binId, quantity: line.quantity });
-            if (pickRes.status !== 201) {
+            if (pickRes.status !== 200) {
               console.log('Pick Error Body:', pickRes.body);
             }
-            expect(pickRes.status).toBe(201);
+            expect(pickRes.status).toBe(200);
             shipLines.push({
               salesOrderLineId: line.salesOrderLineId,
               quantityShipped: line.quantity,

@@ -1,20 +1,24 @@
 import { SystemResource } from '@herobm/shared';
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import {
-  ApiCreatedResponse,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import {
   RoleDetailsDto,
-  RolesSuccessResponseDto,
   SetRolePermissionsDto,
+  SuccessResponseDto,
 } from './dto';
 import { RolesService } from './roles.service';
 
-@ApiTags('System')
+@ApiTags('Users & Roles')
 @CasbinResource(SystemResource.ROLES)
 @Controller('roles')
 export class RolesController {
@@ -45,11 +49,12 @@ export class RolesController {
 
   @CasbinAction('write')
   @Post(':role')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Set role permissions',
     description: 'Sets the permissions for a specific role.',
   })
-  @ApiCreatedResponse({ type: RoleDetailsDto })
+  @ApiOkResponse({ type: RoleDetailsDto })
   async setPermissions(
     @Param('role') role: string,
     @Body() dto: SetRolePermissionsDto,
@@ -63,7 +68,7 @@ export class RolesController {
     summary: 'Delete role',
     description: 'Deletes a specific role.',
   })
-  @ApiOkResponse({ type: RolesSuccessResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(@Param('role') role: string) {
     return this.rolesService.deleteRole(role);
   }

@@ -15,46 +15,76 @@ make verify-i18n          # Runs missing key checks, duplicate key checks, and l
 make typecheck-portal     # Full TypeScript validation of translation keys
 ```
 
-If this fails with `TS2345` errors referencing `NamespacedMessageKeys`, it means the translation key is missing from `en.json`.
+If this fails with `TS2345` errors referencing `NamespacedMessageKeys`, it means the translation key is missing from the corresponding modular file under `messages/en/*.json`.
 
 ## Namespace Structure
 
 | Namespace | Scope | Example Keys |
 |---|---|---|
 | `common` | Shared across all pages — buttons, columns, states, errors, filters | `common.save`, `common.columns.name`, `common.states.active` |
-| `customers` | Customer customers module | `customers.title`, `customers.columns.customerNumber` |
+| `customers` | Customer management module | `customers.title`, `customers.columns.customerNumber` |
 | `suppliers` | Supplier management | `suppliers.title`, `suppliers.compliance.reason` |
 | `products` | Product catalogue & storage | `products.generalInfo`, `products.storage.addBinLink` |
 | `salesOrders` | Sales order workflow | `salesOrders.lineItems`, `salesOrders.buttons.copyOrder` |
+| `salesInvoices` | Sales invoices & credit notes | `salesInvoices.title` |
+| `counterSale` | Over-the-counter POS sales | `counterSale.title` |
 | `purchaseOrders` | Purchase order workflow | `purchaseOrders.lineItems`, `purchaseOrders.flow.title` |
+| `goodsReceived` | Inbound receiving & inspection | `goodsReceived.title` |
 | `inventory` | Inventory ledger & movements | `inventory.title`, `inventory.ledger.columns.product` |
 | `bins` | Bin/location management | `bins.title`, `bins.columns.locationName` |
 | `picking` | Pick/pack/ship workflow | `picking.title`, `picking.actions.pickAll` |
-| `gl` | General Ledger / Journal entries | `gl.title`, `gl.columns.debit` |
+| `fulfillment` | Fulfillment queues & allocations | `fulfillment.title` |
+| `shipments` | Outbound customer shipments | `shipments.title` |
+| `shipping` | Shipping dispatch & carrier ops | `shipping.title` |
+| `scanToDispatch` | Barcode scan-to-dispatch workflow | `scanToDispatch.title` |
+| `transfers` | Inter-warehouse stock transfers | `transfers.title` |
+| `stocktake` / `stocktakes` | Physical stocktakes & cycle counts | `stocktakes.title` |
+| `demand` | Demand restock & movement analysis | `demand.title` |
+| `workOrders` | Manufacturing work orders & BOMs | `workOrders.title` |
+| `projects` | Delivery projects, tasks & budgets | `projects.title` |
+| `crm` | Organizations, contacts, opportunities, activities & map | `crm.title` |
+| `deliveryAddress` | Customer delivery address forms | `deliveryAddress.title` |
+| `gl` | General Ledger / Journal entries / Financial statements | `gl.title`, `gl.columns.debit` |
+| `payments` | Customer receipts & supplier payments | `payments.title` |
+| `reporting` | Dynamic business reports & exports | `reporting.title` |
+| `schemaBuilder` | Custom fields JSON Schema builder | `schemaBuilder.title` |
+| `enrichment` | External data enrichment workflows | `enrichment.title` |
 | `dashboard` | Dashboard & quick actions | `dashboard.title`, `dashboard.timeline.relativeUnits.h` |
 | `sidebar` | Navigation sidebar | `sidebar.items.dashboard`, `sidebar.groups.admin` |
-| `admin` | Admin module (settings, reporting, groups, events, logs) | `admin.settings.title`, `admin.reporting.form.labels.displayName` |
+| `portal` | Global portal shell & chrome | `portal.title` |
+| `help` | In-app Help Center & drawer | `help.title` |
+| `admin` | Admin module (settings, reporting, groups, users, roles, developers, events, logs) | `admin.settings.title`, `admin.reporting.form.labels.displayName` |
 | `setup` | Initial setup wizard | `setup.title`, `setup.fields.companyName` |
 | `toast` | Legacy toast messages (prefer namespace-local `toasts.*`) | `toast.orderArchived` |
 | `confirm` | Confirmation dialog text | `confirm.archiveOrder` |
 
 ### Sub-namespaces within `admin`
 
-The `admin` namespace has deep structure:
+The `admin` namespace (`messages/en/admin.json`) contains 18 top-level sections:
 
 ```
 admin
-├── customerGroups    # Customer customer group CRUD
-├── productGroups    # Product group CRUD
-├── supplierGroups   # Supplier group CRUD
-├── common           # Shared admin strings (notConfigured, defDiscount, etc.)
-├── eventQueue       # Outbox event monitoring
-├── systemLogs       # System log viewer
+├── businessReports   # Business report configuration & execution
+├── common            # Shared admin strings (notConfigured, defDiscount, etc.)
+├── customerGroups    # Customer group CRUD & PDF hook overrides
+├── developers        # API keys, webhooks & developer settings
+├── discountMatrix    # Pricing & maximum discount matrix rules
+├── emailOutbox       # Outbound email queue & retries
+├── eventQueue        # Outbox event monitoring
+├── integrations      # External system integrations
+├── productGroups     # Product group CRUD
+├── reconciliations   # Bank & GL reconciliation admin
 ├── reporting
-│   ├── form         # Template editor (labels, placeholders, toasts, buttons)
-│   ├── hooks        # Hook assignment table
-│   └── grid         # Template list grid
-└── settings         # Company settings (sections, labels, placeholders, GL, GST, rates, UOM)
+│   ├── form          # Template editor (labels, placeholders, toasts, buttons)
+│   ├── hooks         # Hook assignment table
+│   └── grid          # Template list grid
+├── roles             # Casbin RBAC role matrix
+├── settings          # Company, financial, CRM, project & custom field settings
+├── supplierGroups    # Supplier group CRUD & PDF hook overrides
+├── supplierInvoices  # Supplier invoice admin tools
+├── systemLogs        # System log viewer
+├── users             # User directory & 2FA management
+└── version           # System version & diagnostics
 ```
 
 ## Conventions
@@ -101,7 +131,7 @@ When adding a new translation key:
 
 1. **Identify the namespace** — Does the key belong to an existing module (`salesOrders`, `products`, etc.) or is it cross-cutting (`common`)?
 2. **Use the correct sub-group** — Follow the table above.
-3. **Run typecheck** — `npm run typecheck -w apps/ops-portal` to confirm the key is recognized.
+3. **Run typecheck & i18n checks** — `make verify-i18n` and `make typecheck-portal` to confirm the key is synced and recognized.
 4. **Avoid duplication** — Check if a similar key already exists in `common` before creating a module-specific one.
 
 ### 4. Shared vs. Module-Specific

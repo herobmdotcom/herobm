@@ -8,6 +8,7 @@ resource: "products"
 action: "read"
 routes:
   - "/products"
+  - "/products/new"
   - "/products/:id"
 tags: ["products", "catalogue", "pricing", "kits", "bom", "units-of-measure"]
 fields:
@@ -25,7 +26,7 @@ fields:
     summary: "Standard product or Kit/Bundle with component decomposition."
   list_price:
     title: "List Price (Scale 1)"
-    summary: "Standard retail price in base currency (EUR)."
+    summary: "Standard retail price in the organization's configured base currency."
   trade_price:
     title: "Trade Price (Scale 2)"
     summary: "Commercial wholesale price for trade customer accounts."
@@ -54,7 +55,7 @@ fields:
     title: "Sales Tax Category"
     summary: "Default GST/VAT tax category assigned to this item for sales."
 related:
-  - "inventory"
+  - "inventory-management"
   - "sales-orders"
   - "purchase-orders"
 ---
@@ -159,7 +160,12 @@ HeroBM supports uploading primary images for products, which are displayed on th
 - If you are running a custom deployment, the root storage path can be overridden by setting the `STORAGE_PATH` environment variable in your `.env` file.
 
 **Uploading Images:**
-Images should be uploaded via the Ops Portal UI on the Product detail page, or via the `POST /products/images/{id}` API endpoint. The system automatically handles resizing, safe file naming, and database path linkage.
+Images should be uploaded via the Ops Portal UI on the Product detail page, or via the `POST /api/products/:id/image` API endpoint (`GET /api/products/images/*` serves stored images). The system automatically handles resizing, safe file naming, and database path linkage.
+
+## Bulk Editing & Per-Supplier Purchase UOM
+
+- **Bulk Edit (`bulk_write`):** On `/products`, select multiple product rows and click **Bulk Edit** to open the **Bulk Edit** slide-over for batch updates to product groups, tax categories, or status (requires `bulk_write:write` permission).
+- **Supplier Purchase UOM (`purchase_uom_id`):** Each supplier mapping on a product (`product_suppliers`) can specify a supplier-specific purchasing Unit of Measure (`purchase_uom_id`), automatically converting supplier pack/box quantities into base stock units on Purchase Orders and Goods Receipts.
 
 ---
 

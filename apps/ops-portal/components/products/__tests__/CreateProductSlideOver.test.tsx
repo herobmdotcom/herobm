@@ -188,7 +188,7 @@ describe('CreateProductSlideOver', () => {
       'prod-999',
       expect.objectContaining({
         vendorId: 'vendor-123',
-        costPrice: 25.5,
+        costPrice: '25.5',
         isPreferred: true,
       }),
     );

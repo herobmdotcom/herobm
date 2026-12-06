@@ -109,7 +109,7 @@ export class TaxCategoriesService {
       if (audit.hasChanges) {
         const rows = await tx
           .update(taxCategories)
-          .set({ ...audit.changes } as typeof taxCategories.$inferInsert)
+          .set({ ...audit.changes })
           .where(eq(taxCategories.taxCategoryId, id))
           .returning();
 

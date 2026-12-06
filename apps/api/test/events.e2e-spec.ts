@@ -19,6 +19,9 @@ describe('Events (e2e)', () => {
   let expressApp: any;
   let expressServer: any;
   let receivedPayload: any = null;
+  let createdApiKeyId: string | undefined;
+  let createdWebhookId: string | undefined;
+  let createdOutboxId: string | undefined;
 
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -27,19 +30,23 @@ describe('Events (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
     db = app.get<DrizzleDB>(DRIZZLE);
     server = app.getHttpServer();
 
     const keyHash = await bcrypt.hash(rawKey, 10);
-    await db.insert(apiKeys).values({
-      name: 'Events Test Key',
-      keyHash,
-      prefix: rawKey.substring(0, 4),
-      role: 'admin',
-      isActive: true,
-      createdBy: 'test',
-    });
+    const [insertedKey] = await db
+      .insert(apiKeys)
+      .values({
+        name: 'Events Test Key',
+        keyHash,
+        prefix: rawKey.substring(0, 4),
+        role: 'admin',
+        isActive: true,
+        createdBy: 'test',
+      })
+      .returning({ apiKeyId: apiKeys.apiKeyId });
+    createdApiKeyId = insertedKey?.apiKeyId;
 
     // Create a webhook subscription for testing
     const res = await request(server)
@@ -47,16 +54,17 @@ describe('Events (e2e)', () => {
       .set('x-api-key', rawKey)
       .send({
         targetUrl: 'http://127.0.0.1:4005/webhook', // Dummy test server
-        eventTypes: ['test.event'],
+        eventTypes: ['external.test_event'],
       });
 
     webhookSecret = res.body.secretKey;
+    createdWebhookId = res.body.webhookId;
 
     // Start a mock Express server to receive the webhook using the new SDK
     expressApp = express();
     const receiver = new WebhookReceiver({ secret: webhookSecret });
 
-    receiver.on('test.event', (payload) => {
+    receiver.on('external.test_event', (payload) => {
       receivedPayload = payload;
     });
 
@@ -70,10 +78,22 @@ describe('Events (e2e)', () => {
 
   afterAll(async () => {
     expressServer?.close();
-    await db.delete(webhooks);
-    await db.delete(outbox);
-    await db.delete(apiKeys).where(eq(apiKeys.prefix, rawKey.substring(0, 4)));
-    await app.close();
+    if (db) {
+      if (createdWebhookId) {
+        await db
+          .delete(webhooks)
+          .where(eq(webhooks.webhookId, createdWebhookId));
+      }
+      if (createdOutboxId) {
+        await db.delete(outbox).where(eq(outbox.outboxId, createdOutboxId));
+      }
+      if (createdApiKeyId) {
+        await db.delete(apiKeys).where(eq(apiKeys.apiKeyId, createdApiKeyId));
+      }
+    }
+    if (app) {
+      await app.close();
+    }
   });
 
   it('should publish an event and dispatch it to WebhookReceiver', async () => {
@@ -82,13 +102,14 @@ describe('Events (e2e)', () => {
       .post('/api/events/publish')
       .set('x-api-key', rawKey)
       .send({
-        type: 'test.event',
+        type: 'external.test_event',
         payload: { message: 'hello world' },
       })
       .expect(201);
 
     expect(res.body.success).toBe(true);
     expect(res.body.outboxId).toBeDefined();
+    createdOutboxId = res.body.outboxId;
 
     // 2. Read from Outbox
     const events = await db

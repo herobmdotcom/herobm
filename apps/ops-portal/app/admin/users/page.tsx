@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import { useRouter } from 'next/navigation';
 import { ContentPageHeader } from '@/components/shared/ContentPageHeader';
 import ActivityTimeline, { TimelineEvent } from '@/components/shared/ActivityTimeline';
+import { useAuth } from '@/components/shared/AuthGate';
 import { Button } from '@/components/shared/Button';
 import { useTranslations } from 'next-intl';
 import { formatLocalDate } from '@/lib/date';
@@ -26,21 +27,6 @@ interface User {
 }
 
 
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-/** Decode the JWT payload from localStorage to get the current user's identity. */
-function getCurrentUserId(): string | null {
-  try {
-    const token = localStorage.getItem('herobm_token');
-    if (!token) return null;
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    return payload.sub ?? null;
-  } catch {
-    // harmless: unparseable/expired token in storage
-    return null;
-  }
-}
 
 // ── Main Component ───────────────────────────────────────────────────────────
 
@@ -73,7 +59,7 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<Partial<User> & { password?: string }>({});
 
-  const currentUserId = useMemo(() => getCurrentUserId(), []);
+  const { userId: currentUserId } = useAuth();
 
   // ── Data Loading ───────────────────────────────────────────────────────────
 
@@ -151,7 +137,7 @@ export default function UsersPage() {
   const save = async () => {
     try {
       const payload: Partial<api.CreateUserDto & api.UpdateUserDto> = {
-        role: form.role as api.CreateUserDtoRole,
+        role: form.role as api.CreateUserDto['role'],
         displayName: form.displayName || undefined,
         email: form.email || undefined,
       };
@@ -178,7 +164,7 @@ export default function UsersPage() {
 
   const toggleActive = async (user: User) => {
     try {
-      await api.usersControllerToggleActive(user.userId, {});
+      await api.usersControllerToggleActive(user.userId);
       toast.success(t('toasts.toggled'));
       loadUsers();
     } catch (err: unknown) {
@@ -200,7 +186,7 @@ export default function UsersPage() {
   const reset2Fa = async (user: User) => {
     if (!confirm(t2fa('confirmReset'))) return;
     try {
-      await api.usersControllerReset2Fa(user.userId, {});
+      await api.usersControllerReset2Fa(user.userId);
       toast.success(t2fa('resetSuccess'));
       loadUsers();
     } catch (err: unknown) {

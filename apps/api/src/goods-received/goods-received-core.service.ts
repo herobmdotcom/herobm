@@ -24,12 +24,16 @@ import {
   sql,
 } from 'drizzle-orm';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { GoodsReceivedLinesQueryDto, GoodsReceivedListQueryDto } from './dto';
 
 @Injectable()
 export class GoodsReceivedCoreService {
@@ -40,9 +44,14 @@ export class GoodsReceivedCoreService {
   /**
    * List all goods receipts with pagination and optional filtering.
    */
-  async findAll(params: PaginationQuery) {
-    const { page, limit, cursor, direction, searchTerm, days } =
-      parsePagination(params);
+  async findAll(params: GoodsReceivedListQueryDto) {
+    const { limit, cursor, direction, searchTerm, days } =
+      parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const conditions = [];
 
@@ -84,6 +93,7 @@ export class GoodsReceivedCoreService {
     let qb = this.db
       .select({
         receipt: goodsReceived,
+        createdOnCursor: sql<string>`to_char(${goodsReceived.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         vendorName: organizations.name,
         vendorNumber: suppliers.vendorNumber,
         score: scoreSql,
@@ -105,11 +115,7 @@ export class GoodsReceivedCoreService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
@@ -118,11 +124,11 @@ export class GoodsReceivedCoreService {
             sql`${scoreSql} < ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`${goodsReceived.createdOn} < ${cDate}::timestamp`,
+              sql`${goodsReceived.createdOn} < ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
+              eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
               sql`${goodsReceived.goodsReceivedId} < ${c.id}`,
             ),
           );
@@ -134,11 +140,11 @@ export class GoodsReceivedCoreService {
             sql`${scoreSql} > ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`${goodsReceived.createdOn} > ${cDate}::timestamp`,
+              sql`${goodsReceived.createdOn} > ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
+              eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
               sql`${goodsReceived.goodsReceivedId} > ${c.id}`,
             ),
           );
@@ -157,7 +163,9 @@ export class GoodsReceivedCoreService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: (row.receipt.createdOn || new Date()).toISOString(),
+        createdOn:
+          row.createdOnCursor ??
+          (row.receipt.createdOn || new Date()).toISOString(),
         id: row.receipt.goodsReceivedId,
       }),
     });
@@ -221,7 +229,6 @@ export class GoodsReceivedCoreService {
           matchedLines: counts.matched,
         };
       }),
-      page,
       limit,
       total: Number(count),
       nextCursor,
@@ -234,13 +241,18 @@ export class GoodsReceivedCoreService {
    * This provides a flattened "Receipt Lines" view.
    */
   async findAllLines(
-    params: PaginationQuery,
+    params: GoodsReceivedLinesQueryDto,
     purchaseOrderId?: string,
     putawayStatus?: string,
     locationId?: string,
   ) {
-    const { page, limit, cursor, direction, searchTerm, days } =
-      parsePagination(params);
+    const { limit, cursor, direction, searchTerm, days } =
+      parseCursorPagination(params);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const conditions = [];
 
@@ -318,6 +330,7 @@ export class GoodsReceivedCoreService {
         vendorName: organizations.name,
         vendorNumber: suppliers.vendorNumber,
         createdOn: goodsReceived.createdOn,
+        createdOnCursor: sql<string>`to_char(${goodsReceived.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         locationId: goodsReceived.locationId,
         locationName: locations.name,
         productNumber: products.productNumber,
@@ -344,52 +357,45 @@ export class GoodsReceivedCoreService {
       .leftJoin(locations, eq(goodsReceived.locationId, locations.locationId))
       .$dynamic();
 
-    if (conditions.length > 0) {
-      qb = qb.where(and(...conditions));
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    if (whereClause) {
+      qb = qb.where(whereClause);
     }
 
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
-        if (dir === 'next') {
-          return q.where(
-            or(
-              sql`${scoreSql} < ${c.score}`,
-              and(
-                eq(scoreSql, c.score),
-                sql`${goodsReceived.createdOn} < ${cDate}::timestamp`,
-              ),
-              and(
-                eq(scoreSql, c.score),
-                eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
-                sql`${goodsReceivedLines.goodsReceivedLineId} > ${c.id}`,
-              ),
-            ),
-          );
-        } else {
-          return q.where(
-            or(
-              sql`${scoreSql} > ${c.score}`,
-              and(
-                eq(scoreSql, c.score),
-                sql`${goodsReceived.createdOn} > ${cDate}::timestamp`,
-              ),
-              and(
-                eq(scoreSql, c.score),
-                eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
-                sql`${goodsReceivedLines.goodsReceivedLineId} < ${c.id}`,
-              ),
-            ),
-          );
-        }
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${scoreSql} < ${c.score}`,
+                and(
+                  eq(scoreSql, c.score),
+                  sql`${goodsReceived.createdOn} < ${cDate}::timestamptz`,
+                ),
+                and(
+                  eq(scoreSql, c.score),
+                  eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
+                  sql`${goodsReceivedLines.goodsReceivedLineId} > ${c.id}`,
+                ),
+              )
+            : or(
+                sql`${scoreSql} > ${c.score}`,
+                and(
+                  eq(scoreSql, c.score),
+                  sql`${goodsReceived.createdOn} > ${cDate}::timestamptz`,
+                ),
+                and(
+                  eq(scoreSql, c.score),
+                  eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
+                  sql`${goodsReceivedLines.goodsReceivedLineId} < ${c.id}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
       },
       applyOrderBy: (q, dir) => {
         const orderFn = dir === 'next' ? desc : asc;
@@ -402,7 +408,9 @@ export class GoodsReceivedCoreService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn,
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn ? new Date(row.createdOn).toISOString() : null),
         id: row.line.goodsReceivedLineId,
       }),
     });
@@ -444,7 +452,6 @@ export class GoodsReceivedCoreService {
         orderNumber: d.orderNumber,
         stateCode: d.stateCode,
       })),
-      page,
       limit,
       total: Number(count),
       nextCursor,
@@ -452,9 +459,14 @@ export class GoodsReceivedCoreService {
     };
   }
 
-  async getLines(query?: PaginationQuery & { productId?: string }) {
-    const { page, limit, cursor, direction, searchTerm } =
-      parsePagination(query);
+  async getLines(query?: GoodsReceivedLinesQueryDto & { productId?: string }) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const conditions = [];
     if (query?.productId) {
@@ -494,6 +506,7 @@ export class GoodsReceivedCoreService {
         vendorId: goodsReceived.vendorId,
         vendorName: organizations.name,
         createdOn: goodsReceived.createdOn,
+        createdOnCursor: sql<string>`to_char(${goodsReceived.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         locationId: goodsReceived.locationId,
         locationName: locations.name,
         productNumber: products.productNumber,
@@ -520,52 +533,45 @@ export class GoodsReceivedCoreService {
       .leftJoin(locations, eq(goodsReceived.locationId, locations.locationId))
       .$dynamic();
 
-    if (conditions.length > 0) {
-      qb = qb.where(and(...conditions));
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    if (whereClause) {
+      qb = qb.where(whereClause);
     }
 
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
-        if (dir === 'next') {
-          return q.where(
-            or(
-              sql`${scoreSql} < ${c.score}`,
-              and(
-                eq(scoreSql, c.score),
-                sql`${goodsReceived.createdOn} < ${cDate}::timestamp`,
-              ),
-              and(
-                eq(scoreSql, c.score),
-                eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
-                sql`${goodsReceivedLines.goodsReceivedLineId} > ${c.id}`,
-              ),
-            ),
-          );
-        } else {
-          return q.where(
-            or(
-              sql`${scoreSql} > ${c.score}`,
-              and(
-                eq(scoreSql, c.score),
-                sql`${goodsReceived.createdOn} > ${cDate}::timestamp`,
-              ),
-              and(
-                eq(scoreSql, c.score),
-                eq(goodsReceived.createdOn, sql`${cDate}::timestamp`),
-                sql`${goodsReceivedLines.goodsReceivedLineId} < ${c.id}`,
-              ),
-            ),
-          );
-        }
+        const cursorCond =
+          dir === 'next'
+            ? or(
+                sql`${scoreSql} < ${c.score}`,
+                and(
+                  eq(scoreSql, c.score),
+                  sql`${goodsReceived.createdOn} < ${cDate}::timestamptz`,
+                ),
+                and(
+                  eq(scoreSql, c.score),
+                  eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
+                  sql`${goodsReceivedLines.goodsReceivedLineId} > ${c.id}`,
+                ),
+              )
+            : or(
+                sql`${scoreSql} > ${c.score}`,
+                and(
+                  eq(scoreSql, c.score),
+                  sql`${goodsReceived.createdOn} > ${cDate}::timestamptz`,
+                ),
+                and(
+                  eq(scoreSql, c.score),
+                  eq(goodsReceived.createdOn, sql`${cDate}::timestamptz`),
+                  sql`${goodsReceivedLines.goodsReceivedLineId} < ${c.id}`,
+                ),
+              );
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
       },
       applyOrderBy: (q, dir) => {
         const orderFn = dir === 'next' ? desc : asc;
@@ -578,7 +584,9 @@ export class GoodsReceivedCoreService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn,
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn ? new Date(row.createdOn).toISOString() : null),
         id: row.line.goodsReceivedLineId,
       }),
     });
@@ -619,7 +627,6 @@ export class GoodsReceivedCoreService {
         orderNumber: d.orderNumber,
         stateCode: d.stateCode,
       })),
-      page,
       limit,
       total: Number(count),
       nextCursor,

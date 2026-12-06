@@ -28,7 +28,14 @@ import {
 } from 'drizzle-orm';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
-import { parsePagination, withCursorPagination } from '../common/pagination';
+import {
+  assertValidCursorNumber,
+  assertValidCursorString,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 import {
@@ -166,7 +173,12 @@ export class OrganizationsService {
 
   async getOrganizations(query?: OrganizationQueryDto) {
     const { limit, cursor, direction, searchTerm, includeArchived } =
-      parsePagination(query);
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      name: assertValidCursorString,
+      organizationId: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -220,11 +232,7 @@ export class OrganizationsService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        name: string;
-        organizationId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const scoreOp = dir === 'next' ? sql`<` : sql`>`;
@@ -364,6 +372,27 @@ export class OrganizationsService {
       .update(organizations)
       .set({ modifiedOn: new Date() })
       .where(eq(organizations.organizationId, organizationId));
+  }
+
+  async getNotes(
+    organizationId: string,
+  ): Promise<OrganizationNoteResponseDto[]> {
+    const org = await this.db.query.organizations.findFirst({
+      where: eq(organizations.organizationId, organizationId),
+    });
+    if (!org) {
+      throw new NotFoundException(
+        `Organization with ID ${organizationId} not found`,
+      );
+    }
+
+    const notes = await this.db.query.organizationNotes.findMany({
+      where: eq(organizationNotes.organizationId, organizationId),
+      orderBy: [desc(organizationNotes.createdOn)],
+      with: { createdBy: true },
+    });
+
+    return notes as unknown as OrganizationNoteResponseDto[];
   }
 
   async addNote(

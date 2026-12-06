@@ -147,7 +147,7 @@ export default function CreateProductSlideOver({
         try {
           await api.productsControllerAddSupplier(createdProduct.productId, {
             vendorId,
-            costPrice: parseFloat(standardCost) || 0,
+            costPrice: standardCost.trim() || '0',
             isPreferred: true,
           });
         } catch (supplierErr: unknown) {

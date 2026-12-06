@@ -11,6 +11,7 @@ export interface FormFieldProps {
   readOnly?: boolean;
   options?: string[]; // For enum
   description?: string;
+  error?: string;
 }
 
 export const FormField: React.FC<FormFieldProps> = ({
@@ -23,8 +24,16 @@ export const FormField: React.FC<FormFieldProps> = ({
   readOnly,
   options,
   description,
+  error,
 }) => {
   const t = useTranslations('common');
+  const inputErrorClass = error ? ' !border-[var(--danger)]' : '';
+  const errorNode = error ? (
+    <p role="alert" className="mt-1 text-xs text-[var(--danger)]">
+      {error}
+    </p>
+  ) : null;
+
   if (type === 'boolean') {
     return (
       <div>
@@ -36,6 +45,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             <input
               type="checkbox"
               checked={Boolean(value)}
+              aria-invalid={Boolean(error)}
               onChange={(e) => {
                 onChange(e.target.checked);
                 onBlur?.(e.target.checked);
@@ -45,6 +55,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             <span className="switch-slider"></span>
           </label>
         </div>
+        {errorNode}
       </div>
     );
   }
@@ -57,12 +68,14 @@ export const FormField: React.FC<FormFieldProps> = ({
         </label>
         <input
           type="date"
-          className="input w-full"
+          className={`input w-full${inputErrorClass}`}
+          aria-invalid={Boolean(error)}
           value={(value as string) ?? ''}
           onChange={(e) => onChange(e.target.value)}
           onBlur={(e) => onBlur?.(e.target.value)}
           disabled={readOnly}
         />
+        {errorNode}
       </div>
     );
   }
@@ -74,14 +87,16 @@ export const FormField: React.FC<FormFieldProps> = ({
           {title} {required && <span className="text-[var(--danger)]">*</span>}
         </label>
         <textarea
-          className="input w-full min-h-[80px] p-2"
+          className={`input w-full min-h-[80px] p-2${inputErrorClass}`}
           rows={3}
+          aria-invalid={Boolean(error)}
           value={(value as string) ?? ''}
           onChange={(e) => onChange(e.target.value)}
           onBlur={(e) => onBlur?.(e.target.value)}
           disabled={readOnly}
           placeholder={description || ''}
         />
+        {errorNode}
       </div>
     );
   }
@@ -94,13 +109,15 @@ export const FormField: React.FC<FormFieldProps> = ({
         </label>
         <input
           type="number"
-          className="input w-full"
+          className={`input w-full${inputErrorClass}`}
+          aria-invalid={Boolean(error)}
           value={(value as string | number) ?? ''}
           onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
           onBlur={(e) => onBlur?.(e.target.value === '' ? '' : Number(e.target.value))}
           disabled={readOnly}
           placeholder={description || ''}
         />
+        {errorNode}
       </div>
     );
   }
@@ -112,7 +129,8 @@ export const FormField: React.FC<FormFieldProps> = ({
           {title} {required && <span className="text-[var(--danger)]">*</span>}
         </label>
         <select
-          className="input w-full"
+          className={`input w-full${inputErrorClass}`}
+          aria-invalid={Boolean(error)}
           value={(value as string | number) ?? ''}
           onChange={(e) => {
             onChange(e.target.value);
@@ -127,6 +145,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             </option>
           ))}
         </select>
+        {errorNode}
       </div>
     );
   }
@@ -139,13 +158,15 @@ export const FormField: React.FC<FormFieldProps> = ({
       </label>
       <input
         type="text"
-        className="input w-full"
+        className={`input w-full${inputErrorClass}`}
+        aria-invalid={Boolean(error)}
         value={(value as string | number) ?? ''}
         onChange={(e) => onChange(e.target.value)}
         onBlur={(e) => onBlur?.(e.target.value)}
         disabled={readOnly}
         placeholder={description || ''}
       />
+      {errorNode}
     </div>
   );
 };

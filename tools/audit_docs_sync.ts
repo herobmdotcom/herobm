@@ -1,9 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
+import { SystemResource } from '@herobm/shared';
 
 const projectRoot = path.resolve(__dirname, '..');
-const docsUserDir = path.join(projectRoot, 'docs/user');
+const docsRootDir = path.join(projectRoot, 'docs');
+const docsUserDir = path.join(docsRootDir, 'user');
+const activeDocDirs = ['user', 'developers', 'technical']
+  .map((sub) => path.join(docsRootDir, sub))
+  .filter((d) => fs.existsSync(d));
 const checkpointFile = path.join(docsUserDir, '.sync_checkpoint.json');
 const routesFile = path.join(projectRoot, 'apps/ops-portal/lib/routes.ts');
 
@@ -33,34 +38,62 @@ function getGitCommitsSince(baseCommit: string): string[] {
   }
 }
 
-function extractFrontmatterRoutes(filePath: string): string[] {
+function extractFrontmatterMeta(filePath: string): {
+  id?: string;
+  resource?: string;
+  routes: string[];
+  related: string[];
+} {
   try {
     const raw = fs.readFileSync(filePath, 'utf-8');
     const content = raw.replace(/\r\n/g, '\n');
     const match = content.match(/^---\n([\s\S]*?)\n---/);
-    if (!match) return [];
+    if (!match) return { routes: [], related: [] };
     const yaml = match[1];
     const lines = yaml.split('\n');
+    let id: string | undefined;
+    let resource: string | undefined;
     const routes: string[] = [];
-    let inRoutes = false;
+    const related: string[] = [];
+    let currentList: 'routes' | 'related' | null = null;
 
     for (const line of lines) {
-      if (/^routes:\s*$/.test(line.trim())) {
-        inRoutes = true;
+      const trimmed = line.trim();
+      const idMatch = trimmed.match(/^id:\s*["']?([^"'\s]+)["']?\s*$/);
+      if (idMatch) {
+        id = idMatch[1];
+        currentList = null;
         continue;
       }
-      if (inRoutes) {
+      const resMatch = trimmed.match(/^resource:\s*["']?([^"'\s]+)["']?\s*$/);
+      if (resMatch) {
+        resource = resMatch[1];
+        currentList = null;
+        continue;
+      }
+      if (/^routes:\s*$/.test(trimmed)) {
+        currentList = 'routes';
+        continue;
+      }
+      if (/^related:\s*$/.test(trimmed)) {
+        currentList = 'related';
+        continue;
+      }
+      if (currentList) {
         if (/^\s*-\s*/.test(line)) {
-          const r = line.replace(/^\s*-\s*["']?/, '').replace(/["']?\s*$/, '').trim();
-          if (r) routes.push(r);
-        } else if (/^[a-zA-Z0-9_-]+:/.test(line.trim())) {
-          inRoutes = false;
+          const val = line.replace(/^\s*-\s*["']?/, '').replace(/["']?\s*$/, '').trim();
+          if (val) {
+            if (currentList === 'routes') routes.push(val);
+            else related.push(val);
+          }
+        } else if (/^[a-zA-Z0-9_-]+:/.test(trimmed)) {
+          currentList = null;
         }
       }
     }
-    return routes;
+    return { id, resource, routes, related };
   } catch {
-    return [];
+    return { routes: [], related: [] };
   }
 }
 
@@ -136,19 +169,73 @@ export function runAudit(options: { updateCheckpoint?: boolean } = {}) {
   console.log('   Route Coverage Analysis');
   console.log('-----------------------------------------------------');
 
-  // 2. Scan all docs
-  const docFiles = fs.readdirSync(docsUserDir).filter((f) => f.endsWith('.md') && f !== 'CHANGELOG.md');
-  const allDocRoutes: Array<{ file: string; routes: string[] }> = [];
+  // 2. Scan all active HelpService docs (docs/user, docs/developers, docs/technical)
+  const validResources = new Set<string>(Object.values(SystemResource));
   const coveredDocRoutes = new Set<string>();
+  const seenIds = new Map<string, string>();
+  const duplicateIds: string[] = [];
+  const invalidResources: string[] = [];
+  const allTopicMeta: Array<{ relPath: string; id: string; related: string[] }> = [];
+  let totalDocFiles = 0;
 
-  for (const file of docFiles) {
-    const fullPath = path.join(docsUserDir, file);
-    const routes = extractFrontmatterRoutes(fullPath);
-    allDocRoutes.push({ file, routes });
-    routes.forEach((r) => coveredDocRoutes.add(r));
+  for (const dir of activeDocDirs) {
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
+    for (const file of files) {
+      const fullPath = path.join(dir, file);
+      const relPath = path.relative(projectRoot, fullPath).replace(/\\/g, '/');
+      const meta = extractFrontmatterMeta(fullPath);
+      const topicId = meta.id || path.basename(file, '.md').replace(/_/g, '-');
+      totalDocFiles++;
+
+      if (seenIds.has(topicId)) {
+        duplicateIds.push(`${topicId} (${seenIds.get(topicId)} vs ${relPath})`);
+      } else {
+        seenIds.set(topicId, relPath);
+      }
+
+      if (meta.resource && !validResources.has(meta.resource)) {
+        invalidResources.push(`${relPath}: invalid resource "${meta.resource}"`);
+      }
+
+      if (file !== 'CHANGELOG.md') {
+        meta.routes.forEach((r) => coveredDocRoutes.add(r));
+      }
+      allTopicMeta.push({ relPath, id: topicId, related: meta.related });
+    }
   }
 
-  console.log(`📖 Loaded ${docFiles.length} documentation topics in docs/user/`);
+  const brokenRelated: string[] = [];
+  for (const t of allTopicMeta) {
+    for (const relId of t.related) {
+      if (!seenIds.has(relId)) {
+        brokenRelated.push(`${t.relPath}: related "${relId}" not found`);
+      }
+    }
+  }
+
+  console.log(`📖 Loaded ${totalDocFiles} active documentation topics across docs/{user,developers,technical}`);
+
+  if (duplicateIds.length > 0 || invalidResources.length > 0 || brokenRelated.length > 0) {
+    if (duplicateIds.length > 0) {
+      console.log(`❌ Duplicate topic IDs:`);
+      duplicateIds.forEach((d) => console.log(`   • ${d}`));
+    }
+    if (invalidResources.length > 0) {
+      console.log(`❌ Invalid Casbin resource frontmatter values:`);
+      invalidResources.forEach((r) => console.log(`   • ${r}`));
+    }
+    if (brokenRelated.length > 0) {
+      console.log(`❌ Broken related topic IDs:`);
+      brokenRelated.forEach((b) => console.log(`   • ${b}`));
+    }
+    if (!options.updateCheckpoint) {
+      throw new Error(
+        `Documentation metadata audit failed: ${duplicateIds.length} duplicate IDs, ${invalidResources.length} invalid resources, ${brokenRelated.length} broken related links.`,
+      );
+    }
+  } else {
+    console.log('✅ All topic IDs unique, Casbin resources valid, and related links intact.');
+  }
 
   // 3. Scan portal routes
   const portalRoutes = extractPortalRoutes();

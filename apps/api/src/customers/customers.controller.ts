@@ -3,6 +3,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   NotFoundException,
   Param,
   Patch,
@@ -10,18 +12,17 @@ import {
   Query,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
-  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import { EntityType } from '../common/event-types';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
 import { CreditAssessmentService } from './credit-assessment.service';
 import { CustomersWriteService } from './customers-write.service';
@@ -31,9 +32,10 @@ import {
   BulkUpdateCustomersDto,
   CreateCustomerDto,
   CreditAssessmentResponseDto,
+  CustomerAgedBalancesQueryDto,
+  CustomerListQueryDto,
   CustomerResponseDto,
   EmailDocumentDto,
-  EmptyBodyDto,
   UpdateCustomerDto,
 } from './dto';
 import { BulkUpdateResponseDto } from '../common/dto/bulk-update.dto';
@@ -59,7 +61,7 @@ export class CustomersController {
   })
   @ApiFieldMask()
   @ApiPaginatedResponse(CustomerResponseDto)
-  findAll(@Query() query: PaginationQuery) {
+  findAll(@Query() query: CustomerListQueryDto) {
     return this.customersService.findAll(query);
   }
 
@@ -70,22 +72,12 @@ export class CustomersController {
     description:
       'Retrieve aged balances for all customers with outstanding invoices.',
   })
-  @ApiQuery({
-    name: 'agingBasis',
-    required: false,
-    enum: ['invoiceDate', 'dueDate'],
-  })
-  @ApiQuery({ name: 'quickFilter', required: false, type: String })
   @ApiOkResponse({ type: AgedBalancesPaginatedResponseDto })
-  getAgedBalances(
-    @Query() query: PaginationQuery,
-    @Query('agingBasis') agingBasis?: 'invoiceDate' | 'dueDate',
-    @Query('quickFilter') quickFilter?: string,
-  ) {
+  getAgedBalances(@Query() query: CustomerAgedBalancesQueryDto) {
     return this.customersService.getAgedBalances(
-      agingBasis,
+      query.agingBasis,
       query,
-      quickFilter,
+      query.quickFilter,
     );
   }
 
@@ -95,6 +87,7 @@ export class CustomersController {
     summary: 'Get Customer',
     description: 'Retrieve a single customer by ID.',
   })
+  @UseEtag('customer')
   @ApiFieldMask()
   @ApiOkResponse({ type: CustomerResponseDto })
   findOne(@Param('id') id: string) {
@@ -143,6 +136,7 @@ export class CustomersController {
     summary: 'Update Customer',
     description: 'Update an existing customer.',
   })
+  @UseEtag('customer')
   @ApiOkResponse({ type: CustomerResponseDto })
   update(
     @Param('id') id: string,
@@ -153,37 +147,38 @@ export class CustomersController {
   }
 
   @Post(':id/archive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Customer',
     description: 'Archive a customer.',
   })
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: CustomerResponseDto })
+  @ApiOkResponse({ type: CustomerResponseDto })
   archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.customersWriteService.archive(id, user.username);
   }
 
   @Post(':id/unarchive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Customer',
     description: 'Unarchive a customer.',
   })
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: CustomerResponseDto })
+  @ApiOkResponse({ type: CustomerResponseDto })
   unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.customersWriteService.unarchive(id, user.username);
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Email Customer Statement Document',
     description:
       'Generates a Customer Statement PDF using the active customer statement template/hook and queues an email outbox message to the specified recipient.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

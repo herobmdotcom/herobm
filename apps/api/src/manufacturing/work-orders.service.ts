@@ -13,11 +13,9 @@ import {
   UpdateWorkOrderDto,
 } from './dto/update-work-order.dto';
 
+import { WorkOrderListQueryDto } from './dto/work-order-response.dto';
 import { WorkOrdersExecutionService } from './work-orders-execution.service';
-import {
-  WorkOrderRow,
-  WorkOrdersQueryService,
-} from './work-orders-query.service';
+import { WorkOrdersQueryService } from './work-orders-query.service';
 import { WorkOrdersWriteService } from './work-orders-write.service';
 
 export type { WorkOrderRow } from './work-orders-query.service';
@@ -45,8 +43,8 @@ export class WorkOrdersService {
     );
   }
 
-  async findAll(days?: number, tx?: DrizzleDB): Promise<WorkOrderRow[]> {
-    return this.queryService.findAll(days, tx);
+  async findAll(daysOrQuery?: number | WorkOrderListQueryDto, tx?: DrizzleDB) {
+    return this.queryService.findAll(daysOrQuery, tx);
   }
 
   async findOne(id: string, tx?: DrizzleDB) {

@@ -1,6 +1,7 @@
-import { Logger, RequestMethod, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { SwaggerModule } from '@nestjs/swagger';
 import { json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -8,13 +9,25 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { EnvService } from './common/config/env.service';
 import { FileLoggerService } from './common/file-logger.service';
 import { ConvertEmptyStringsToNullMiddleware } from './common/middleware/convert-empty-strings-to-null.middleware';
+import { createCsrfOriginMiddleware } from './common/middleware/csrf-origin.middleware';
+import { requestIdMiddleware } from './common/middleware/request-id.middleware';
+import { ApiValidationPipe } from './common/pipes/api-validation.pipe';
+import { validationExceptionFactory } from './common/validation-exception.factory';
+import {
+  API_GLOBAL_PREFIX,
+  API_PREFIX_EXCLUDES,
+  buildOpenApiDocument,
+} from './common/openapi/openapi.builder';
 
 async function bootstrap() {
   const fileLogger = new FileLoggerService();
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: fileLogger,
     bodyParser: false,
   });
+
+  // ADV-250: Trust reverse proxy headers (Nginx / Next.js) so req.ip reflects the real client IP for rate limiting
+  app.set('trust proxy', 1);
 
   // Support ERP bulk JSON payloads (up to ~50k records) while protecting V8 memory / event loop
   app.use(json({ limit: '10mb' }));
@@ -29,6 +42,9 @@ async function bootstrap() {
     }),
   );
 
+  // ADV-294: Assign/propagate sanitized X-Request-Id on every request
+  app.use(requestIdMiddleware);
+
   const envService = app.get(EnvService);
 
   // --- Safeguard: Prevent Dev Mode in Production ---
@@ -42,8 +58,8 @@ async function bootstrap() {
   // Enable graceful shutdown hooks for SIGTERM / SIGINT signals
   app.enableShutdownHooks();
 
-  app.setGlobalPrefix('api', {
-    exclude: [{ path: 'internal/setup/webhook', method: RequestMethod.POST }],
+  app.setGlobalPrefix(API_GLOBAL_PREFIX, {
+    exclude: API_PREFIX_EXCLUDES,
   });
   app.useGlobalFilters(new AllExceptionsFilter());
 
@@ -52,59 +68,43 @@ async function bootstrap() {
   app.use(emptyStringMiddleware.use.bind(emptyStringMiddleware));
 
   app.useGlobalPipes(
-    new ValidationPipe({
+    new ApiValidationPipe({
       whitelist: true,
+      forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: validationExceptionFactory,
     }),
   );
 
-  if (envService.enableSwagger) {
-    const config = new DocumentBuilder()
-      .setTitle('HeroBM API')
-      .setDescription('Core API System endpoints')
-      .setVersion('1.1')
-      .addBearerAuth()
-      .addServer('http://localhost:3000', 'Local Development Server')
-      .addTag('System', 'System configuration, webhooks, auth, and setup')
-      .addTag('Customers', 'Customer management and CRM')
-      .addTag('Contacts', 'Customer and supplier contacts')
-      .addTag('Delivery Addresses', 'Delivery locations')
-      .addTag('Products', 'Product catalog and master data')
-      .addTag('Suppliers', 'Supplier and vendor management')
-      .addTag('Sales Orders', 'Sales order processing')
-      .addTag('Sales Returns', 'Customer returns (RMA)')
-      .addTag('Sales Invoices', 'Accounts Receivable invoices')
-      .addTag('Purchase Orders', 'Purchase order processing')
-      .addTag('Purchase Returns', 'Return to vendor (RTV)')
-      .addTag('Purchase Invoices', 'Accounts Payable invoices')
-      .addTag('Transfer Orders', 'Multi-location inventory transfers')
-      .addTag(
-        'Manufacturing / Work Orders',
-        'Manufacturing work orders and assembly',
-      )
-      .addTag('Warehouse', 'Inventory, receiving, and fulfillment')
-      .addTag(
-        'Stocktakes',
-        'Physical inventory audits and count reconciliations',
-      )
-      .addTag('Payments', 'Payment processing and reconciliation')
-      .addTag('General Ledger', 'Accounting, charts, and journals')
-      .addTag('Tax', 'Tax configuration and mappings')
-      .addTag(
-        'Unified Returns',
-        'Global queries across sales and purchase returns',
-      )
-      .addTag('Global Notes', 'Global cross-domain notes')
-      .addTag('Help', 'In-app user documentation and field guides')
-      .addTag('Storage', 'Image and file storage')
-      .build();
-    const document = SwaggerModule.createDocument(app, config);
-    SwaggerModule.setup('api/docs', app, document);
+  if (envService.enableSwagger || envService.enableOpenapiJson) {
+    const document = buildOpenApiDocument(app);
+    if (envService.enableSwagger) {
+      SwaggerModule.setup('api/docs', app, document);
+    }
+    if (envService.enableOpenapiJson || envService.enableSwagger) {
+      const openapiAdapter = app.getHttpAdapter();
+      openapiAdapter.get(
+        '/api/openapi.json',
+        (
+          _req: unknown,
+          res: {
+            set: (k: string, v: string) => void;
+            json: (data: unknown) => void;
+          },
+        ) => {
+          res.set('Content-Type', 'application/json');
+          res.json(document);
+        },
+      );
+    }
   }
 
   // CORS: restrict to explicit origins (ADV-027 fix)
   const corsOrigins = envService.corsOrigins;
   app.enableCors({ origin: corsOrigins, credentials: true });
+
+  // ADV-264 / ADV-298: CSRF Origin/Referer verification for cookie-authenticated state-changing requests
+  app.use(createCsrfOriginMiddleware(corsOrigins));
 
   // Observability & metrics endpoint (outside /api prefix)
   const httpAdapter = app.getHttpAdapter();

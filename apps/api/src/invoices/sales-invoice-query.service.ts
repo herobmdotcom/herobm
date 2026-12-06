@@ -29,7 +29,13 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { withCursorPagination } from '../common/pagination';
+import {
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  validateCursor,
+  withCursorPagination,
+} from '../common/pagination';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
 
@@ -70,6 +76,7 @@ export class SalesInvoiceQueryService {
         currencyCode: salesInvoices.currencyCode,
         stateCode: salesInvoices.stateCode,
         createdOn: salesInvoices.createdOn,
+        modifiedOn: salesInvoices.modifiedOn,
         dueDate: salesInvoices.dueDate,
         invoiceDate: salesInvoices.invoiceDate,
         notes: salesInvoices.notes,
@@ -397,6 +404,11 @@ export class SalesInvoiceQueryService {
       direction = 'next',
       searchTerm,
     } = query;
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      invoiceId: assertValidUuid,
+    });
 
     const conditions: SQL[] = [];
 
@@ -502,6 +514,7 @@ export class SalesInvoiceQueryService {
         dueDate: salesInvoices.dueDate,
         termsDescription: salesInvoices.termsDescription,
         createdOn: salesInvoices.createdOn,
+        createdOnCursor: sql<string>`to_char(${salesInvoices.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         earlyPaymentDiscount: salesInvoices.earlyPaymentDiscount,
         earlyPaymentDiscountDays: salesInvoices.earlyPaymentDiscountDays,
         score: scoreSql,
@@ -529,26 +542,24 @@ export class SalesInvoiceQueryService {
       dataQuery = dataQuery.where(whereClause);
     }
 
-    return await withCursorPagination({
+    const result = await withCursorPagination({
       qb: dataQuery,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        invoiceId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? lt : gt;
+        const dateOp = dir === 'next' ? sql`<` : sql`>`;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const cursorCond = or(
           op(scoreSql, c.score),
           and(
             eq(scoreSql, c.score),
-            op(salesInvoices.createdOn, new Date(c.createdOn)),
+            sql`${salesInvoices.createdOn} ${dateOp} ${cursorTs}`,
           ),
           and(
             eq(scoreSql, c.score),
-            eq(salesInvoices.createdOn, new Date(c.createdOn)),
+            sql`${salesInvoices.createdOn} = ${cursorTs}`,
             op(salesInvoices.invoiceId, c.invoiceId),
           ),
         ) as import('drizzle-orm').SQL;
@@ -564,11 +575,196 @@ export class SalesInvoiceQueryService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn
-          ? new Date(row.createdOn).toISOString()
-          : new Date().toISOString(),
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? new Date(row.createdOn).toISOString()
+            : new Date().toISOString()),
         invoiceId: row.invoiceId,
       }),
     });
+    return {
+      ...result,
+      data: result.data.map(({ createdOnCursor: _c, ...rest }) => rest),
+    };
+  }
+
+  /**
+   * Retrieve paginated sales invoice line items across invoices (e.g. for a customer "By Part" view).
+   */
+  async findInvoiceLines(query: {
+    days?: number | string;
+    customerId?: string;
+    productId?: string;
+    limit?: number;
+    cursor?: unknown;
+    direction?: 'next' | 'prev';
+    searchTerm?: string | null;
+  }) {
+    const {
+      days = 0,
+      customerId,
+      productId,
+      limit = 50,
+      cursor = null,
+      direction = 'next',
+      searchTerm = null,
+    } = query;
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      invoiceLineId: assertValidUuid,
+    });
+
+    const conditions: SQL[] = [];
+
+    if (String(days).toLowerCase() === 'mtd') {
+      conditions.push(
+        sql`${salesInvoices.createdOn} >= DATE_TRUNC('month', NOW())`,
+      );
+    } else if (Number(days) > 0) {
+      const cutoffDate = new Date();
+      cutoffDate.setDate(cutoffDate.getDate() - Number(days));
+      conditions.push(gte(salesInvoices.createdOn, cutoffDate));
+    }
+
+    if (customerId) {
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          customerId,
+        );
+      if (isUuid) {
+        const orCond = or(
+          eq(customers.customerId, customerId),
+          eq(customers.externalId, customerId),
+        );
+        if (orCond) conditions.push(orCond);
+      } else {
+        conditions.push(eq(customers.externalId, customerId));
+      }
+    }
+
+    if (productId) {
+      conditions.push(
+        sql`COALESCE(${salesInvoiceLines.productId}, ${salesOrderLineItems.productId}) = ${productId}`,
+      );
+    }
+
+    const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
+    if (rawSearchTerm) {
+      const searchCond = or(
+        ilike(coreProducts.productNumber, `%${rawSearchTerm}%`),
+        ilike(salesInvoiceLines.description, `%${rawSearchTerm}%`),
+        ilike(salesOrderLineItems.productDescription, `%${rawSearchTerm}%`),
+        ilike(coreProducts.name, `%${rawSearchTerm}%`),
+        ilike(salesInvoices.invoiceNumber, `%${rawSearchTerm}%`),
+        ilike(salesOrders.orderNumber, `%${rawSearchTerm}%`),
+      );
+      if (searchCond) conditions.push(searchCond);
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    let dataQuery = this.db
+      .select({
+        invoiceLineId: salesInvoiceLines.invoiceLineId,
+        invoiceId: salesInvoices.invoiceId,
+        salesOrderId: salesInvoices.salesOrderId,
+        invoiceNumber: salesInvoices.invoiceNumber,
+        orderNumber: salesOrders.orderNumber,
+        invoiceDate: salesInvoices.invoiceDate,
+        createdOn: salesInvoices.createdOn,
+        createdOnCursor: sql<string>`to_char(${salesInvoices.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        stateCode: salesInvoices.stateCode,
+        productId: sql<
+          string | null
+        >`COALESCE(${salesInvoiceLines.productId}, ${salesOrderLineItems.productId})`.as(
+          'resolved_product_id',
+        ),
+        productNumber: coreProducts.productNumber,
+        description:
+          sql<string>`COALESCE(${salesInvoiceLines.description}, ${salesOrderLineItems.productDescription}, ${coreProducts.name}, '')`.as(
+            'line_description',
+          ),
+        quantityInvoiced: salesInvoiceLines.quantityInvoiced,
+        pricePerUnit: salesInvoiceLines.pricePerUnit,
+        discountPercentage: salesInvoiceLines.discountPercentage,
+        amount: salesInvoiceLines.amount,
+        currencyCode: salesInvoices.currencyCode,
+      })
+      .from(salesInvoiceLines)
+      .innerJoin(
+        salesInvoices,
+        eq(salesInvoiceLines.invoiceId, salesInvoices.invoiceId),
+      )
+      .leftJoin(
+        salesOrders,
+        eq(salesInvoices.salesOrderId, salesOrders.salesOrderId),
+      )
+      .leftJoin(projects, eq(salesInvoices.projectId, projects.projectId))
+      .leftJoin(
+        customers,
+        eq(
+          sql`COALESCE(${salesInvoices.customerId}, ${salesOrders.customerId}, ${projects.customerId})`,
+          customers.customerId,
+        ),
+      )
+      .leftJoin(
+        salesOrderLineItems,
+        eq(
+          salesInvoiceLines.salesOrderLineId,
+          salesOrderLineItems.salesOrderLineId,
+        ),
+      )
+      .leftJoin(
+        coreProducts,
+        eq(
+          sql`COALESCE(${salesInvoiceLines.productId}, ${salesOrderLineItems.productId})`,
+          coreProducts.productId,
+        ),
+      )
+      .$dynamic();
+
+    if (whereClause) {
+      dataQuery = dataQuery.where(whereClause);
+    }
+
+    const result = await withCursorPagination({
+      qb: dataQuery,
+      limit,
+      cursorObj: validatedCursor,
+      direction,
+      applyWhere: (q, c, dir) => {
+        const dateOp = dir === 'next' ? sql`<` : sql`>`;
+        const idOp = dir === 'next' ? lt : gt;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
+        const cursorCond = or(
+          sql`${salesInvoices.createdOn} ${dateOp} ${cursorTs}`,
+          and(
+            sql`${salesInvoices.createdOn} = ${cursorTs}`,
+            idOp(salesInvoiceLines.invoiceLineId, c.invoiceLineId),
+          ),
+        ) as SQL;
+        return q.where(whereClause ? and(whereClause, cursorCond) : cursorCond);
+      },
+      applyOrderBy: (q, dir) => {
+        const op = dir === 'next' ? desc : asc;
+        return q.orderBy(
+          op(salesInvoices.createdOn),
+          op(salesInvoiceLines.invoiceLineId),
+        );
+      },
+      encodeRow: (row) => ({
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? new Date(row.createdOn).toISOString()
+            : new Date(0).toISOString()),
+        invoiceLineId: row.invoiceLineId,
+      }),
+    });
+    return {
+      ...result,
+      data: result.data.map(({ createdOnCursor: _c, ...rest }) => rest),
+    };
   }
 }

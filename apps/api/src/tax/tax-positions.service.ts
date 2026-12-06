@@ -91,7 +91,7 @@ export class TaxPositionsService {
       }
     }
 
-    const updateData: Record<string, unknown> = {};
+    const updateData: Partial<typeof taxPositions.$inferInsert> = {};
     if (dto.code !== undefined) updateData.code = dto.code;
     if (dto.title !== undefined) updateData.title = dto.title;
 

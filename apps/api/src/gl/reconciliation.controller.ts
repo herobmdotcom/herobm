@@ -1,5 +1,14 @@
 import { SystemResource } from '@herobm/shared';
-import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -15,16 +24,13 @@ import {
   CreateAdjustmentResponseDto,
   CreateReconciliationDto,
   CreateReconciliationResponseDto,
-  DiscardReconciliationResponseDto,
-  EmptyBodyDto,
-  PostReconciliationResponseDto,
   ReconciliationDetailResponseDto,
+  SuccessResponseDto,
   ToggleLineDto,
-  ToggleLineResponseDto,
 } from './dto';
 import { ReconciliationService } from './reconciliation.service';
 
-@ApiTags('General Ledger')
+@ApiTags('Banking & Reconciliation')
 @Controller('gl/reconciliations')
 @CasbinResource(SystemResource.GL)
 export class ReconciliationController {
@@ -82,8 +88,9 @@ export class ReconciliationController {
   }
 
   @Post(':id/lines/:lineId/toggle')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: ToggleLineDto })
-  @ApiCreatedResponse({ type: ToggleLineResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Toggle Line Status',
@@ -98,8 +105,8 @@ export class ReconciliationController {
   }
 
   @Post(':id/post')
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: PostReconciliationResponseDto })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Post Reconciliation',
@@ -110,7 +117,7 @@ export class ReconciliationController {
   }
 
   @Delete(':id')
-  @ApiOkResponse({ type: DiscardReconciliationResponseDto })
+  @ApiOkResponse({ type: SuccessResponseDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Discard Reconciliation',

@@ -1019,7 +1019,7 @@ export class BackordersService {
     newState: string,
     actor: string,
     tx?: DrizzleDB,
-    additionalFields: Record<string, unknown> = {},
+    additionalFields: Partial<typeof backorders.$inferInsert> = {},
   ) {
     const db = tx || this.db;
 

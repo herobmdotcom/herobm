@@ -16,7 +16,6 @@ import {
   Req,
   Res,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -29,7 +28,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -38,7 +37,8 @@ import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource, SkipCasbin } from '../auth/casbin.guard';
 import { Public } from '../auth/public.decorator';
 import { RATE_LIMITS } from '../common/config/throttler.config';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { StorageService } from '../common/storage/storage.service';
 import {
   AddProductComponentDto,
@@ -48,9 +48,9 @@ import {
   BulkUpdateProductsDto,
   CopyProductDto,
   CreateProductDto,
-  EmptyBodyDto,
   LinkBinDto,
   ProductCostSummaryResponseDto,
+  ProductListQueryDto,
   ProductResponseDto,
   ProductSettingsResponseDto,
   ServiceMemberResponseDto,
@@ -102,7 +102,6 @@ export class ProductsController {
   @Get('images/*path')
   @SkipCasbin()
   @Public()
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: RATE_LIMITS.DEFAULT })
   @ApiParam({
     name: 'path',
@@ -127,7 +126,14 @@ export class ProductsController {
     @Param('path') _pathParam?: string,
   ) {
     const match = req.url.split('?')[0].match(/\/images\/(.+)$/);
-    const imagePath = match ? decodeURIComponent(match[1]) : '';
+    let imagePath = '';
+    if (match) {
+      try {
+        imagePath = decodeURIComponent(match[1]);
+      } catch {
+        throw new BadRequestException('Invalid image path encoding');
+      }
+    }
     if (!imagePath) {
       throw new NotFoundException('Image not found');
     }
@@ -152,6 +158,11 @@ export class ProductsController {
 
     const contentType = mimeTypes[ext] || 'application/octet-stream';
     res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (ext === '.svg') {
+      res.setHeader('Content-Disposition', 'attachment');
+    }
     res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
     fs.createReadStream(fullPath).pipe(res);
   }
@@ -164,7 +175,7 @@ export class ProductsController {
   })
   @ApiFieldMask()
   @ApiPaginatedResponse(ProductResponseDto)
-  findAll(@Query() query: PaginationQuery) {
+  findAll(@Query() query: ProductListQueryDto) {
     return this.productsService.findAll(query);
   }
 
@@ -175,6 +186,7 @@ export class ProductsController {
     description:
       'Retrieve detailed information for a specific product by its unique identifier.',
   })
+  @UseEtag('product')
   @ApiFieldMask()
   @ApiOkResponse({ type: ProductResponseDto })
   findOne(@Param('id') id: string) {
@@ -227,6 +239,7 @@ export class ProductsController {
     summary: 'Update Product',
     description: 'Modify the details of an existing product.',
   })
+  @UseEtag('product')
   @ApiOkResponse({ type: ProductResponseDto })
   update(
     @Param('id') id: string,
@@ -237,6 +250,7 @@ export class ProductsController {
   }
 
   @Post(':id/copy')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: CopyProductDto, required: false })
   @CasbinAction('write')
   @ApiOperation({
@@ -244,7 +258,7 @@ export class ProductsController {
     description:
       'Create a new instance of an existing product with its configuration, UoMs, suppliers, and components.',
   })
-  @ApiCreatedResponse({ type: ProductResponseDto })
+  @ApiOkResponse({ type: ProductResponseDto })
   copy(
     @Param('id') id: string,
     @Body() dto: CopyProductDto,
@@ -254,26 +268,26 @@ export class ProductsController {
   }
 
   @Post(':id/archive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Archive Product',
     description:
       'Mark a product as archived to prevent it from being used in new transactions.',
   })
-  @ApiCreatedResponse({ type: ProductResponseDto })
+  @ApiOkResponse({ type: ProductResponseDto })
   archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.productsWriteService.archive(id, user.username);
   }
 
   @Post(':id/unarchive')
-  @ApiBody({ type: EmptyBodyDto })
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('archive')
   @ApiOperation({
     summary: 'Unarchive Product',
     description: 'Restore an archived product to active status.',
   })
-  @ApiCreatedResponse({ type: ProductResponseDto })
+  @ApiOkResponse({ type: ProductResponseDto })
   unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.productsWriteService.unarchive(id, user.username);
   }
@@ -488,16 +502,10 @@ export class ProductsController {
     if (!file) {
       throw new BadRequestException('No image file uploaded');
     }
-    const allowed = [
-      'image/jpeg',
-      'image/png',
-      'image/webp',
-      'image/gif',
-      'image/svg+xml',
-    ];
+    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowed.includes(file.mimetype.toLowerCase())) {
       throw new BadRequestException(
-        'Invalid image format. Allowed: JPG, PNG, WebP, GIF, SVG',
+        'Invalid image format. Allowed: JPG, PNG, WebP, GIF',
       );
     }
     await this.productsWriteService.uploadImage(id, file, user.username);

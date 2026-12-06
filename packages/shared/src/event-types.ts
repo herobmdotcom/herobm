@@ -211,6 +211,7 @@ export const OUTBOX_EVENT_TYPES: ReadonlySet<string> = new Set([
   'organization.updated',
   'api_key.created',
   'api_key.deleted',
+  'api_key.updated',
   'app_settings.updated',
   'bank_statement_line.created',
   'bank_statement_line.deleted',
@@ -243,7 +244,9 @@ export const OUTBOX_EVENT_TYPES: ReadonlySet<string> = new Set([
   'customer_group.deleted',
   'customer_group.updated',
   'email.dismissed',
+  'email.failed',
   'email.queued',
+  'email.sent',
   'exchange_rate.created',
   'exchange_rate.deleted',
   'exchange_rate.updated',
@@ -297,6 +300,7 @@ export const OUTBOX_EVENT_TYPES: ReadonlySet<string> = new Set([
   'project_resource.updated',
   'project_task.created',
   'project_task.updated',
+  'purchase_invoice.created',
   'purchase_invoice.status_changed',
   'purchase_invoice.updated',
   'purchase_order.archived',
@@ -316,6 +320,7 @@ export const OUTBOX_EVENT_TYPES: ReadonlySet<string> = new Set([
   'reconciliation_rule.created',
   'reconciliation_rule.deleted',
   'reconciliation_rule.updated',
+  'sales_invoice.created',
   'sales_invoice.credit_note_posted',
   'sales_invoice.status_changed',
   'sales_order.archived',
@@ -407,3 +412,148 @@ export const OUTBOX_EVENT_TYPES: ReadonlySet<string> = new Set([
   'zone.deleted',
   'zone.updated',
 ]);
+
+export const EXTERNAL_EVENT_PATTERN = /^external\.[a-z0-9_.-]{1,100}$/i;
+
+/**
+ * Canonical webhook event names mapped to their legacy stutter/inverted/split counterparts.
+ */
+export const WEBHOOK_CANONICAL_TO_LEGACY: Readonly<Record<string, string>> = {
+  'payment.allocated': 'payment.payment_allocated',
+  'payment.cancelled': 'payment.payment_cancelled',
+  'shipment.created': 'shipment.shipment_created',
+  'shipment.updated': 'shipment.shipment_updated',
+  'shipment.line_added': 'shipment.shipment_line_added',
+  'shipment.line_updated': 'shipment.shipment_line_updated',
+  'shipment.line_removed': 'shipment.shipment_line_removed',
+  'work_order_pick.cancelled': 'work_order_pick.pick_cancelled',
+  'sales_order.invoiced': 'sales_order.sales_invoiced',
+  'supplier.expiry_added': 'supplier.added_expiry',
+  'supplier.expiry_updated': 'supplier.updated_expiry',
+  'supplier.expiry_deleted': 'supplier.deleted_expiry',
+  'goods_received.created': 'warehouse.receipt_created',
+  'goods_received.matched': 'warehouse.receipt_matched',
+  'goods_received.unmatched': 'warehouse.receipt_unmatched',
+  'goods_received.status_changed': 'warehouse.receipt_status_changed',
+} as const;
+
+/**
+ * Legacy stutter/inverted/split webhook event names mapped to their canonical names.
+ */
+export const WEBHOOK_LEGACY_TO_CANONICAL: Readonly<Record<string, string>> =
+  Object.fromEntries(
+    Object.entries(WEBHOOK_CANONICAL_TO_LEGACY).map(([canonical, legacy]) => [
+      legacy,
+      canonical,
+    ]),
+  );
+
+/**
+ * Bidirectional webhook event alias map (canonical <-> legacy).
+ */
+export const WEBHOOK_EVENT_ALIASES: Readonly<Record<string, string>> = {
+  ...WEBHOOK_CANONICAL_TO_LEGACY,
+  ...WEBHOOK_LEGACY_TO_CANONICAL,
+};
+
+/**
+ * Normalizes a legacy webhook event name to its canonical name (returns input unchanged if already canonical).
+ */
+export function canonicalizeWebhookEventName(eventType: string): string {
+  if (!eventType) {
+    return eventType;
+  }
+  return WEBHOOK_LEGACY_TO_CANONICAL[eventType] ?? eventType;
+}
+
+/**
+ * Returns the deduplicated list of equivalent event names (the input event plus its alias, if any).
+ */
+export function resolveWebhookEventAliases(eventType: string): string[] {
+  if (!eventType) {
+    return [];
+  }
+  const alias = WEBHOOK_EVENT_ALIASES[eventType];
+  return alias ? [eventType, alias] : [eventType];
+}
+
+export const OUTBOX_ENTITY_PREFIXES: ReadonlySet<string> = new Set([
+  ...Array.from(OUTBOX_EVENT_TYPES)
+    .map((evt) => evt.split('.')[0])
+    .filter((prefix) => prefix.length > 0),
+  ...Object.keys(WEBHOOK_EVENT_ALIASES)
+    .map((evt) => evt.split('.')[0])
+    .filter((prefix) => prefix.length > 0),
+]);
+
+/**
+ * Validates a webhook subscription pattern against supported event types and wildcards:
+ * - Global wildcard: '*'
+ * - Exact event in OUTBOX_EVENT_TYPES or WEBHOOK_EVENT_ALIASES
+ * - Entity wildcard '<entity>.*' where <entity> exists in OUTBOX_ENTITY_PREFIXES
+ * - External custom events: 'external.*' or matching EXTERNAL_EVENT_PATTERN
+ */
+export function isValidWebhookEventPattern(pattern: string): boolean {
+  if (typeof pattern !== 'string' || pattern.length === 0 || pattern !== pattern.trim()) {
+    return false;
+  }
+  if (pattern === '*' || pattern === 'external.*') {
+    return true;
+  }
+  if (
+    OUTBOX_EVENT_TYPES.has(pattern) ||
+    Object.prototype.hasOwnProperty.call(WEBHOOK_EVENT_ALIASES, pattern) ||
+    EXTERNAL_EVENT_PATTERN.test(pattern)
+  ) {
+    return true;
+  }
+  if (pattern.endsWith('.*')) {
+    const prefix = pattern.slice(0, -2);
+    return prefix.length > 0 && !prefix.includes('.') && OUTBOX_ENTITY_PREFIXES.has(prefix);
+  }
+  return false;
+}
+
+/**
+ * Evaluates whether a webhook subscription pattern matches a concrete outbox event type
+ * (resolving canonical <-> legacy aliases bidirectionally).
+ */
+export function matchesWebhookEventPattern(pattern: string, eventType: string): boolean {
+  if (!pattern || !eventType) {
+    return false;
+  }
+  if (pattern === '*') {
+    return true;
+  }
+  const candidates = resolveWebhookEventAliases(eventType);
+  if (candidates.includes(pattern)) {
+    return true;
+  }
+  if (pattern.endsWith('.*')) {
+    const prefix = pattern.slice(0, -2);
+    return (
+      prefix.length > 0 &&
+      candidates.some((candidate) => candidate.startsWith(`${prefix}.`))
+    );
+  }
+  return false;
+}
+
+/**
+ * Returns all subscription patterns that match a concrete outbox event type
+ * (including canonical <-> legacy aliases and entity wildcards for indexed JSONB `@>` matching in the worker relay).
+ */
+export function getMatchingWebhookPatternsForEvent(eventType: string): string[] {
+  const patterns = new Set<string>(['*']);
+  if (!eventType) {
+    return Array.from(patterns);
+  }
+  for (const candidate of resolveWebhookEventAliases(eventType)) {
+    patterns.add(candidate);
+    const dotIdx = candidate.indexOf('.');
+    if (dotIdx > 0) {
+      patterns.add(`${candidate.slice(0, dotIdx)}.*`);
+    }
+  }
+  return Array.from(patterns);
+}

@@ -1,5 +1,6 @@
 import {
   glAccounts,
+  organizations,
   purchaseInvoiceLines,
   purchaseInvoices,
   supplierGroups,
@@ -64,6 +65,7 @@ export class PurchaseInvoiceDraftService {
     const queryDb = outerTx ?? this.db;
     const internalBillNumber = await this.core.generateBillNumber();
 
+    let vendorName: string | null = null;
     let vendorTermType: string | null = null;
     let vendorTermDays: number | null = null;
     let earlyPaymentDiscount: string | null = null;
@@ -72,6 +74,7 @@ export class PurchaseInvoiceDraftService {
     if (dto.vendorId) {
       const vendRows = await queryDb
         .select({
+          vendorName: organizations.name,
           tradingTermsId: suppliers.tradingTermsId,
           groupTradingTermsId: supplierGroups.tradingTermsId,
           earlyPaymentDiscount: suppliers.earlyPaymentDiscount,
@@ -82,6 +85,10 @@ export class PurchaseInvoiceDraftService {
         })
         .from(suppliers)
         .leftJoin(
+          organizations,
+          eq(suppliers.organizationId, organizations.organizationId),
+        )
+        .leftJoin(
           supplierGroups,
           eq(suppliers.supplierGroupId, supplierGroups.supplierGroupId),
         )
@@ -89,6 +96,7 @@ export class PurchaseInvoiceDraftService {
         .limit(1);
 
       if (vendRows.length > 0) {
+        vendorName = vendRows[0].vendorName ?? null;
         const effectiveEarlyPaymentDiscount =
           resolveEffectiveEarlyPaymentDiscount({
             earlyPaymentDiscount: vendRows[0].earlyPaymentDiscount,
@@ -199,6 +207,23 @@ export class PurchaseInvoiceDraftService {
 
         await tx.insert(purchaseInvoiceLines).values(linesToInsert);
       }
+
+      await emitEvent(tx, {
+        entityType: EntityType.PURCHASE_INVOICE,
+        entityId: invoice.invoiceId,
+        eventType: EventType.CREATED,
+        entityDisplayName: invoice.invoiceNumber,
+        payload: {
+          invoiceId: invoice.invoiceId,
+          invoiceNumber: invoice.invoiceNumber,
+          vendorId: dto.vendorId ?? null,
+          vendorName,
+          purchaseOrderId: dto.purchaseOrderId ?? null,
+          totalAmount: String(dto.totalAmount),
+          currency: piCurrencyCode,
+        },
+        actor,
+      });
 
       await emitEvent(tx, {
         entityType: EntityType.PURCHASE_INVOICE,

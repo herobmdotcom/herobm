@@ -3,21 +3,23 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   ChangeStateDto,
   CreatePurchaseOrderDto,
   CreatePurchaseOrderLineDto,
   EmailDocumentDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
   PurchaseOrderLineResponseDto,
   PurchaseOrderResponseDto,
-  PurchaseOrdersControllerEmailDocument201,
+  PurchaseOrdersControllerEmailDocument200,
   PurchaseOrdersControllerFindAll200,
   PurchaseOrdersControllerFindAllParams,
+  PurchaseOrdersControllerFindOneParams,
   PurchaseOrdersControllerFindPendingLinesParams,
   PurchaseOrdersControllerFindReturnableLinesParams,
+  PurchaseOrdersControllerGetSettingsParams,
   PurchasingSettingsResponseDto,
   ReorderPurchaseOrderLinesDto,
   UpdatePurchaseOrderDto,
@@ -35,25 +37,77 @@ export type purchaseOrdersControllerGetSettingsResponse200 = {
   data: PurchasingSettingsResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerGetSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerGetSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerGetSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerGetSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerGetSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerGetSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerGetSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerGetSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerGetSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerGetSettingsResponseSuccess = (purchaseOrdersControllerGetSettingsResponse200) & {
   headers: Headers;
 };
-;
+export type purchaseOrdersControllerGetSettingsResponseError = (purchaseOrdersControllerGetSettingsResponse400 | purchaseOrdersControllerGetSettingsResponse401 | purchaseOrdersControllerGetSettingsResponse403 | purchaseOrdersControllerGetSettingsResponse404 | purchaseOrdersControllerGetSettingsResponse409 | purchaseOrdersControllerGetSettingsResponse412 | purchaseOrdersControllerGetSettingsResponse422 | purchaseOrdersControllerGetSettingsResponse429 | purchaseOrdersControllerGetSettingsResponse500) & {
+  headers: Headers;
+};
 
-export type purchaseOrdersControllerGetSettingsResponse = (purchaseOrdersControllerGetSettingsResponseSuccess)
+export const getPurchaseOrdersControllerGetSettingsUrl = (params?: PurchaseOrdersControllerGetSettingsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getPurchaseOrdersControllerGetSettingsUrl = () => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/purchase-orders/settings`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders/settings?${stringifiedParams}` : `/api/purchase-orders/settings`
 }
 
-export const purchaseOrdersControllerGetSettings = async ( options?: RequestInit): Promise<purchaseOrdersControllerGetSettingsResponse> => {
+export const purchaseOrdersControllerGetSettings = async (params?: PurchaseOrdersControllerGetSettingsParams, options?: RequestInit): Promise<purchaseOrdersControllerGetSettingsResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerGetSettingsResponse>(getPurchaseOrdersControllerGetSettingsUrl(),
+  return customFetch<purchaseOrdersControllerGetSettingsResponseSuccess>(getPurchaseOrdersControllerGetSettingsUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -71,25 +125,70 @@ export type purchaseOrdersControllerUpdateSettingsResponse200 = {
   data: PurchasingSettingsResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerUpdateSettingsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerUpdateSettingsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerUpdateSettingsResponseSuccess = (purchaseOrdersControllerUpdateSettingsResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerUpdateSettingsResponse = (purchaseOrdersControllerUpdateSettingsResponseSuccess)
+export type purchaseOrdersControllerUpdateSettingsResponseError = (purchaseOrdersControllerUpdateSettingsResponse400 | purchaseOrdersControllerUpdateSettingsResponse401 | purchaseOrdersControllerUpdateSettingsResponse403 | purchaseOrdersControllerUpdateSettingsResponse404 | purchaseOrdersControllerUpdateSettingsResponse409 | purchaseOrdersControllerUpdateSettingsResponse412 | purchaseOrdersControllerUpdateSettingsResponse422 | purchaseOrdersControllerUpdateSettingsResponse429 | purchaseOrdersControllerUpdateSettingsResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerUpdateSettingsUrl = () => {
 
 
   
 
-  return `/purchase-orders/settings`
+  return `/api/purchase-orders/settings`
 }
 
-export const purchaseOrdersControllerUpdateSettings = async (updatePurchasingSettingsDto: UpdatePurchasingSettingsDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateSettingsResponse> => {
+export const purchaseOrdersControllerUpdateSettings = async (updatePurchasingSettingsDto: UpdatePurchasingSettingsDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateSettingsResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerUpdateSettingsResponse>(getPurchaseOrdersControllerUpdateSettingsUrl(),
+  return customFetch<purchaseOrdersControllerUpdateSettingsResponseSuccess>(getPurchaseOrdersControllerUpdateSettingsUrl(),
   {      
     ...options,
     method: 'PATCH',
@@ -108,25 +207,70 @@ export type purchaseOrdersControllerCreateResponse201 = {
   data: PurchaseOrderResponseDto
   status: 201
 }
+
+export type purchaseOrdersControllerCreateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerCreateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerCreateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerCreateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerCreateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerCreateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerCreateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerCreateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerCreateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerCreateResponseSuccess = (purchaseOrdersControllerCreateResponse201) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerCreateResponse = (purchaseOrdersControllerCreateResponseSuccess)
+export type purchaseOrdersControllerCreateResponseError = (purchaseOrdersControllerCreateResponse400 | purchaseOrdersControllerCreateResponse401 | purchaseOrdersControllerCreateResponse403 | purchaseOrdersControllerCreateResponse404 | purchaseOrdersControllerCreateResponse409 | purchaseOrdersControllerCreateResponse412 | purchaseOrdersControllerCreateResponse422 | purchaseOrdersControllerCreateResponse429 | purchaseOrdersControllerCreateResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerCreateUrl = () => {
 
 
   
 
-  return `/purchase-orders`
+  return `/api/purchase-orders`
 }
 
-export const purchaseOrdersControllerCreate = async (createPurchaseOrderDto: CreatePurchaseOrderDto, options?: RequestInit): Promise<purchaseOrdersControllerCreateResponse> => {
+export const purchaseOrdersControllerCreate = async (createPurchaseOrderDto: CreatePurchaseOrderDto, options?: RequestInit): Promise<purchaseOrdersControllerCreateResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerCreateResponse>(getPurchaseOrdersControllerCreateUrl(),
+  return customFetch<purchaseOrdersControllerCreateResponseSuccess>(getPurchaseOrdersControllerCreateUrl(),
   {      
     ...options,
     method: 'POST',
@@ -145,13 +289,58 @@ export type purchaseOrdersControllerFindAllResponse200 = {
   data: PurchaseOrdersControllerFindAll200
   status: 200
 }
+
+export type purchaseOrdersControllerFindAllResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerFindAllResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerFindAllResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerFindAllResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerFindAllResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerFindAllResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerFindAllResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerFindAllResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerFindAllResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerFindAllResponseSuccess = (purchaseOrdersControllerFindAllResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerFindAllResponse = (purchaseOrdersControllerFindAllResponseSuccess)
+export type purchaseOrdersControllerFindAllResponseError = (purchaseOrdersControllerFindAllResponse400 | purchaseOrdersControllerFindAllResponse401 | purchaseOrdersControllerFindAllResponse403 | purchaseOrdersControllerFindAllResponse404 | purchaseOrdersControllerFindAllResponse409 | purchaseOrdersControllerFindAllResponse412 | purchaseOrdersControllerFindAllResponse422 | purchaseOrdersControllerFindAllResponse429 | purchaseOrdersControllerFindAllResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerFindAllUrl = (params?: PurchaseOrdersControllerFindAllParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -165,12 +354,12 @@ export const getPurchaseOrdersControllerFindAllUrl = (params?: PurchaseOrdersCon
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/purchase-orders?${stringifiedParams}` : `/purchase-orders`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders?${stringifiedParams}` : `/api/purchase-orders`
 }
 
-export const purchaseOrdersControllerFindAll = async (params?: PurchaseOrdersControllerFindAllParams, options?: RequestInit): Promise<purchaseOrdersControllerFindAllResponse> => {
+export const purchaseOrdersControllerFindAll = async (params?: PurchaseOrdersControllerFindAllParams, options?: RequestInit): Promise<purchaseOrdersControllerFindAllResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerFindAllResponse>(getPurchaseOrdersControllerFindAllUrl(params),
+  return customFetch<purchaseOrdersControllerFindAllResponseSuccess>(getPurchaseOrdersControllerFindAllUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -188,13 +377,58 @@ export type purchaseOrdersControllerFindPendingLinesResponse200 = {
   data: PurchaseOrderLineResponseDto[]
   status: 200
 }
+
+export type purchaseOrdersControllerFindPendingLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerFindPendingLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerFindPendingLinesResponseSuccess = (purchaseOrdersControllerFindPendingLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerFindPendingLinesResponse = (purchaseOrdersControllerFindPendingLinesResponseSuccess)
+export type purchaseOrdersControllerFindPendingLinesResponseError = (purchaseOrdersControllerFindPendingLinesResponse400 | purchaseOrdersControllerFindPendingLinesResponse401 | purchaseOrdersControllerFindPendingLinesResponse403 | purchaseOrdersControllerFindPendingLinesResponse404 | purchaseOrdersControllerFindPendingLinesResponse409 | purchaseOrdersControllerFindPendingLinesResponse412 | purchaseOrdersControllerFindPendingLinesResponse422 | purchaseOrdersControllerFindPendingLinesResponse429 | purchaseOrdersControllerFindPendingLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerFindPendingLinesUrl = (params?: PurchaseOrdersControllerFindPendingLinesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -208,12 +442,12 @@ export const getPurchaseOrdersControllerFindPendingLinesUrl = (params?: Purchase
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/purchase-orders/pending-lines?${stringifiedParams}` : `/purchase-orders/pending-lines`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders/pending-lines?${stringifiedParams}` : `/api/purchase-orders/pending-lines`
 }
 
-export const purchaseOrdersControllerFindPendingLines = async (params?: PurchaseOrdersControllerFindPendingLinesParams, options?: RequestInit): Promise<purchaseOrdersControllerFindPendingLinesResponse> => {
+export const purchaseOrdersControllerFindPendingLines = async (params?: PurchaseOrdersControllerFindPendingLinesParams, options?: RequestInit): Promise<purchaseOrdersControllerFindPendingLinesResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerFindPendingLinesResponse>(getPurchaseOrdersControllerFindPendingLinesUrl(params),
+  return customFetch<purchaseOrdersControllerFindPendingLinesResponseSuccess>(getPurchaseOrdersControllerFindPendingLinesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -231,13 +465,58 @@ export type purchaseOrdersControllerFindReturnableLinesResponse200 = {
   data: PurchaseOrderLineResponseDto[]
   status: 200
 }
+
+export type purchaseOrdersControllerFindReturnableLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerFindReturnableLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerFindReturnableLinesResponseSuccess = (purchaseOrdersControllerFindReturnableLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerFindReturnableLinesResponse = (purchaseOrdersControllerFindReturnableLinesResponseSuccess)
+export type purchaseOrdersControllerFindReturnableLinesResponseError = (purchaseOrdersControllerFindReturnableLinesResponse400 | purchaseOrdersControllerFindReturnableLinesResponse401 | purchaseOrdersControllerFindReturnableLinesResponse403 | purchaseOrdersControllerFindReturnableLinesResponse404 | purchaseOrdersControllerFindReturnableLinesResponse409 | purchaseOrdersControllerFindReturnableLinesResponse412 | purchaseOrdersControllerFindReturnableLinesResponse422 | purchaseOrdersControllerFindReturnableLinesResponse429 | purchaseOrdersControllerFindReturnableLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerFindReturnableLinesUrl = (params: PurchaseOrdersControllerFindReturnableLinesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -251,12 +530,12 @@ export const getPurchaseOrdersControllerFindReturnableLinesUrl = (params: Purcha
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/purchase-orders/returnable-lines?${stringifiedParams}` : `/purchase-orders/returnable-lines`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders/returnable-lines?${stringifiedParams}` : `/api/purchase-orders/returnable-lines`
 }
 
-export const purchaseOrdersControllerFindReturnableLines = async (params: PurchaseOrdersControllerFindReturnableLinesParams, options?: RequestInit): Promise<purchaseOrdersControllerFindReturnableLinesResponse> => {
+export const purchaseOrdersControllerFindReturnableLines = async (params: PurchaseOrdersControllerFindReturnableLinesParams, options?: RequestInit): Promise<purchaseOrdersControllerFindReturnableLinesResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerFindReturnableLinesResponse>(getPurchaseOrdersControllerFindReturnableLinesUrl(params),
+  return customFetch<purchaseOrdersControllerFindReturnableLinesResponseSuccess>(getPurchaseOrdersControllerFindReturnableLinesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -274,26 +553,71 @@ export type purchaseOrdersControllerChangeStateResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerChangeStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerChangeStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerChangeStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerChangeStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerChangeStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerChangeStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerChangeStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerChangeStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerChangeStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerChangeStateResponseSuccess = (purchaseOrdersControllerChangeStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerChangeStateResponse = (purchaseOrdersControllerChangeStateResponseSuccess)
+export type purchaseOrdersControllerChangeStateResponseError = (purchaseOrdersControllerChangeStateResponse400 | purchaseOrdersControllerChangeStateResponse401 | purchaseOrdersControllerChangeStateResponse403 | purchaseOrdersControllerChangeStateResponse404 | purchaseOrdersControllerChangeStateResponse409 | purchaseOrdersControllerChangeStateResponse412 | purchaseOrdersControllerChangeStateResponse422 | purchaseOrdersControllerChangeStateResponse429 | purchaseOrdersControllerChangeStateResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerChangeStateUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/state`
+  return `/api/purchase-orders/${id}/state`
 }
 
 export const purchaseOrdersControllerChangeState = async (id: string,
-    changeStateDto: ChangeStateDto, options?: RequestInit): Promise<purchaseOrdersControllerChangeStateResponse> => {
+    changeStateDto: ChangeStateDto, options?: RequestInit): Promise<purchaseOrdersControllerChangeStateResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerChangeStateResponse>(getPurchaseOrdersControllerChangeStateUrl(id),
+  return customFetch<purchaseOrdersControllerChangeStateResponseSuccess>(getPurchaseOrdersControllerChangeStateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -312,32 +636,75 @@ export type purchaseOrdersControllerArchiveResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerArchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerArchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerArchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerArchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerArchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerArchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerArchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerArchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerArchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerArchiveResponseSuccess = (purchaseOrdersControllerArchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerArchiveResponse = (purchaseOrdersControllerArchiveResponseSuccess)
+export type purchaseOrdersControllerArchiveResponseError = (purchaseOrdersControllerArchiveResponse400 | purchaseOrdersControllerArchiveResponse401 | purchaseOrdersControllerArchiveResponse403 | purchaseOrdersControllerArchiveResponse404 | purchaseOrdersControllerArchiveResponse409 | purchaseOrdersControllerArchiveResponse412 | purchaseOrdersControllerArchiveResponse422 | purchaseOrdersControllerArchiveResponse429 | purchaseOrdersControllerArchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerArchiveUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/archive`
+  return `/api/purchase-orders/${id}/archive`
 }
 
-export const purchaseOrdersControllerArchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<purchaseOrdersControllerArchiveResponse> => {
+export const purchaseOrdersControllerArchive = async (id: string, options?: RequestInit): Promise<purchaseOrdersControllerArchiveResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerArchiveResponse>(getPurchaseOrdersControllerArchiveUrl(id),
+  return customFetch<purchaseOrdersControllerArchiveResponseSuccess>(getPurchaseOrdersControllerArchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -350,32 +717,75 @@ export type purchaseOrdersControllerUnarchiveResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerUnarchiveResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerUnarchiveResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerUnarchiveResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerUnarchiveResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerUnarchiveResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerUnarchiveResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerUnarchiveResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerUnarchiveResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerUnarchiveResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerUnarchiveResponseSuccess = (purchaseOrdersControllerUnarchiveResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerUnarchiveResponse = (purchaseOrdersControllerUnarchiveResponseSuccess)
+export type purchaseOrdersControllerUnarchiveResponseError = (purchaseOrdersControllerUnarchiveResponse400 | purchaseOrdersControllerUnarchiveResponse401 | purchaseOrdersControllerUnarchiveResponse403 | purchaseOrdersControllerUnarchiveResponse404 | purchaseOrdersControllerUnarchiveResponse409 | purchaseOrdersControllerUnarchiveResponse412 | purchaseOrdersControllerUnarchiveResponse422 | purchaseOrdersControllerUnarchiveResponse429 | purchaseOrdersControllerUnarchiveResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerUnarchiveUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/unarchive`
+  return `/api/purchase-orders/${id}/unarchive`
 }
 
-export const purchaseOrdersControllerUnarchive = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<purchaseOrdersControllerUnarchiveResponse> => {
+export const purchaseOrdersControllerUnarchive = async (id: string, options?: RequestInit): Promise<purchaseOrdersControllerUnarchiveResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerUnarchiveResponse>(getPurchaseOrdersControllerUnarchiveUrl(id),
+  return customFetch<purchaseOrdersControllerUnarchiveResponseSuccess>(getPurchaseOrdersControllerUnarchiveUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -388,26 +798,71 @@ export type purchaseOrdersControllerAddLineResponse201 = {
   data: PurchaseOrderResponseDto
   status: 201
 }
+
+export type purchaseOrdersControllerAddLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerAddLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerAddLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerAddLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerAddLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerAddLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerAddLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerAddLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerAddLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerAddLineResponseSuccess = (purchaseOrdersControllerAddLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerAddLineResponse = (purchaseOrdersControllerAddLineResponseSuccess)
+export type purchaseOrdersControllerAddLineResponseError = (purchaseOrdersControllerAddLineResponse400 | purchaseOrdersControllerAddLineResponse401 | purchaseOrdersControllerAddLineResponse403 | purchaseOrdersControllerAddLineResponse404 | purchaseOrdersControllerAddLineResponse409 | purchaseOrdersControllerAddLineResponse412 | purchaseOrdersControllerAddLineResponse422 | purchaseOrdersControllerAddLineResponse429 | purchaseOrdersControllerAddLineResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerAddLineUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/lines`
+  return `/api/purchase-orders/${id}/lines`
 }
 
 export const purchaseOrdersControllerAddLine = async (id: string,
-    createPurchaseOrderLineDto: CreatePurchaseOrderLineDto, options?: RequestInit): Promise<purchaseOrdersControllerAddLineResponse> => {
+    createPurchaseOrderLineDto: CreatePurchaseOrderLineDto, options?: RequestInit): Promise<purchaseOrdersControllerAddLineResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerAddLineResponse>(getPurchaseOrdersControllerAddLineUrl(id),
+  return customFetch<purchaseOrdersControllerAddLineResponseSuccess>(getPurchaseOrdersControllerAddLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -426,26 +881,71 @@ export type purchaseOrdersControllerReorderLinesResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerReorderLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerReorderLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerReorderLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerReorderLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerReorderLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerReorderLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerReorderLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerReorderLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerReorderLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerReorderLinesResponseSuccess = (purchaseOrdersControllerReorderLinesResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerReorderLinesResponse = (purchaseOrdersControllerReorderLinesResponseSuccess)
+export type purchaseOrdersControllerReorderLinesResponseError = (purchaseOrdersControllerReorderLinesResponse400 | purchaseOrdersControllerReorderLinesResponse401 | purchaseOrdersControllerReorderLinesResponse403 | purchaseOrdersControllerReorderLinesResponse404 | purchaseOrdersControllerReorderLinesResponse409 | purchaseOrdersControllerReorderLinesResponse412 | purchaseOrdersControllerReorderLinesResponse422 | purchaseOrdersControllerReorderLinesResponse429 | purchaseOrdersControllerReorderLinesResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerReorderLinesUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/lines/reorder`
+  return `/api/purchase-orders/${id}/lines/reorder`
 }
 
 export const purchaseOrdersControllerReorderLines = async (id: string,
-    reorderPurchaseOrderLinesDto: ReorderPurchaseOrderLinesDto, options?: RequestInit): Promise<purchaseOrdersControllerReorderLinesResponse> => {
+    reorderPurchaseOrderLinesDto: ReorderPurchaseOrderLinesDto, options?: RequestInit): Promise<purchaseOrdersControllerReorderLinesResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerReorderLinesResponse>(getPurchaseOrdersControllerReorderLinesUrl(id),
+  return customFetch<purchaseOrdersControllerReorderLinesResponseSuccess>(getPurchaseOrdersControllerReorderLinesUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -464,13 +964,58 @@ export type purchaseOrdersControllerUpdateLineResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerUpdateLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerUpdateLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerUpdateLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerUpdateLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerUpdateLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerUpdateLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerUpdateLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerUpdateLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerUpdateLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerUpdateLineResponseSuccess = (purchaseOrdersControllerUpdateLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerUpdateLineResponse = (purchaseOrdersControllerUpdateLineResponseSuccess)
+export type purchaseOrdersControllerUpdateLineResponseError = (purchaseOrdersControllerUpdateLineResponse400 | purchaseOrdersControllerUpdateLineResponse401 | purchaseOrdersControllerUpdateLineResponse403 | purchaseOrdersControllerUpdateLineResponse404 | purchaseOrdersControllerUpdateLineResponse409 | purchaseOrdersControllerUpdateLineResponse412 | purchaseOrdersControllerUpdateLineResponse422 | purchaseOrdersControllerUpdateLineResponse429 | purchaseOrdersControllerUpdateLineResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerUpdateLineUrl = (id: string,
     lineId: string,) => {
@@ -478,14 +1023,14 @@ export const getPurchaseOrdersControllerUpdateLineUrl = (id: string,
 
   
 
-  return `/purchase-orders/${id}/lines/${lineId}`
+  return `/api/purchase-orders/${id}/lines/${lineId}`
 }
 
 export const purchaseOrdersControllerUpdateLine = async (id: string,
     lineId: string,
-    updatePurchaseOrderLineDto: UpdatePurchaseOrderLineDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateLineResponse> => {
+    updatePurchaseOrderLineDto: UpdatePurchaseOrderLineDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateLineResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerUpdateLineResponse>(getPurchaseOrdersControllerUpdateLineUrl(id,lineId),
+  return customFetch<purchaseOrdersControllerUpdateLineResponseSuccess>(getPurchaseOrdersControllerUpdateLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -504,13 +1049,58 @@ export type purchaseOrdersControllerRemoveLineResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerRemoveLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerRemoveLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerRemoveLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerRemoveLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerRemoveLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerRemoveLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerRemoveLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerRemoveLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerRemoveLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerRemoveLineResponseSuccess = (purchaseOrdersControllerRemoveLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerRemoveLineResponse = (purchaseOrdersControllerRemoveLineResponseSuccess)
+export type purchaseOrdersControllerRemoveLineResponseError = (purchaseOrdersControllerRemoveLineResponse400 | purchaseOrdersControllerRemoveLineResponse401 | purchaseOrdersControllerRemoveLineResponse403 | purchaseOrdersControllerRemoveLineResponse404 | purchaseOrdersControllerRemoveLineResponse409 | purchaseOrdersControllerRemoveLineResponse412 | purchaseOrdersControllerRemoveLineResponse422 | purchaseOrdersControllerRemoveLineResponse429 | purchaseOrdersControllerRemoveLineResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerRemoveLineUrl = (id: string,
     lineId: string,) => {
@@ -518,13 +1108,13 @@ export const getPurchaseOrdersControllerRemoveLineUrl = (id: string,
 
   
 
-  return `/purchase-orders/${id}/lines/${lineId}`
+  return `/api/purchase-orders/${id}/lines/${lineId}`
 }
 
 export const purchaseOrdersControllerRemoveLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<purchaseOrdersControllerRemoveLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<purchaseOrdersControllerRemoveLineResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerRemoveLineResponse>(getPurchaseOrdersControllerRemoveLineUrl(id,lineId),
+  return customFetch<purchaseOrdersControllerRemoveLineResponseSuccess>(getPurchaseOrdersControllerRemoveLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -542,25 +1132,79 @@ export type purchaseOrdersControllerFindOneResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerFindOneResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerFindOneResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerFindOneResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerFindOneResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerFindOneResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerFindOneResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerFindOneResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerFindOneResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerFindOneResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerFindOneResponseSuccess = (purchaseOrdersControllerFindOneResponse200) & {
   headers: Headers;
 };
-;
+export type purchaseOrdersControllerFindOneResponseError = (purchaseOrdersControllerFindOneResponse400 | purchaseOrdersControllerFindOneResponse401 | purchaseOrdersControllerFindOneResponse403 | purchaseOrdersControllerFindOneResponse404 | purchaseOrdersControllerFindOneResponse409 | purchaseOrdersControllerFindOneResponse412 | purchaseOrdersControllerFindOneResponse422 | purchaseOrdersControllerFindOneResponse429 | purchaseOrdersControllerFindOneResponse500) & {
+  headers: Headers;
+};
 
-export type purchaseOrdersControllerFindOneResponse = (purchaseOrdersControllerFindOneResponseSuccess)
+export const getPurchaseOrdersControllerFindOneUrl = (id: string,
+    params?: PurchaseOrdersControllerFindOneParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getPurchaseOrdersControllerFindOneUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/purchase-orders/${id}`
+  return stringifiedParams.length > 0 ? `/api/purchase-orders/${id}?${stringifiedParams}` : `/api/purchase-orders/${id}`
 }
 
-export const purchaseOrdersControllerFindOne = async (id: string, options?: RequestInit): Promise<purchaseOrdersControllerFindOneResponse> => {
+export const purchaseOrdersControllerFindOne = async (id: string,
+    params?: PurchaseOrdersControllerFindOneParams, options?: RequestInit): Promise<purchaseOrdersControllerFindOneResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerFindOneResponse>(getPurchaseOrdersControllerFindOneUrl(id),
+  return customFetch<purchaseOrdersControllerFindOneResponseSuccess>(getPurchaseOrdersControllerFindOneUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -578,26 +1222,71 @@ export type purchaseOrdersControllerUpdateResponse200 = {
   data: PurchaseOrderResponseDto
   status: 200
 }
+
+export type purchaseOrdersControllerUpdateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerUpdateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerUpdateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerUpdateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerUpdateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerUpdateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerUpdateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerUpdateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerUpdateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type purchaseOrdersControllerUpdateResponseSuccess = (purchaseOrdersControllerUpdateResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerUpdateResponse = (purchaseOrdersControllerUpdateResponseSuccess)
+export type purchaseOrdersControllerUpdateResponseError = (purchaseOrdersControllerUpdateResponse400 | purchaseOrdersControllerUpdateResponse401 | purchaseOrdersControllerUpdateResponse403 | purchaseOrdersControllerUpdateResponse404 | purchaseOrdersControllerUpdateResponse409 | purchaseOrdersControllerUpdateResponse412 | purchaseOrdersControllerUpdateResponse422 | purchaseOrdersControllerUpdateResponse429 | purchaseOrdersControllerUpdateResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerUpdateUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}`
+  return `/api/purchase-orders/${id}`
 }
 
 export const purchaseOrdersControllerUpdate = async (id: string,
-    updatePurchaseOrderDto: UpdatePurchaseOrderDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateResponse> => {
+    updatePurchaseOrderDto: UpdatePurchaseOrderDto, options?: RequestInit): Promise<purchaseOrdersControllerUpdateResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerUpdateResponse>(getPurchaseOrdersControllerUpdateUrl(id),
+  return customFetch<purchaseOrdersControllerUpdateResponseSuccess>(getPurchaseOrdersControllerUpdateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -612,30 +1301,75 @@ export const purchaseOrdersControllerUpdate = async (id: string,
  * Generates a Purchase Order PDF and queues it to be emailed to the supplier.
  * @summary Email Purchase Order Document
  */
-export type purchaseOrdersControllerEmailDocumentResponse201 = {
-  data: PurchaseOrdersControllerEmailDocument201
-  status: 201
+export type purchaseOrdersControllerEmailDocumentResponse200 = {
+  data: PurchaseOrdersControllerEmailDocument200
+  status: 200
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type purchaseOrdersControllerEmailDocumentResponse500 = {
+  data: ErrorResponseDto
+  status: 500
 }
     
-export type purchaseOrdersControllerEmailDocumentResponseSuccess = (purchaseOrdersControllerEmailDocumentResponse201) & {
+export type purchaseOrdersControllerEmailDocumentResponseSuccess = (purchaseOrdersControllerEmailDocumentResponse200) & {
   headers: Headers;
 };
-;
-
-export type purchaseOrdersControllerEmailDocumentResponse = (purchaseOrdersControllerEmailDocumentResponseSuccess)
+export type purchaseOrdersControllerEmailDocumentResponseError = (purchaseOrdersControllerEmailDocumentResponse400 | purchaseOrdersControllerEmailDocumentResponse401 | purchaseOrdersControllerEmailDocumentResponse403 | purchaseOrdersControllerEmailDocumentResponse404 | purchaseOrdersControllerEmailDocumentResponse409 | purchaseOrdersControllerEmailDocumentResponse412 | purchaseOrdersControllerEmailDocumentResponse422 | purchaseOrdersControllerEmailDocumentResponse429 | purchaseOrdersControllerEmailDocumentResponse500) & {
+  headers: Headers;
+};
 
 export const getPurchaseOrdersControllerEmailDocumentUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-orders/${id}/email-document`
+  return `/api/purchase-orders/${id}/email-document`
 }
 
 export const purchaseOrdersControllerEmailDocument = async (id: string,
-    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<purchaseOrdersControllerEmailDocumentResponse> => {
+    emailDocumentDto: EmailDocumentDto, options?: RequestInit): Promise<purchaseOrdersControllerEmailDocumentResponseSuccess> => {
   
-  return customFetch<purchaseOrdersControllerEmailDocumentResponse>(getPurchaseOrdersControllerEmailDocumentUrl(id),
+  return customFetch<purchaseOrdersControllerEmailDocumentResponseSuccess>(getPurchaseOrdersControllerEmailDocumentUrl(id),
   {      
     ...options,
     method: 'POST',

@@ -40,11 +40,11 @@ export default function DetailTabGrid<T>({
                     {loading ? '...' : rowCount.toLocaleString()}
                   </span>
                 </div>
-                <div className="w-full sm:w-auto sm:flex-1 sm:ml-4 sm:max-w-md">
+                <div className="w-full sm:w-auto sm:flex-1 sm:ml-4 sm:max-w-md print-hidden">
                   {searchInput}
                 </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0 justify-end">
+              <div className="flex items-center gap-3 shrink-0 justify-end print-hidden">
                 {optionsButton}
                 {headerActions}
               </div>

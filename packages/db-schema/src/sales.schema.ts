@@ -83,6 +83,11 @@ export const salesOrders = herobmCore.table(
     }),
     creditHoldOverrideBy: text('credit_hold_override_by'),
     creditHoldOverrideReason: text('credit_hold_override_reason'),
+    discountLimitOverrideAt: timestamp('discount_limit_override_at', {
+      withTimezone: true,
+    }),
+    discountLimitOverrideBy: text('discount_limit_override_by'),
+    discountLimitOverrideReason: text('discount_limit_override_reason'),
     opportunityId: uuid('opportunity_id').references(
       () => opportunities.opportunityId,
     ),

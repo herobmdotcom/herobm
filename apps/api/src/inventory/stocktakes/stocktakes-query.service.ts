@@ -7,14 +7,22 @@ import {
   stocktakes,
   zones,
 } from '@herobm/db-schema';
-import { STOCKTAKE_STATE, type StocktakeState } from '@herobm/shared';
+import { STOCKTAKE_STATE } from '@herobm/shared';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorString,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../../common/pagination';
+import {
+  StocktakeCountsQueryDto,
+  StocktakeLinesQueryDto,
+  StocktakeListQueryDto,
+} from './dto';
 import type { DrizzleDB } from '../../drizzle/drizzle.module';
 import { DRIZZLE } from '../../drizzle/drizzle.module';
 
@@ -22,14 +30,13 @@ import { DRIZZLE } from '../../drizzle/drizzle.module';
 export class StocktakesQueryService {
   constructor(@Inject(DRIZZLE) private db: DrizzleDB) {}
 
-  async findAll(
-    query: PaginationQuery & {
-      locationId?: string;
-      stateCode?: StocktakeState;
-    },
-  ) {
-    const { page, limit, cursor, direction, searchTerm } =
-      parsePagination(query);
+  async findAll(query: StocktakeListQueryDto) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      createdOn: assertValidIsoTimestamp,
+      stocktakeId: assertValidUuid,
+    });
 
     const conditions = [];
 
@@ -61,6 +68,7 @@ export class StocktakesQueryService {
     let qb = this.db
       .select({
         stocktake: stocktakes,
+        createdOnCursor: sql<string>`to_char(${stocktakes.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         locationCode: locations.code,
         locationName: locations.name,
         totalLines: sql<number>`count(${stocktakeLines.stocktakeLineId})::int`,
@@ -87,15 +95,16 @@ export class StocktakesQueryService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as { createdOn: string; stocktakeId: string } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
+        const cursorTs = sql`${c.createdOn}::timestamptz`;
         const cursorCond = or(
-          sql`${stocktakes.createdOn} ${op} ${new Date(c.createdOn)}`,
+          sql`${stocktakes.createdOn} ${op} ${cursorTs}`,
           and(
-            sql`${stocktakes.createdOn} = ${new Date(c.createdOn)}`,
+            sql`${stocktakes.createdOn} = ${cursorTs}`,
             sql`${stocktakes.stocktakeId} ${idOp} ${c.stocktakeId}`,
           ),
         );
@@ -110,9 +119,11 @@ export class StocktakesQueryService {
         );
       },
       encodeRow: (row) => ({
-        createdOn: row.stocktake.createdOn
-          ? new Date(row.stocktake.createdOn).toISOString()
-          : new Date().toISOString(),
+        createdOn:
+          row.createdOnCursor ??
+          (row.stocktake.createdOn
+            ? new Date(row.stocktake.createdOn).toISOString()
+            : new Date().toISOString()),
         stocktakeId: row.stocktake.stocktakeId,
       }),
     });
@@ -163,7 +174,6 @@ export class StocktakesQueryService {
     return {
       data,
       total,
-      page,
       limit,
       nextCursor,
       prevCursor,
@@ -236,17 +246,14 @@ export class StocktakesQueryService {
     };
   }
 
-  async findLines(
-    id: string,
-    query: PaginationQuery & {
-      binId?: string;
-      zoneCode?: string;
-      status?: string; // 'all' | 'counted' | 'uncounted' | 'discrepancies' | 'match'
-      isUnlisted?: boolean;
-    },
-  ) {
-    const { page, limit, cursor, direction, searchTerm } =
-      parsePagination(query);
+  async findLines(id: string, query: StocktakeLinesQueryDto) {
+    const { limit, cursor, direction, searchTerm } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      binNumber: assertValidCursorString,
+      productNumber: assertValidCursorString,
+      lineId: assertValidUuid,
+    });
 
     const [stocktake] = await this.db
       .select({
@@ -270,8 +277,16 @@ export class StocktakesQueryService {
     if (query.zoneCode && query.zoneCode !== 'all') {
       conditions.push(ilike(zones.code, query.zoneCode));
     }
-    if (query.isUnlisted !== undefined) {
-      conditions.push(eq(stocktakeLines.isUnlisted, query.isUnlisted));
+    if (
+      query.isUnlisted !== undefined &&
+      query.isUnlisted !== null &&
+      (query.isUnlisted as unknown) !== ''
+    ) {
+      const isUnlisted =
+        typeof query.isUnlisted === 'string'
+          ? query.isUnlisted === 'true'
+          : Boolean(query.isUnlisted);
+      conditions.push(eq(stocktakeLines.isUnlisted, isUnlisted));
     }
     if (searchTerm) {
       conditions.push(
@@ -284,11 +299,12 @@ export class StocktakesQueryService {
       );
     }
 
-    if (query.status === 'uncounted') {
+    const lineState = query.state || query.status;
+    if (lineState === 'uncounted') {
       conditions.push(sql`${stocktakeLines.countedQuantity} is null`);
-    } else if (query.status === 'counted') {
+    } else if (lineState === 'counted') {
       conditions.push(sql`${stocktakeLines.countedQuantity} is not null`);
-    } else if (query.status === 'discrepancies') {
+    } else if (lineState === 'discrepancies') {
       conditions.push(
         and(
           sql`${stocktakeLines.countedQuantity} is not null`,
@@ -298,7 +314,7 @@ export class StocktakesQueryService {
           ),
         )!,
       );
-    } else if (query.status === 'match') {
+    } else if (lineState === 'match') {
       conditions.push(
         and(
           sql`${stocktakeLines.countedQuantity} is not null`,
@@ -306,14 +322,14 @@ export class StocktakesQueryService {
           eq(stocktakeLines.isUnlisted, false),
         )!,
       );
-    } else if (query.status === 'surplus') {
+    } else if (lineState === 'surplus') {
       conditions.push(
         and(
           sql`${stocktakeLines.countedQuantity} is not null`,
           sql`${stocktakeLines.countedQuantity}::numeric > ${stocktakeLines.expectedQuantity}::numeric`,
         )!,
       );
-    } else if (query.status === 'shortage') {
+    } else if (lineState === 'shortage') {
       conditions.push(
         and(
           sql`${stocktakeLines.countedQuantity} is not null`,
@@ -361,11 +377,7 @@ export class StocktakesQueryService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        binNumber: string;
-        productNumber: string;
-        lineId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`>` : sql`<`;
@@ -452,21 +464,18 @@ export class StocktakesQueryService {
     return {
       data,
       total,
-      page,
       limit,
       nextCursor,
       prevCursor,
     };
   }
 
-  async findCounts(
-    id: string,
-    query: PaginationQuery & {
-      lineId?: string;
-      binId?: string;
-    },
-  ) {
-    const { page, limit, cursor, direction } = parsePagination(query);
+  async findCounts(id: string, query: StocktakeCountsQueryDto) {
+    const { limit, cursor, direction } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      countedAt: assertValidIsoTimestamp,
+      countId: assertValidUuid,
+    });
 
     const conditions = [eq(stocktakeCounts.stocktakeId, id)];
 
@@ -475,6 +484,9 @@ export class StocktakesQueryService {
     }
     if (query.binId) {
       conditions.push(eq(stocktakeCounts.binId, query.binId));
+    }
+    if (query.productId) {
+      conditions.push(eq(stocktakeCounts.productId, query.productId));
     }
 
     const whereClause = and(...conditions);
@@ -488,6 +500,7 @@ export class StocktakesQueryService {
     let qb = this.db
       .select({
         count: stocktakeCounts,
+        countedAtCursor: sql<string>`to_char(${stocktakeCounts.countedAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         productNumber: products.productNumber,
         productName: products.name,
         binNumber: bins.binNumber,
@@ -508,18 +521,16 @@ export class StocktakesQueryService {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        countedAt: string;
-        countId: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction,
       applyWhere: (q, c, dir) => {
         const op = dir === 'next' ? sql`<` : sql`>`;
         const idOp = dir === 'next' ? sql`>` : sql`<`;
+        const cursorTs = sql`${c.countedAt}::timestamptz`;
         const cursorCond = or(
-          sql`${stocktakeCounts.countedAt} ${op} ${new Date(c.countedAt)}`,
+          sql`${stocktakeCounts.countedAt} ${op} ${cursorTs}`,
           and(
-            sql`${stocktakeCounts.countedAt} = ${new Date(c.countedAt)}`,
+            sql`${stocktakeCounts.countedAt} = ${cursorTs}`,
             sql`${stocktakeCounts.stocktakeCountId} ${idOp} ${c.countId}`,
           ),
         );
@@ -534,9 +545,11 @@ export class StocktakesQueryService {
         );
       },
       encodeRow: (row) => ({
-        countedAt: row.count.countedAt
-          ? new Date(row.count.countedAt).toISOString()
-          : new Date().toISOString(),
+        countedAt:
+          row.countedAtCursor ??
+          (row.count.countedAt
+            ? new Date(row.count.countedAt).toISOString()
+            : new Date().toISOString()),
         countId: row.count.stocktakeCountId,
       }),
     });
@@ -560,7 +573,6 @@ export class StocktakesQueryService {
     return {
       data,
       total,
-      page,
       limit,
       nextCursor,
       prevCursor,

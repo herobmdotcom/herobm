@@ -70,6 +70,7 @@ describe('AbrProvider', () => {
 
       expect(globalFetchMock).toHaveBeenCalledWith(
         'https://abr.business.gov.au/json/AbnDetails.aspx?abn=51824753556&guid=test-guid&callback=callback',
+        expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
       expect(result).toEqual({
         isValid: true,

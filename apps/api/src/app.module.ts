@@ -56,6 +56,10 @@ import { UserSettingsModule } from './user-settings/user-settings.module';
 
 import { EnvModule } from './common/config/env.module';
 import { ReadOnlyGuard } from './common/guards/read-only.guard';
+import { IdempotencyInterceptor } from './common/idempotency/idempotency.interceptor';
+import { IdempotencyService } from './common/idempotency/idempotency.service';
+import { FieldMaskInterceptor } from './common/interceptors/field-mask.interceptor';
+import { TransitionsIncludeInterceptor } from './common/interceptors/transitions-include.interceptor';
 
 @Module({
   imports: [
@@ -120,7 +124,11 @@ import { ReadOnlyGuard } from './common/guards/read-only.guard';
     ...extensionModules,
   ],
   providers: [
+    IdempotencyService,
     { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: FieldMaskInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: TransitionsIncludeInterceptor },
     { provide: APP_GUARD, useClass: ApiThrottlerGuard },
     { provide: APP_GUARD, useClass: ReadOnlyGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

@@ -4,24 +4,24 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   Query,
   Res,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBody,
   ApiConsumes,
-  ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
@@ -43,33 +43,34 @@ import {
 } from './setup.dto';
 import { SetupService } from './setup.service';
 
-@ApiTags('System')
+@ApiTags('Setup')
 @Controller('setup')
 @CasbinResource(SystemResource.IMPORT)
-@UseGuards(ThrottlerGuard)
 export class SetupController {
   constructor(private readonly setupService: SetupService) {}
 
   @Post('test-abm')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: TestAbmConnectionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Test ABM Connection',
     description: 'Tests connectivity to the legacy ABM database.',
   })
-  @ApiCreatedResponse({ type: TestConnectionResultDto })
+  @ApiOkResponse({ type: TestConnectionResultDto })
   async testAbm(@Body() dto: TestAbmConnectionDto) {
     return this.setupService.testAbmConnection(dto);
   }
 
   @Post('test-odoo')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: TestOdooConnectionDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Test Odoo Connection',
     description: 'Tests connectivity to the legacy Odoo database.',
   })
-  @ApiCreatedResponse({ type: TestConnectionResultDto })
+  @ApiOkResponse({ type: TestConnectionResultDto })
   async testOdoo(@Body() dto: TestOdooConnectionDto) {
     return this.setupService.testOdooConnection(dto);
   }
@@ -97,13 +98,14 @@ export class SetupController {
   }
 
   @Post('execute-elt')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: ExecuteEltDto })
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Execute ELT Job',
     description: 'Triggers a data extraction and load pipeline job.',
   })
-  @ApiCreatedResponse({ type: JobResultDto })
+  @ApiOkResponse({ type: JobResultDto })
   async executeElt(@Body() dto: ExecuteEltDto) {
     return this.setupService.executeElt(dto);
   }
@@ -203,14 +205,17 @@ export class SetupController {
   }
 
   @Post('execute-csv')
-  @UseInterceptors(FileInterceptor('file'))
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
+  @ApiOkResponse({ type: JobResultDto })
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 25 * 1024 * 1024 } }),
+  )
   @ApiOperation({
     summary: 'Execute CSV Import',
     description: 'Uploads and processes a CSV file for data import.',
   })
   @ApiConsumes('multipart/form-data')
-  @ApiCreatedResponse({ type: JobResultDto })
   @ApiBody({
     schema: {
       type: 'object',

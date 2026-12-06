@@ -1,6 +1,5 @@
 import { SystemResource } from '@herobm/shared';
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -18,7 +17,10 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
+import type { JwtUser } from '../auth/auth-user.decorator';
+import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
 import { DiscountMatrixService } from './discount-matrix.service';
 import {
   CreateDiscountMatrixDto,
@@ -28,9 +30,7 @@ import {
   UpdateDiscountMatrixDto,
 } from './dto';
 
-import { ApiFieldMask } from '../common/decorators/api-field-mask.decorator';
-
-@ApiTags('System')
+@ApiTags('Settings')
 @ApiBearerAuth()
 @Controller('discount-matrix')
 @CasbinResource(SystemResource.SETTINGS)
@@ -41,6 +41,8 @@ export class DiscountMatrixController {
    * List discount rules, filtered by query params.
    * GET /api/discount-matrix?customerGroupId=...
    * GET /api/discount-matrix?customerId=...
+   * GET /api/discount-matrix?productGroupId=...
+   * GET /api/discount-matrix?ownerType=customer|account_group|global
    */
   @Get()
   @CasbinAction('read')
@@ -52,11 +54,13 @@ export class DiscountMatrixController {
   @ApiFieldMask()
   @ApiQuery({ name: 'customerGroupId', required: false })
   @ApiQuery({ name: 'customerId', required: false })
+  @ApiQuery({ name: 'productGroupId', required: false })
   @ApiQuery({ name: 'ownerType', required: false })
   async list(
     @Query('customerGroupId') customerGroupId?: string,
     @Query('customerId') customerId?: string,
-    @Query('ownerType') ownerType?: 'customer' | 'account_group',
+    @Query('productGroupId') productGroupId?: string,
+    @Query('ownerType') ownerType?: 'customer' | 'account_group' | 'global',
   ) {
     if (customerGroupId) {
       return this.service.findByAccountGroup(customerGroupId);
@@ -64,18 +68,24 @@ export class DiscountMatrixController {
     if (customerId) {
       return this.service.findByAccount(customerId);
     }
+    if (productGroupId) {
+      return this.service.findByProductGroup(productGroupId);
+    }
     if (ownerType === 'account_group') {
       return this.service.findAllAccountGroupRules();
     }
     if (ownerType === 'customer') {
       return this.service.findAllAccountRules();
     }
+    if (ownerType === 'global') {
+      return this.service.findAllGlobalRules();
+    }
     return this.service.findAll();
   }
 
   /**
    * Get the fully resolved discount rules for a specific customer
-   * (includes customer-level AND group-level rules, tagged with ownerType).
+   * (includes customer-level, customer-group-level, and global/product-group rules).
    * GET /api/discount-matrix/resolve?customerId=...&customerGroupId=...
    */
   @Get('resolve')
@@ -83,19 +93,17 @@ export class DiscountMatrixController {
   @ApiOperation({
     summary: 'Resolve Rules',
     description:
-      'Retrieve the fully resolved discount rules for a specific customer.',
+      'Retrieve the fully resolved discount rules (defaults and caps) for a specific customer or globally.',
   })
   @ApiOkResponse({ type: [ResolveDiscountRuleDto] })
+  @ApiQuery({ name: 'customerId', required: false })
   @ApiQuery({ name: 'customerGroupId', required: false })
   async resolve(
-    @Query('customerId') customerId: string,
+    @Query('customerId') customerId?: string,
     @Query('customerGroupId') customerGroupId?: string,
   ) {
-    if (!customerId) {
-      throw new BadRequestException('customerId query parameter is required.');
-    }
     return this.service.resolveRulesForAccount(
-      customerId,
+      customerId || null,
       customerGroupId || null,
     );
   }
@@ -104,11 +112,14 @@ export class DiscountMatrixController {
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Create Rule',
-    description: 'Add a new discount rule to the matrix.',
+    description: 'Add a new default and/or max discount rule to the matrix.',
   })
   @ApiCreatedResponse({ type: DiscountMatrixResponseDto })
-  async create(@Body() dto: CreateDiscountMatrixDto) {
-    return this.service.create(dto);
+  async create(
+    @Body() dto: CreateDiscountMatrixDto,
+    @AuthUser() user?: JwtUser,
+  ) {
+    return this.service.create(dto, user?.username || 'system');
   }
 
   @Patch(':id')
@@ -118,8 +129,12 @@ export class DiscountMatrixController {
     description: 'Modify an existing discount rule.',
   })
   @ApiOkResponse({ type: DiscountMatrixResponseDto })
-  async update(@Param('id') id: string, @Body() dto: UpdateDiscountMatrixDto) {
-    return this.service.update(id, dto);
+  async update(
+    @Param('id') id: string,
+    @Body() dto: UpdateDiscountMatrixDto,
+    @AuthUser() user?: JwtUser,
+  ) {
+    return this.service.update(id, dto, user?.username || 'system');
   }
 
   @Delete(':id')
@@ -129,7 +144,7 @@ export class DiscountMatrixController {
     description: 'Remove a discount rule from the matrix.',
   })
   @ApiOkResponse({ type: DeleteDiscountMatrixResponseDto })
-  async delete(@Param('id') id: string) {
-    return this.service.delete(id);
+  async delete(@Param('id') id: string, @AuthUser() user?: JwtUser) {
+    return this.service.delete(id, user?.username || 'system');
   }
 }

@@ -10,7 +10,6 @@ routes:
   - "/inventory/stocktakes"
   - "/inventory/stocktakes/:id"
   - "/inventory/stocktakes/:id/count"
-  - "/inventory/stocktake"
 tags: ["stocktake", "cycle-count", "inventory", "audit", "blind-count", "discrepancy", "reconciliation", "variance", "barcode", "warehouse"]
 fields:
   stocktake_number:

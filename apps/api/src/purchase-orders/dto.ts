@@ -1,7 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsInt,
   IsNotEmpty,
   IsNumberString,
@@ -9,10 +10,111 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
 import { IsPercentage } from '../common/validators/is-percentage.decorator';
+
+export class PurchaseOrderListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived purchase orders',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
+  @ApiPropertyOptional({
+    type: String,
+    oneOf: [{ type: 'number' }, { type: 'string', enum: ['mtd'] }],
+    description: 'Lookback window in days or "mtd" for month-to-date',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value === 'string' && value.toLowerCase() === 'mtd')
+      return 'mtd';
+    const num = Number(value);
+    return Number.isNaN(num) ? value : num;
+  })
+  days?: number | string;
+
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by supplier ID' })
+  @IsOptional()
+  @IsUUID()
+  supplierId?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for supplierId',
+  })
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by product ID' })
+  @IsOptional()
+  @IsUUID()
+  productId?: string;
+}
+
+export class PurchaseReturnListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({ description: 'Filter by state code(s)' })
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for state',
+  })
+  @IsOptional()
+  @IsString()
+  stateCode?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for q',
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @ApiPropertyOptional({
+    description: 'Filter to shipped returns without a debit note',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  requireDebitNote?: boolean;
+
+  @ApiPropertyOptional({ description: 'Filter by supplier ID' })
+  @IsOptional()
+  @IsUUID()
+  supplierId?: string;
+
+  @ApiPropertyOptional({
+    deprecated: true,
+    description: 'Deprecated alias for supplierId',
+  })
+  @IsOptional()
+  @IsUUID()
+  vendorId?: string;
+}
 
 // ── PO Line DTOs ──
 
@@ -276,33 +378,70 @@ export class PurchaseOrderLineResponseDto {
   supplierPartNumber?: string | null;
 }
 
-export class EmptyBodyDto {}
 export class ChangeStateDto {
   @IsString()
   stateCode: string;
 }
 
 export class PurchaseReturnLineResponseDto {
+  @ApiProperty()
   returnLineId!: string;
+  @ApiProperty()
   returnId!: string;
+  @ApiProperty()
   purchaseOrderLineId!: string;
+  @ApiProperty()
   quantityReturned!: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
   reason?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
   returnFee?: string | null;
 }
 
 export class PurchaseReturnResponseDto {
+  @ApiProperty()
   returnId!: string;
+  @ApiProperty()
   returnNumber!: string;
+  @ApiProperty()
   purchaseOrderId!: string;
+  @ApiProperty()
   stateCode!: string;
+  @ApiPropertyOptional({ type: String, nullable: true })
   notes?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
   createdBy?: string | null;
+  @ApiPropertyOptional({ type: Date, nullable: true })
   createdOn?: Date | null;
+  @ApiPropertyOptional({ type: Date, nullable: true })
   modifiedOn?: Date | null;
+  @ApiPropertyOptional({ type: () => [PurchaseReturnLineResponseDto] })
   lines?: PurchaseReturnLineResponseDto[];
+  @ApiPropertyOptional({ type: [Object] })
   shipments?: Record<string, unknown>[];
+  @ApiPropertyOptional({ type: [Object] })
   shipmentLines?: Record<string, unknown>[];
+}
+
+export class GlobalPurchaseReturnDto extends PurchaseReturnResponseDto {
+  @ApiPropertyOptional({ type: String, nullable: true })
+  orderNumber?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  vendorName?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  vendorId?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  vendorCode?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  currencyCode?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  debitNoteId?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  debitNoteNumber?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  debitNoteState?: string | null;
+  @ApiPropertyOptional({ type: String, nullable: true })
+  debitNoteTotalAmount?: string | null;
 }
 
 export { EmailDocumentDto } from '../orders/dto';

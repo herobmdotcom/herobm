@@ -39,20 +39,48 @@ import {
   CUSTOMER_STATE,
   PROJECT_STATE,
   PROJECT_BILLING_TYPE,
+  SALES_INVOICE_STATE,
   getCurrencyForCountry,
   DATA_SOURCE_CONTEXT,
 } from "@herobm/shared";
 import { toast } from "react-hot-toast";
 import { reportError } from "@/lib/api";
 import EmailDocumentDialog from "@/components/shared/EmailDocumentDialog";
+import CustomerPaymentSlideOver, {
+  type CustomerPaymentExistingReceipt,
+} from "@/components/shared/CustomerPaymentSlideOver";
 import { routes } from "@/lib/routes";
 
 import { CustomerDetailsTab } from "./components/CustomerDetailsTab";
 import { CustomerContactsTab } from "./components/CustomerContactsTab";
 import { CustomerAddressesTab } from "./components/CustomerAddressesTab";
+import {
+  CustomerInvoicesByPartGrid,
+  CustomerOrdersByPartGrid,
+  ViewModeTabs,
+} from "./components/CustomerHistoryByPartGrid";
 import { useAccount } from "./useCustomer";
 import { useAuth } from "@/components/shared/AuthGate";
-import { SystemResource, hasPermission } from "@herobm/shared";
+import {
+  SystemResource,
+  hasPermission,
+  PAYMENT_TYPE,
+  PAYMENT_STATE,
+} from "@herobm/shared";
+
+function getSalesInvoiceStatusBadgeClass(status: string) {
+  const s = (status || '').toLowerCase();
+  if (s === SALES_INVOICE_STATE.DRAFT || s === SALES_INVOICE_STATE.PARTIALLY_PAID) {
+    return 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300';
+  }
+  if (s === SALES_INVOICE_STATE.INVOICED || s === SALES_INVOICE_STATE.PAID) {
+    return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300';
+  }
+  if (s === SALES_INVOICE_STATE.CANCELLED) {
+    return 'bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300';
+  }
+  return 'bg-[var(--bg-secondary)] text-[var(--text-secondary)]';
+}
 
 export default function AccountDetailPage({
   params: paramsPromise,
@@ -70,6 +98,9 @@ export default function AccountDetailPage({
   const { permissions } = useAuth();
   const canManageCredit = hasPermission(permissions, SystemResource.CREDIT_CONTROL, 'write');
   const canArchive = hasPermission(permissions, SystemResource.CUSTOMERS, 'archive');
+  const canHandlePayments =
+    hasPermission(permissions, SystemResource.PAYMENTS, 'handle') ||
+    hasPermission(permissions, SystemResource.PAYMENTS, 'write');
 
   const {
     customer,
@@ -106,11 +137,15 @@ export default function AccountDetailPage({
   const [activeTab, setActiveTab] = useState<
     "details" | "contacts" | "delivery" | "salesOrders" | "projects" | "invoices" | "creditNotes" | "payments"
   >(initialTab);
+  const [ordersViewMode, setOrdersViewMode] = useState<"byOrder" | "byPart">("byOrder");
+  const [invoicesViewMode, setInvoicesViewMode] = useState<"byInvoice" | "byPart">("byInvoice");
 
   // Document Dialog State & PDF Generator
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [emailDialogMode, setEmailDialogMode] = useState<'email' | 'print'>('email');
   const [activeDocumentType, setActiveDocumentType] = useState<'statement' | 'overdue-notice'>('statement');
+  const [paymentSlideOverOpen, setPaymentSlideOverOpen] = useState(false);
+  const [selectedReceipt, setSelectedReceipt] = useState<CustomerPaymentExistingReceipt | null>(null);
 
   const handleGenerateDocumentPdf = async (customPdfText?: string) => {
     if (!customer) return;
@@ -161,44 +196,94 @@ export default function AccountDetailPage({
       {
         field: "invoiceNumber",
         headerName: tSales("columns.invoiceNumber"),
-        width: 180,
+        width: 150,
+        pinned: "left",
+        cellRenderer: (p: { value?: string; data?: { invoiceId?: string } }) => {
+          if (!p.value) return "—";
+          if (!p.data?.invoiceId) {
+            return <span className="font-mono">{p.value}</span>;
+          }
+          return (
+            <Link
+              href={routes.salesInvoices.detail(p.data.invoiceId)}
+              className="font-semibold text-[var(--accent)] hover:underline font-mono"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {p.value}
+            </Link>
+          );
+        },
       },
       {
         field: "orderNumber",
         headerName: tSales("columns.orderNumber"),
-        width: 160,
+        minWidth: 150,
+        flex: 1,
+        cellRenderer: (p: { value?: string; data?: { salesOrderId?: string } }) => {
+          if (!p.value) return "—";
+          if (!p.data?.salesOrderId) {
+            return <span className="font-mono">{p.value}</span>;
+          }
+          return (
+            <Link
+              href={routes.salesOrders.detail(p.data.salesOrderId)}
+              className="text-[var(--accent)] hover:underline font-mono"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {p.value}
+            </Link>
+          );
+        },
       },
       {
-        field: "createdOn",
-        headerName: tSales("columns.date"),
-        width: 200,
-        valueFormatter: (p: { value?: string | number | Date }) =>
-          formatLocalDate(p.value, undefined, ""),
+        field: "stateCode",
+        headerName: tCommon("columns.status"),
+        width: 130,
+        cellRenderer: (p: { value?: string }) => {
+          if (!p.value) return "—";
+          const s = String(p.value).toLowerCase();
+          const badgeClass = getSalesInvoiceStatusBadgeClass(s);
+          const label = tStates.has(s as Parameters<typeof tStates>[0])
+            ? tStates(s as Parameters<typeof tStates>[0])
+            : String(p.value).toUpperCase();
+          return (
+            <span
+              className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${badgeClass}`}
+            >
+              {label}
+            </span>
+          );
+        },
+      },
+      {
+        field: "customerOrderNumber",
+        headerName: tCommon("columns.customerPO"),
+        width: 140,
+        valueFormatter: (p: { value?: string | null }) => p.value || "—",
       },
       {
         field: "totalAmount",
         headerName: tSales("columns.amount"),
         type: "numericColumn",
-        width: 150,
-        valueGetter: (p: { data?: { totalAmount?: string | number } }) =>
-          p.data?.totalAmount ? parseFloat(String(p.data.totalAmount)) : null,
-        valueFormatter: (p: { value?: number; data?: { currencyCode?: string } }) =>
-          !p.value || p.value === 0
-            ? "—"
-            : formatAmount(p.value, p.data?.currencyCode || "EUR"),
-      },
-      {
-        field: "stateCode",
-        headerName: tSales("columns.state"),
-        width: 140,
-        valueFormatter: (p: { value?: unknown }) => {
-          if (!p.value) return "";
-          const s = String(p.value).toLowerCase();
-          return tStates.has(s as Parameters<typeof tStates>[0]) ? tStates(s as Parameters<typeof tStates>[0]) : String(p.value);
+        width: 130,
+        valueGetter: (p: { data?: { totalAmount?: string | number | null } }) =>
+          p.data?.totalAmount !== undefined && p.data?.totalAmount !== null
+            ? parseFloat(String(p.data.totalAmount))
+            : null,
+        valueFormatter: (p: { value?: number | null; data?: { currencyCode?: string | null } }) => {
+          if (p.value === null || p.value === undefined || isNaN(p.value)) return "—";
+          return formatAmount(p.value, p.data?.currencyCode || baseCurrency);
         },
       },
+      {
+        field: "createdOn",
+        headerName: tCommon("columns.date"),
+        width: 120,
+        valueFormatter: (p: { value?: string | number | Date | null }) =>
+          p.value ? formatLocalDate(p.value) : "—",
+      },
     ],
-    [tSales],
+    [tCommon, tSales, tStates, baseCurrency],
   );
 
   type GridParam = { value?: string | number | null; data?: { currencyCode?: string } };
@@ -426,13 +511,6 @@ export default function AccountDetailPage({
       onClick: () => setActiveTab("salesOrders"),
     },
     {
-      id: "tab-projects",
-      label: tProjects("title"),
-      isSubPage: true,
-      isActive: activeTab === "projects",
-      onClick: () => setActiveTab("projects"),
-    },
-    {
       id: "tab-invoices",
       label: t("customers.invoices"),
       isSubPage: true,
@@ -452,6 +530,13 @@ export default function AccountDetailPage({
       isSubPage: true,
       isActive: activeTab === "payments",
       onClick: () => setActiveTab("payments"),
+    },
+    {
+      id: "tab-projects",
+      label: tProjects("title"),
+      isSubPage: true,
+      isActive: activeTab === "projects",
+      onClick: () => setActiveTab("projects"),
     },
   ];
 
@@ -598,11 +683,52 @@ export default function AccountDetailPage({
         )}
 
         {activeTab === "salesOrders" && (
-          <SalesOrdersDetailGrid
-            customerId={params.id}
-            exportFileName={`orders-${customer.customerNumber}`}
-            gridKey="customer-orders"
-          />
+          ordersViewMode === "byOrder" ? (
+            <SalesOrdersDetailGrid
+              customerId={params.id}
+              exportFileName={`orders-${customer.customerNumber}`}
+              gridKey="customer-orders"
+              headerActions={
+                <div className="flex items-center gap-3">
+                  <ViewModeTabs
+                    value={ordersViewMode}
+                    onChange={setOrdersViewMode}
+                    options={[
+                      { value: "byOrder", label: t("customers.historyViews.byOrder") },
+                      { value: "byPart", label: t("customers.historyViews.byPart") },
+                    ]}
+                  />
+                  <Button asChild size="sm" variant="primary">
+                    <Link href={`/sales-orders/new?customerId=${encodeURIComponent(params.id)}`}>
+                      {tSales("buttons.createOrder")}
+                    </Link>
+                  </Button>
+                </div>
+              }
+            />
+          ) : (
+            <CustomerOrdersByPartGrid
+              customerId={params.id}
+              customerNumber={customer.customerNumber}
+              headerActions={
+                <div className="flex items-center gap-3">
+                  <ViewModeTabs
+                    value={ordersViewMode}
+                    onChange={setOrdersViewMode}
+                    options={[
+                      { value: "byOrder", label: t("customers.historyViews.byOrder") },
+                      { value: "byPart", label: t("customers.historyViews.byPart") },
+                    ]}
+                  />
+                  <Button asChild size="sm" variant="primary">
+                    <Link href={`/sales-orders/new?customerId=${encodeURIComponent(params.id)}`}>
+                      {tSales("buttons.createOrder")}
+                    </Link>
+                  </Button>
+                </div>
+              }
+            />
+          )
         )}
 
         {activeTab === "projects" && (
@@ -614,16 +740,43 @@ export default function AccountDetailPage({
         )}
 
         {activeTab === "invoices" && (
-          <DetailTabGrid
-            title={tSales("invoicesCardHeading")}
-            endpoint={`/api/sales-invoices?customerId=${encodeURIComponent(params.id)}&days=0&limit=50`}
-            columns={invoiceColumns}
-            gridKey="customer-invoices"
-            urlPrefix="invoices"
-            fetchAll
-            rowIdField="invoiceId"
-            rowHref={(row: { invoiceId: string; salesOrderId?: string }) => row.salesOrderId ? `/sales-orders/${row.salesOrderId}#invoices-section` : ''}
-          />
+          invoicesViewMode === "byInvoice" ? (
+            <DetailTabGrid
+              title={tSales("invoicesCardHeading")}
+              endpoint={`/api/sales-invoices?customerId=${encodeURIComponent(params.id)}&days=0&limit=50`}
+              columns={invoiceColumns}
+              gridKey="customer-invoices"
+              urlPrefix="invoices"
+              fetchAll
+              rowIdField="invoiceId"
+              rowHref={(row: { invoiceId?: string }) => row.invoiceId ? routes.salesInvoices.detail(row.invoiceId) : ''}
+              headerActions={
+                <ViewModeTabs
+                  value={invoicesViewMode}
+                  onChange={setInvoicesViewMode}
+                  options={[
+                    { value: "byInvoice", label: t("customers.historyViews.byInvoice") },
+                    { value: "byPart", label: t("customers.historyViews.byPart") },
+                  ]}
+                />
+              }
+            />
+          ) : (
+            <CustomerInvoicesByPartGrid
+              customerId={params.id}
+              customerNumber={customer.customerNumber}
+              headerActions={
+                <ViewModeTabs
+                  value={invoicesViewMode}
+                  onChange={setInvoicesViewMode}
+                  options={[
+                    { value: "byInvoice", label: t("customers.historyViews.byInvoice") },
+                    { value: "byPart", label: t("customers.historyViews.byPart") },
+                  ]}
+                />
+              }
+            />
+          )
         )}
 
         {activeTab === "creditNotes" && (
@@ -646,6 +799,50 @@ export default function AccountDetailPage({
             columns={paymentColumns}
             gridKey="customer-payments"
             fetchAll
+            headerActions={
+              canHandlePayments ? (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setSelectedReceipt(null);
+                    setPaymentSlideOverOpen(true);
+                  }}
+                >
+                  {t("payments.applyReceipt.recordButton")}
+                </Button>
+              ) : undefined
+            }
+            onRowClicked={(row: {
+              paymentId?: string;
+              paymentNumber?: string;
+              paymentType?: string;
+              totalAmount?: string | number;
+              unallocatedAmount?: string | number;
+              stateCode?: string;
+              modeOfPayment?: string;
+              currencyCode?: string;
+            }) => {
+              if (
+                canHandlePayments &&
+                row?.paymentId &&
+                row.paymentType === PAYMENT_TYPE.CUSTOMER_RECEIPT &&
+                Number(row.unallocatedAmount || 0) > 0 &&
+                (row.stateCode === PAYMENT_STATE.DRAFT ||
+                  row.stateCode === PAYMENT_STATE.SUBMITTED)
+              ) {
+                setSelectedReceipt({
+                  paymentId: row.paymentId,
+                  paymentNumber: row.paymentNumber || "",
+                  totalAmount: row.totalAmount ?? "0",
+                  unallocatedAmount: row.unallocatedAmount ?? "0",
+                  stateCode: row.stateCode,
+                  modeOfPayment: row.modeOfPayment || "",
+                  currencyCode: row.currencyCode || customer.currencyCode || baseCurrency,
+                });
+                setPaymentSlideOverOpen(true);
+              }
+            }}
           />
         )}
 
@@ -734,6 +931,24 @@ export default function AccountDetailPage({
               }
             }}
             onPreview={(customText) => handleGenerateDocumentPdf(customText)}
+          />
+        )}
+        {customer && (
+          <CustomerPaymentSlideOver
+            open={paymentSlideOverOpen}
+            onClose={() => {
+              setPaymentSlideOverOpen(false);
+              setSelectedReceipt(null);
+            }}
+            onSuccess={() => {
+              window.dispatchEvent(new CustomEvent("grid-refresh-customer-payments"));
+              window.dispatchEvent(new CustomEvent("grid-refresh-customer-invoices"));
+              loadAccount();
+            }}
+            customerId={customer.customerId}
+            customerName={customer.name}
+            currencyCode={customer.currencyCode || baseCurrency}
+            existingPayment={selectedReceipt}
           />
         )}
       </DetailsLayout>

@@ -63,6 +63,10 @@ export class EnvService {
     return this.get('ENABLE_SWAGGER') === 'true';
   }
 
+  get enableOpenapiJson(): boolean {
+    return this.get('ENABLE_OPENAPI_JSON') !== 'false';
+  }
+
   get storagePath(): string | undefined {
     return this.get('STORAGE_PATH');
   }

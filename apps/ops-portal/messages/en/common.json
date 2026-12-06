@@ -478,6 +478,7 @@
     "softLocked": "Soft Locked",
     "toDate": "To"
   },
+  "requiredField": "This field is required",
   "resolving": "Resolving...",
   "resource": "Resource",
   "save": "Save",

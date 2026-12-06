@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import {
   IsNotEmpty,
   IsOptional,
@@ -5,6 +6,17 @@ import {
   IsUrl,
   MaxLength,
 } from 'class-validator';
+
+export class HealthResponseDto {
+  @ApiProperty({ enum: ['ok'], example: 'ok' })
+  status!: string;
+
+  @ApiProperty({ example: 123 })
+  uptime!: number;
+
+  @ApiProperty({ example: '2026-11-29T00:00:00.000Z' })
+  timestamp!: string;
+}
 
 export class ClientErrorDto {
   @IsString()
@@ -26,5 +38,3 @@ export class ClientErrorDto {
   @IsUrl({ require_tld: false })
   url?: string;
 }
-
-export class EmptyBodyDto {}

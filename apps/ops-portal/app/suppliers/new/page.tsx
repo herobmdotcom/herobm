@@ -127,6 +127,7 @@ export default function NewSupplierPage() {
 
     try {
       const payload: Record<string, unknown> = { ...dto };
+      delete payload.actorId;
       if (!payload.purchaseTaxCategoryId) delete payload.purchaseTaxCategoryId;
       if (!payload.salesTaxCategoryId) delete payload.salesTaxCategoryId;
       if (!payload.productGroupId) delete payload.productGroupId;

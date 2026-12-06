@@ -15,7 +15,14 @@ import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { EntityType } from '../../common/event-types';
-import { parsePagination, withCursorPagination } from '../../common/pagination';
+import {
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
+  withCursorPagination,
+} from '../../common/pagination';
 import type { DrizzleDB } from '../../drizzle/drizzle.module';
 import { DRIZZLE } from '../../drizzle/drizzle.module';
 import { TransferPaginationQuery } from './dto';
@@ -80,8 +87,13 @@ export class TransfersCoreService {
   }
 
   async findAll(query?: TransferPaginationQuery) {
-    const { page, limit, cursor, direction, searchTerm, states } =
-      parsePagination(query);
+    const { limit, cursor, direction, searchTerm, states } =
+      parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -170,6 +182,7 @@ export class TransfersCoreService {
         >`CASE WHEN ${transferOrders.isProjectReturn} = true THEN NULL ELSE ${stagingBin.binNumber} END`,
         createdBy: transferOrders.createdBy,
         createdOn: transferOrders.createdOn,
+        createdOnCursor: sql<string>`to_char(${transferOrders.createdOn} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         notes: transferOrders.notes,
         shippingNotes: transferOrders.shippingNotes,
         score: scoreSql,
@@ -195,11 +208,7 @@ export class TransfersCoreService {
     const { data, nextCursor, prevCursor } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
@@ -208,11 +217,11 @@ export class TransfersCoreService {
             sql`${scoreSql} < ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`${transferOrders.createdOn} < ${cDate}::timestamp`,
+              sql`${transferOrders.createdOn} < ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              eq(transferOrders.createdOn, sql`${cDate}::timestamp`),
+              eq(transferOrders.createdOn, sql`${cDate}::timestamptz`),
               sql`${transferOrders.transferOrderId} < ${c.id}`,
             ),
           );
@@ -224,11 +233,11 @@ export class TransfersCoreService {
             sql`${scoreSql} > ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`${transferOrders.createdOn} > ${cDate}::timestamp`,
+              sql`${transferOrders.createdOn} > ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              eq(transferOrders.createdOn, sql`${cDate}::timestamp`),
+              eq(transferOrders.createdOn, sql`${cDate}::timestamptz`),
               sql`${transferOrders.transferOrderId} > ${c.id}`,
             ),
           );
@@ -247,7 +256,8 @@ export class TransfersCoreService {
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: (row.createdOn || new Date()).toISOString(),
+        createdOn:
+          row.createdOnCursor ?? (row.createdOn || new Date()).toISOString(),
         id: row.id,
       }),
     });
@@ -344,14 +354,13 @@ export class TransfersCoreService {
       }
     }
 
-    const enrichedData = data.map((row) => ({
+    const enrichedData = data.map(({ createdOnCursor: _c, ...row }) => ({
       ...row,
       lines: linesMap.get(row.transferOrderId) || [],
     }));
 
     return {
       data: enrichedData,
-      page,
       limit,
       total: Number(count),
       nextCursor,

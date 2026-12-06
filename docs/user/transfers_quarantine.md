@@ -8,7 +8,6 @@ resource: "inventory"
 action: "read"
 routes:
   - "/inventory/transfers"
-  - "/inventory/transfers/new"
   - "/inventory/transfers/:id"
   - "/inventory/quarantine"
 tags: ["transfers", "quarantine", "in-transit", "warehouse", "logistics", "quality-control"]
@@ -72,7 +71,7 @@ Stock placed into a `quarantine` bin is completely quarantined from available in
 
 ### 1. Creating and Dispatching an Inter-Warehouse Transfer
 1. Go to **Inventory** → **Transfers** (`/inventory/transfers`).
-2. Click **New Transfer** (`/inventory/transfers/new`).
+2. Click **New Transfer** to open the creation slide-over/form.
 3. Select the **Source Warehouse** and **Destination Warehouse**.
 4. Add items and transfer quantities.
 5. Click **Create Transfer Order** (order is created in `Confirmed` status).

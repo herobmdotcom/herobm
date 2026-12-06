@@ -97,7 +97,7 @@ export default function ReturnsSection({
     e.stopPropagation();
     if (!confirm('Are you sure you want to cancel this return?')) return;
     try {
-      await api.purchaseReturnsControllerCancelReturn(orderId, returnId, {});
+      await api.purchaseReturnsControllerCancelReturn(orderId, returnId);
       refreshReturns();
     } catch (err) {
       reportError(err, 'ReturnsSection.cancelReturn');

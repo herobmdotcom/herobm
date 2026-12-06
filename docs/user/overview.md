@@ -6,23 +6,24 @@ category: "Overview"
 order: 0
 routes:
   - "/"
+  - "/help"
 tags: ["overview", "navigation", "shortcuts", "help", "basics"]
 fields:
   sidebar_nav:
     title: "Sidebar Navigation"
     summary: "Main menu organized by business function: Sales, Inventory, Purchasing, Manufacturing, Projects, CRM, Finance, Reporting, Admin, and Technical."
   help_drawer:
-    title: "Contextual Help"
-    summary: "Slide-over drawer providing immediate workflow instructions and field definitions for the screen you are viewing."
+    title: "Contextual Help & Help Center"
+    summary: "Slide-over drawer for immediate screen instructions plus the full-page Help Center (/help) for browsing and searching the full manual."
   keyboard_shortcuts:
     title: "Keyboard Shortcuts"
     summary: "Press '?' anywhere to toggle Help, '/' on Order pages to jump to product search, and 'Esc' to close drawers or cancel entry."
 related:
   - "install-guide"
-  - "architecture"
+  - "tech-system-architecture"
   - "dashboard"
   - "sales-orders"
-  - "inventory"
+  - "inventory-management"
   - "purchase-orders"
   - "projects"
   - "general-ledger"
@@ -78,6 +79,7 @@ Operational actions post directly to the General Ledger:
 
 ## Getting Help
 
-- **Contextual Help**: Press `?` on your keyboard or click the **?** button at the bottom of the sidebar to view instructions and field definitions for the page you are on.
-- **Search Topics**: Use the **Search** tab in the Help Drawer to find topics across the entire manual.
-- **Table of Contents**: Use the **Contents** tab to browse the manual in the exact order of the sidebar.
+- **Contextual Help Drawer**: Press `?` on your keyboard or click the **?** button at the bottom of the sidebar to view instructions and field definitions for the page you are on.
+- **Full-Page Help Center (`/help`)**: Open `/help` (or click the expand icon from the Help Drawer) for a full-screen documentation browser with sidebar table of contents, topic search, and interactive Mermaid diagrams.
+- **Search Topics**: Use the **Search** tab in either the Help Drawer or `/help` to find topics across User, Developer, and Technical manuals (filtered automatically by your Casbin role permissions).
+- **Table of Contents**: Use the **Contents** tab to browse the manual organized by domain.

@@ -1,4 +1,3 @@
-
 import path from 'path';
 import fs from 'fs';
 import dotenv from 'dotenv';
@@ -17,18 +16,22 @@ for (const p of candidateEnvPaths) {
     break;
   }
 }
-import { Queue, Worker, Job } from 'bullmq';
+import { Queue, Worker } from 'bullmq';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import { outbox, herobmCore } from '@herobm/db-schema';
-import { eq, isNull, sql } from 'drizzle-orm';
+import {
+  outbox,
+  webhooks,
+  webhookDeliveries,
+  idempotencyKeys,
+  herobmCore,
+} from '@herobm/db-schema';
 import express from 'express';
 import { getMeter } from '@herobm/shared';
 import { relayLogger as logger } from './logger';
 
 process.on('uncaughtException', (err) => { logger.error({ err }, 'UNCAUGHT EXCEPTION'); process.exit(1); });
 process.on('unhandledRejection', (err) => { logger.error({ err }, 'UNHANDLED REJECTION'); process.exit(1); });
-
 
 // Helpers
 function requireEnv(name: string): string {
@@ -56,9 +59,9 @@ const PORT = process.env.WORKER_PORT || process.env.PORT || 9092;
 
 // Setup DB
 const pgClient = postgres(`postgres://${PG_USER}:${PG_PASS}@${PG_HOST}:${PG_PORT}/${PG_DB}`);
-const db = drizzle(pgClient, { schema: { herobmCore, outbox } });
-
-// Setup Mock Client (Removed)
+const db = drizzle(pgClient, {
+  schema: { herobmCore, outbox, webhooks, webhookDeliveries, idempotencyKeys },
+});
 
 import { getBullMQConnectionOptions } from './redis.config';
 
@@ -68,6 +71,11 @@ const connection = getBullMQConnectionOptions(REDIS_HOST, REDIS_PORT, REDIS_PASS
 const syncQueue = new Queue('external-sync', { connection });
 syncQueue.on('error', (err) => {
   logger.warn({ err: err.message }, 'BullMQ syncQueue Redis connection error');
+});
+
+const deliveryQueue = new Queue('webhook-delivery', { connection });
+deliveryQueue.on('error', (err) => {
+  logger.warn({ err: err.message }, 'BullMQ deliveryQueue Redis connection error');
 });
 
 // Setup Metrics via OpenTelemetry Sockets
@@ -88,14 +96,24 @@ const journalEntriesCounter = meter.createCounter('journal_entries_created_total
 // Re-export counters for relay.service to use
 export { eventsProcessedCounter, eventsFailedCounter, journalEntriesCounter };
 
-import { pollOutbox, processEvent } from './relay.service';
+import {
+  pollOutbox,
+  pollPendingDeliveries,
+  processEvent,
+  deliverWebhook,
+} from './relay.service';
 import { pollEmailOutbox } from './email-relay';
 import { purgeOldEmails } from './purge-emails.service';
+import { purgeExpiredIdempotencyKeys } from './purge-idempotency-keys.service';
 import { checkSupplierCompliance } from './check-supplier-compliance.service';
 import { verifyLedgerIntegrity } from './verify-ledger-integrity.service';
 
-// Start Worker
-const worker = new Worker('external-sync', (job) => processEvent(job, db), { connection, concurrency: 5 });
+// Start Stage 1 Worker (Outbox Fan-Out)
+const worker = new Worker(
+  'external-sync',
+  (job) => processEvent(job, db, deliveryQueue),
+  { connection, concurrency: 5 },
+);
 
 worker.on('error', (err) => {
   logger.warn({ err: err.message }, 'BullMQ sync worker Redis connection error');
@@ -108,17 +126,63 @@ worker.on('failed', (job, err) => {
   if (attemptsMade >= maxAttempts) {
     logger.error(
       { jobId: job?.id, attemptsMade, maxAttempts, err: err.message },
-      'ALERT: BullMQ job permanently failed (max retries reached). Event moved to dead-letter state in outbox.'
+      'ALERT: BullMQ job permanently failed (max retries reached). Event moved to dead-letter state in outbox.',
     );
   } else {
     logger.warn(
       { jobId: job?.id, attemptsMade, maxAttempts, err: err.message },
-      'BullMQ job failed, scheduled for retry'
+      'BullMQ job failed, scheduled for retry',
     );
   }
 
   if (job?.data?.type) {
     eventsFailedCounter.add(1, { event_type: job.data.type });
+  }
+});
+
+// Start Stage 2 Worker (Per-Subscriber Webhook Delivery)
+const deliveryWorker = new Worker(
+  'webhook-delivery',
+  (job) => deliverWebhook(job, db),
+  { connection, concurrency: 10 },
+);
+
+deliveryWorker.on('error', (err) => {
+  logger.warn({ err: err.message }, 'BullMQ delivery worker Redis connection error');
+});
+
+deliveryWorker.on('failed', (job, err) => {
+  const attemptsMade = job?.attemptsMade || 1;
+  const maxAttempts = job?.opts.attempts || 1;
+
+  if (attemptsMade >= maxAttempts) {
+    logger.error(
+      {
+        jobId: job?.id,
+        deliveryId: job?.data?.deliveryId,
+        webhookId: job?.data?.webhookId,
+        attemptsMade,
+        maxAttempts,
+        err: err.message,
+      },
+      'ALERT: Webhook delivery permanently failed (max retries reached). Delivery moved to dead-letter state.',
+    );
+  } else {
+    logger.warn(
+      {
+        jobId: job?.id,
+        deliveryId: job?.data?.deliveryId,
+        webhookId: job?.data?.webhookId,
+        attemptsMade,
+        maxAttempts,
+        err: err.message,
+      },
+      'Webhook delivery failed, scheduled for retry',
+    );
+  }
+
+  if (job?.data?.eventType) {
+    eventsFailedCounter.add(1, { event_type: job.data.eventType });
   }
 });
 
@@ -135,7 +199,7 @@ maintenanceQueue.add(
     repeat: {
       pattern: '0 0 * * *', // Every day at midnight
     },
-  }
+  },
 ).catch(err => {
   logger.error({ err }, 'Failed to schedule purge-emails job');
 });
@@ -147,7 +211,7 @@ maintenanceQueue.add(
     repeat: {
       pattern: '0 1 * * *', // Every day at 1 AM
     },
-  }
+  },
 ).catch(err => {
   logger.error({ err }, 'Failed to schedule check-supplier-compliance job');
 });
@@ -159,9 +223,21 @@ maintenanceQueue.add(
     repeat: {
       pattern: '0 2 * * *', // Every day at 2 AM
     },
-  }
+  },
 ).catch(err => {
   logger.error({ err }, 'Failed to schedule verify-ledger-integrity job');
+});
+
+maintenanceQueue.add(
+  'purge-idempotency-keys',
+  {},
+  {
+    repeat: {
+      pattern: '0 3 * * *', // Every day at 3 AM
+    },
+  },
+).catch(err => {
+  logger.error({ err }, 'Failed to schedule purge-idempotency-keys job');
 });
 
 const maintenanceWorker = new Worker(
@@ -173,9 +249,11 @@ const maintenanceWorker = new Worker(
       return checkSupplierCompliance(job, db);
     } else if (job.name === 'verify-ledger-integrity') {
       return verifyLedgerIntegrity(job, db);
+    } else if (job.name === 'purge-idempotency-keys') {
+      return purgeExpiredIdempotencyKeys(job, db);
     }
   },
-  { connection, concurrency: 1 }
+  { connection, concurrency: 1 },
 );
 
 maintenanceWorker.on('error', (err) => {
@@ -202,9 +280,9 @@ app.get('/health', async (req, res) => {
       timestamp: new Date().toISOString(),
     });
   } catch (err: any) {
+    logger.error({ err: err?.message }, 'Worker health check failed');
     res.status(503).json({
       status: 'degraded',
-      error: err.message,
       uptime: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
     });
@@ -251,6 +329,7 @@ const outboxListener = new OutboxListener({
   subscriberClient,
   onSweep: async () => {
     await pollOutbox(db, syncQueue);
+    await pollPendingDeliveries(db, deliveryQueue);
     await pollEmailOutbox(db);
   },
   heartbeatIntervalMs: 60000,
@@ -271,8 +350,10 @@ async function shutdown(signal: string) {
   try {
     await outboxListener.stop();
     server?.close();
+    await deliveryWorker.close();
     await worker.close();
     await maintenanceWorker.close();
+    await deliveryQueue.close();
     await syncQueue.close();
     await maintenanceQueue.close();
     await subscriberClient.end();

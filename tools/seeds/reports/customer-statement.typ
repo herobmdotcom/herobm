@@ -99,16 +99,22 @@
   text(9pt, weight: "bold", fill: theme.primaryColor)[Credit],
   text(9pt, weight: "bold", fill: theme.primaryColor)[Balance],
 
-  ..for line in lines {
+  ..if lines.len() == 0 {
     (
-      text(9pt)[#line.at("date", default: "—")],
-      text(9pt)[#line.at("type", default: "—")],
-      text(9pt, weight: "medium", fill: theme.primaryColor)[#line.at("documentNumber", default: "—")],
-      text(9pt)[#line.at("dueDate", default: "—")],
-      text(9pt)[#if float(line.at("debit", default: 0)) != 0.0 [#fmt(line.debit)] else [—]],
-      text(9pt)[#if float(line.at("credit", default: 0)) != 0.0 [#fmt(line.credit)] else [—]],
-      text(9pt, weight: "medium", fill: theme.primaryColor)[#fmt(line.at("runningBalance", default: "0.00"))],
+      table.cell(colspan: 7, align: center)[#text(9pt, fill: theme.mutedColor)[No outstanding items.]],
     )
+  } else {
+    for line in lines {
+      (
+        text(9pt)[#line.at("date", default: "—")],
+        text(9pt)[#line.at("type", default: "—")],
+        text(9pt, weight: "medium", fill: theme.primaryColor)[#line.at("documentNumber", default: "—")],
+        text(9pt)[#line.at("dueDate", default: "—")],
+        text(9pt)[#if float(line.at("debit", default: 0)) != 0.0 [#fmt(line.debit)] else [—]],
+        text(9pt)[#if float(line.at("credit", default: 0)) != 0.0 [#fmt(line.credit)] else [—]],
+        text(9pt, weight: "medium", fill: theme.primaryColor)[#fmt(line.at("runningBalance", default: "0.00"))],
+      )
+    }
   }
 )
 
@@ -133,14 +139,14 @@
       text(8.5pt, weight: "bold", fill: theme.primaryColor)[31–60 Days],
       text(8.5pt, weight: "bold", fill: theme.primaryColor)[61–90 Days],
       text(8.5pt, weight: "bold", fill: theme.primaryColor)[90+ Days],
-      text(9pt, weight: "bold", fill: theme.accentColor)[Total Due],
+      text(9pt, weight: "bold", fill: theme.accentColor)[#if float(data.summary.totalOutstanding) < 0 [Credit Balance] else [Total Due]],
 
       text(9pt)[#fmt(data.aging.current)],
       text(9pt)[#fmt(data.aging.days1To30)],
       text(9pt)[#fmt(data.aging.days31To60)],
       text(9pt)[#fmt(data.aging.days61To90)],
       text(9pt)[#fmt(data.aging.days90Plus)],
-      text(10pt, weight: "bold", fill: theme.accentColor)[#data.header.currencyCode #fmt(data.summary.totalOutstanding)],
+      text(10pt, weight: "bold", fill: theme.accentColor)[#data.header.currencyCode #if float(data.summary.totalOutstanding) < 0 [#fmt(calc.abs(float(data.summary.totalOutstanding))) CR] else [#fmt(data.summary.totalOutstanding)]],
     )
   ]
 )

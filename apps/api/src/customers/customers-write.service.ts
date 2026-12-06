@@ -86,20 +86,19 @@ export class CustomersWriteService {
         organizationId,
         parentCustomerId,
         ...customerFields
-      } = sanitizedDto as Record<string, unknown>;
+      } = sanitizedDto;
 
-      const effectiveOrgId = organizationId as string | undefined;
       let orgRecord;
-      if (effectiveOrgId) {
+      if (organizationId) {
         const existingOrgs = await tx
           .select()
           .from(organizations)
-          .where(eq(organizations.organizationId, effectiveOrgId))
+          .where(eq(organizations.organizationId, organizationId))
           .limit(1);
 
         if (existingOrgs.length === 0) {
           throw new BadRequestException(
-            `Organization with id '${effectiveOrgId}' does not exist`,
+            `Organization with id '${organizationId}' does not exist`,
           );
         }
         orgRecord = existingOrgs[0];
@@ -108,19 +107,18 @@ export class CustomersWriteService {
           .insert(organizations)
           .values({
             stateCode: ORGANIZATION_STATE.ACTIVE,
-            name: name as string,
-            businessNumber: (businessNumber as string) || null,
-            isTaxRegistered: (isTaxRegistered as boolean) ?? false,
-            headquartersAddressLine1: billingAddressLine1 as string,
-            headquartersAddressLine2: billingAddressLine2 as string,
-            headquartersCity: billingAddressCity as string,
-            headquartersStateOrProvince:
-              billingAddressStateOrProvince as string,
-            headquartersPostalCode: billingAddressPostalCode as string,
-            headquartersCountry: billingAddressCountry as string,
-            telephone: telephone1 as string,
-            fax: fax as string,
-            email: emailAddress1 as string,
+            name: name ?? dto.name,
+            businessNumber: businessNumber || null,
+            isTaxRegistered: isTaxRegistered ?? false,
+            headquartersAddressLine1: billingAddressLine1,
+            headquartersAddressLine2: billingAddressLine2,
+            headquartersCity: billingAddressCity,
+            headquartersStateOrProvince: billingAddressStateOrProvince,
+            headquartersPostalCode: billingAddressPostalCode,
+            headquartersCountry: billingAddressCountry,
+            telephone: telephone1,
+            fax,
+            email: emailAddress1,
           })
           .returning();
       }
@@ -129,22 +127,23 @@ export class CustomersWriteService {
         .insert(customers)
         .values({
           ...customerFields,
+          customerNumber: dto.customerNumber,
           organizationId: orgRecord.organizationId,
           stateCode:
-            (customerFields.stateCode as string) || CUSTOMER_STATE.ACTIVE,
-          source: (customerFields.source as string) || 'system',
+            (customerFields.stateCode as CustomerState | undefined) ||
+            CUSTOMER_STATE.ACTIVE,
+          source: 'system',
           currencyCode:
-            (customerFields.currencyCode as string) ||
-            this.appConfig.homeCurrency(),
+            customerFields.currencyCode || this.appConfig.homeCurrency(),
           createdBy: actor,
-        } as typeof customers.$inferInsert)
+        })
         .returning();
 
       if (parentCustomerId) {
         const parentRows = await tx
           .select({ organizationId: customers.organizationId })
           .from(customers)
-          .where(eq(customers.customerId, parentCustomerId as string))
+          .where(eq(customers.customerId, parentCustomerId))
           .limit(1);
 
         if (parentRows.length > 0 && parentRows[0].organizationId) {
@@ -260,74 +259,100 @@ export class CustomersWriteService {
         }
       }
 
-      const coreChanges = { ...dto } as Record<string, unknown>;
-      let newParentCustomerId: string | null | undefined;
-      if ('parentCustomerId' in coreChanges) {
-        newParentCustomerId = coreChanges.parentCustomerId as string | null;
-        delete coreChanges.parentCustomerId;
-      }
+      const {
+        name,
+        businessNumber,
+        isTaxRegistered,
+        billingAddressLine1,
+        billingAddressLine2,
+        billingAddressCity,
+        billingAddressStateOrProvince,
+        billingAddressPostalCode,
+        billingAddressCountry,
+        telephone1,
+        fax,
+        emailAddress1,
+        parentCustomerId: newParentCustomerId,
+        ...rawCustomerFields
+      } = dto;
 
-      const nullableFields = [
-        'customerGroupId',
-        'taxPositionId',
-        'tradingTermsId',
-        'creditLimit',
-        'earlyPaymentDiscount',
-        'earlyPaymentDiscountDays',
-      ];
-      for (const field of nullableFields) {
-        if (field in coreChanges && coreChanges[field] === '') {
-          coreChanges[field] = null;
-        }
-      }
+      const trimNullable = (val: string | null | undefined) =>
+        typeof val === 'string' ? val.trim() || null : val;
 
-      const orgKeys = [
-        'name',
-        'businessNumber',
-        'isTaxRegistered',
-        'billingAddressLine1',
-        'billingAddressLine2',
-        'billingAddressCity',
-        'billingAddressStateOrProvince',
-        'billingAddressPostalCode',
-        'billingAddressCountry',
-      ];
-      const orgUpdate: Record<string, unknown> = {};
-
-      for (const k of orgKeys) {
-        if (k in coreChanges) {
-          const val = coreChanges[k];
-          const orgMap: Record<string, string> = {
-            billingAddressLine1: 'headquartersAddressLine1',
-            billingAddressLine2: 'headquartersAddressLine2',
-            billingAddressCity: 'headquartersCity',
-            billingAddressStateOrProvince: 'headquartersStateOrProvince',
-            billingAddressPostalCode: 'headquartersPostalCode',
-            billingAddressCountry: 'headquartersCountry',
-          };
-          const orgKey = orgMap[k] || k;
-          orgUpdate[orgKey] = val;
-          delete coreChanges[k];
-        }
-      }
+      const orgUpdate: Partial<typeof organizations.$inferInsert> = {};
+      if (name !== undefined) orgUpdate.name = name;
+      if (businessNumber !== undefined)
+        orgUpdate.businessNumber = businessNumber;
+      if (isTaxRegistered !== undefined)
+        orgUpdate.isTaxRegistered = isTaxRegistered;
+      if (billingAddressLine1 !== undefined)
+        orgUpdate.headquartersAddressLine1 = billingAddressLine1;
+      if (billingAddressLine2 !== undefined)
+        orgUpdate.headquartersAddressLine2 = billingAddressLine2;
+      if (billingAddressCity !== undefined)
+        orgUpdate.headquartersCity = billingAddressCity;
+      if (billingAddressStateOrProvince !== undefined)
+        orgUpdate.headquartersStateOrProvince = billingAddressStateOrProvince;
+      if (billingAddressPostalCode !== undefined)
+        orgUpdate.headquartersPostalCode = billingAddressPostalCode;
+      if (billingAddressCountry !== undefined)
+        orgUpdate.headquartersCountry = billingAddressCountry;
+      if (telephone1 !== undefined)
+        orgUpdate.telephone = trimNullable(telephone1);
+      if (fax !== undefined) orgUpdate.fax = trimNullable(fax);
+      if (emailAddress1 !== undefined)
+        orgUpdate.email = trimNullable(emailAddress1);
 
       if (Object.keys(orgUpdate).length > 0) {
-        orgUpdate.modifiedOn = new Date();
         await tx
           .update(organizations)
-          .set(orgUpdate)
+          .set({ ...orgUpdate, modifiedOn: new Date() })
           .where(eq(organizations.organizationId, existing.organizationId!));
       }
 
+      const emptyToNull = <T>(val: T): T | null => (val === '' ? null : val);
+
+      const { stateCode: rawStateCode, ...restCustomerFields } =
+        rawCustomerFields;
+      const customerUpdate: Partial<typeof customers.$inferInsert> =
+        buildUpdatePayload({
+          ...restCustomerFields,
+          ...(rawStateCode !== undefined && {
+            stateCode: rawStateCode as CustomerState,
+          }),
+          ...(rawCustomerFields.customerGroupId !== undefined && {
+            customerGroupId: emptyToNull(rawCustomerFields.customerGroupId),
+          }),
+          ...(rawCustomerFields.taxPositionId !== undefined && {
+            taxPositionId: emptyToNull(rawCustomerFields.taxPositionId),
+          }),
+          ...(rawCustomerFields.tradingTermsId !== undefined && {
+            tradingTermsId: emptyToNull(rawCustomerFields.tradingTermsId),
+          }),
+          ...(rawCustomerFields.creditLimit !== undefined && {
+            creditLimit: emptyToNull(rawCustomerFields.creditLimit),
+          }),
+          ...(rawCustomerFields.earlyPaymentDiscount !== undefined && {
+            earlyPaymentDiscount: emptyToNull(
+              rawCustomerFields.earlyPaymentDiscount,
+            ),
+          }),
+          ...(rawCustomerFields.earlyPaymentDiscountDays !== undefined && {
+            earlyPaymentDiscountDays: emptyToNull(
+              rawCustomerFields.earlyPaymentDiscountDays,
+            ),
+          }),
+        });
+
       // Perform the update
       let updated = existing;
-      if (Object.keys(coreChanges).length > 0) {
+      if (Object.keys(customerUpdate).length > 0) {
         const [u] = await tx
           .update(customers)
           .set({
-            ...coreChanges,
+            ...customerUpdate,
             modifiedOn: new Date(),
-          } as typeof customers.$inferInsert)
+          })
           .where(eq(customers.customerId, id))
           .returning();
         updated = u;
@@ -424,29 +449,43 @@ export class CustomersWriteService {
       }
 
       // Merge updated organization fields (either what was updated, or what existed)
+      const pickOrg = <K extends keyof typeof organizations.$inferInsert, T>(
+        key: K,
+        fallback: T,
+      ) => (key in orgUpdate ? orgUpdate[key] : fallback) as T;
+
       return {
         ...updated,
-        name: orgUpdate.name ?? orgRow?.name,
-        businessNumber: orgUpdate.businessNumber ?? orgRow?.businessNumber,
-        isTaxRegistered: orgUpdate.isTaxRegistered ?? orgRow?.isTaxRegistered,
-        billingAddressLine1:
-          orgUpdate.headquartersAddressLine1 ??
+        name: pickOrg('name', orgRow?.name),
+        businessNumber: pickOrg('businessNumber', orgRow?.businessNumber),
+        isTaxRegistered: pickOrg('isTaxRegistered', orgRow?.isTaxRegistered),
+        billingAddressLine1: pickOrg(
+          'headquartersAddressLine1',
           orgRow?.headquartersAddressLine1,
-        billingAddressLine2:
-          orgUpdate.headquartersAddressLine2 ??
+        ),
+        billingAddressLine2: pickOrg(
+          'headquartersAddressLine2',
           orgRow?.headquartersAddressLine2,
-        billingAddressCity:
-          orgUpdate.headquartersCity ?? orgRow?.headquartersCity,
-        billingAddressStateOrProvince:
-          orgUpdate.headquartersStateOrProvince ??
+        ),
+        billingAddressCity: pickOrg(
+          'headquartersCity',
+          orgRow?.headquartersCity,
+        ),
+        billingAddressStateOrProvince: pickOrg(
+          'headquartersStateOrProvince',
           orgRow?.headquartersStateOrProvince,
-        billingAddressPostalCode:
-          orgUpdate.headquartersPostalCode ?? orgRow?.headquartersPostalCode,
-        billingAddressCountry:
-          orgUpdate.headquartersCountry ?? orgRow?.headquartersCountry,
-        telephone1: orgUpdate.telephone ?? orgRow?.telephone,
-        fax: orgUpdate.fax ?? orgRow?.fax,
-        emailAddress1: orgUpdate.email ?? orgRow?.email,
+        ),
+        billingAddressPostalCode: pickOrg(
+          'headquartersPostalCode',
+          orgRow?.headquartersPostalCode,
+        ),
+        billingAddressCountry: pickOrg(
+          'headquartersCountry',
+          orgRow?.headquartersCountry,
+        ),
+        telephone1: pickOrg('telephone', orgRow?.telephone),
+        fax: pickOrg('fax', orgRow?.fax),
+        emailAddress1: pickOrg('email', orgRow?.email),
       };
     });
 
@@ -623,7 +662,7 @@ export class CustomersWriteService {
       }
     }
 
-    const targetChanges: Record<string, unknown> = {};
+    const targetChanges: Partial<typeof customers.$inferInsert> = {};
     if (dto.customerGroupId !== undefined)
       targetChanges.customerGroupId = dto.customerGroupId;
     if (dto.taxPositionId !== undefined)
@@ -706,7 +745,7 @@ export class CustomersWriteService {
             .set({
               ...audit.changes,
               modifiedOn: new Date(),
-            } as typeof customers.$inferInsert)
+            })
             .where(eq(customers.customerId, customer.customerId));
 
           const changedKeys = Object.keys(audit.changes);

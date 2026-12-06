@@ -25,7 +25,7 @@ def load_env(profile=None, override=False):
 
 def get_connection(profile=None):
     import psycopg2
-    load_env(profile, override=True)
+    load_env(profile, override=False)
     conn = psycopg2.connect(
         host=os.environ.get("POSTGRES_HOST", "localhost"),
         port=os.environ.get("POSTGRES_PORT", "5432"),
@@ -388,11 +388,12 @@ def check_subledger_reconciliation(cur):
 
     # 4. GRNI Parity
     grni_sub_sql = """
-    SELECT COALESCE(SUM(CASE WHEN gr.state_code = 'received' THEN grl.quantity_received * COALESCE(grl.unit_cost, p.standard_cost, p.weighted_average_cost, 0) ELSE 0 END), 0)::numeric
+    SELECT COALESCE(SUM(CASE WHEN gr.state_code = 'received' AND grl.match_status != 'matched' THEN grl.quantity_received * COALESCE(grl.unit_cost, p.standard_cost, p.weighted_average_cost, 0) ELSE 0 END), 0)::numeric
     FROM herobm_core.goods_received_lines grl
     JOIN herobm_core.goods_received gr ON gr.goods_received_id = grl.goods_received_id
     JOIN herobm_core.products p ON p.product_id = grl.product_id
-    WHERE gr.state_code = 'received';
+    WHERE gr.state_code = 'received'
+      AND grl.match_status != 'matched';
     """
     grni_gl_sql = f"""
     SELECT COALESCE(SUM(jl.credit - jl.debit), 0)::numeric FROM herobm_core.gl_journal_lines jl

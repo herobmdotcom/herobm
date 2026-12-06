@@ -3,20 +3,25 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
 import type {
   AutoMatchPurchaseOrderDto,
   ChangeInvoiceStateDto,
   CreateSalesInvoiceDto,
   CreateStandaloneInvoiceDto,
-  EmptyBodyDto,
+  ErrorResponseDto,
+  InvoiceDetailControllerGetPurchaseBillDetailsParams,
   InvoiceDetailControllerGetPurchaseInvoicesGlobal200,
   InvoiceDetailControllerGetPurchaseInvoicesGlobalParams,
+  InvoiceDetailControllerGetSalesInvoiceDetailsParams,
+  InvoiceDetailControllerGetSalesInvoiceLines200,
+  InvoiceDetailControllerGetSalesInvoiceLinesParams,
   InvoiceDetailControllerGetSalesInvoicesGlobal200,
   InvoiceDetailControllerGetSalesInvoicesGlobalParams,
   PurchaseInvoiceResponseDto,
   ResolveInvoiceLineDto,
+  SalesInvoiceControllerGetSalesInvoicesParams,
   SalesInvoiceResponseDto,
   UpdateInvoiceLineDto,
   UpdatePurchaseInvoiceDto
@@ -32,26 +37,71 @@ export type salesInvoiceControllerCreateSalesInvoiceResponse201 = {
   data: SalesInvoiceResponseDto
   status: 201
 }
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesInvoiceControllerCreateSalesInvoiceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type salesInvoiceControllerCreateSalesInvoiceResponseSuccess = (salesInvoiceControllerCreateSalesInvoiceResponse201) & {
   headers: Headers;
 };
-;
-
-export type salesInvoiceControllerCreateSalesInvoiceResponse = (salesInvoiceControllerCreateSalesInvoiceResponseSuccess)
+export type salesInvoiceControllerCreateSalesInvoiceResponseError = (salesInvoiceControllerCreateSalesInvoiceResponse400 | salesInvoiceControllerCreateSalesInvoiceResponse401 | salesInvoiceControllerCreateSalesInvoiceResponse403 | salesInvoiceControllerCreateSalesInvoiceResponse404 | salesInvoiceControllerCreateSalesInvoiceResponse409 | salesInvoiceControllerCreateSalesInvoiceResponse412 | salesInvoiceControllerCreateSalesInvoiceResponse422 | salesInvoiceControllerCreateSalesInvoiceResponse429 | salesInvoiceControllerCreateSalesInvoiceResponse500) & {
+  headers: Headers;
+};
 
 export const getSalesInvoiceControllerCreateSalesInvoiceUrl = (id: string,) => {
 
 
   
 
-  return `/sales-orders/${id}/invoice`
+  return `/api/sales-orders/${id}/invoice`
 }
 
 export const salesInvoiceControllerCreateSalesInvoice = async (id: string,
-    createSalesInvoiceDto: CreateSalesInvoiceDto, options?: RequestInit): Promise<salesInvoiceControllerCreateSalesInvoiceResponse> => {
+    createSalesInvoiceDto: CreateSalesInvoiceDto, options?: RequestInit): Promise<salesInvoiceControllerCreateSalesInvoiceResponseSuccess> => {
   
-  return customFetch<salesInvoiceControllerCreateSalesInvoiceResponse>(getSalesInvoiceControllerCreateSalesInvoiceUrl(id),
+  return customFetch<salesInvoiceControllerCreateSalesInvoiceResponseSuccess>(getSalesInvoiceControllerCreateSalesInvoiceUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -70,25 +120,167 @@ export type salesInvoiceControllerGetSalesInvoicesResponse200 = {
   data: SalesInvoiceResponseDto[]
   status: 200
 }
+
+export type salesInvoiceControllerGetSalesInvoicesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type salesInvoiceControllerGetSalesInvoicesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type salesInvoiceControllerGetSalesInvoicesResponseSuccess = (salesInvoiceControllerGetSalesInvoicesResponse200) & {
   headers: Headers;
 };
-;
+export type salesInvoiceControllerGetSalesInvoicesResponseError = (salesInvoiceControllerGetSalesInvoicesResponse400 | salesInvoiceControllerGetSalesInvoicesResponse401 | salesInvoiceControllerGetSalesInvoicesResponse403 | salesInvoiceControllerGetSalesInvoicesResponse404 | salesInvoiceControllerGetSalesInvoicesResponse409 | salesInvoiceControllerGetSalesInvoicesResponse412 | salesInvoiceControllerGetSalesInvoicesResponse422 | salesInvoiceControllerGetSalesInvoicesResponse429 | salesInvoiceControllerGetSalesInvoicesResponse500) & {
+  headers: Headers;
+};
 
-export type salesInvoiceControllerGetSalesInvoicesResponse = (salesInvoiceControllerGetSalesInvoicesResponseSuccess)
+export const getSalesInvoiceControllerGetSalesInvoicesUrl = (id: string,
+    params?: SalesInvoiceControllerGetSalesInvoicesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getSalesInvoiceControllerGetSalesInvoicesUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-orders/${id}/invoices`
+  return stringifiedParams.length > 0 ? `/api/sales-orders/${id}/invoices?${stringifiedParams}` : `/api/sales-orders/${id}/invoices`
 }
 
-export const salesInvoiceControllerGetSalesInvoices = async (id: string, options?: RequestInit): Promise<salesInvoiceControllerGetSalesInvoicesResponse> => {
+export const salesInvoiceControllerGetSalesInvoices = async (id: string,
+    params?: SalesInvoiceControllerGetSalesInvoicesParams, options?: RequestInit): Promise<salesInvoiceControllerGetSalesInvoicesResponseSuccess> => {
   
-  return customFetch<salesInvoiceControllerGetSalesInvoicesResponse>(getSalesInvoiceControllerGetSalesInvoicesUrl(id),
+  return customFetch<salesInvoiceControllerGetSalesInvoicesResponseSuccess>(getSalesInvoiceControllerGetSalesInvoicesUrl(id,params),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+/**
+ * Retrieve a paginated list of sales invoice line items across invoices, optionally filtered by customer or product.
+ * @summary List Sales Invoice Lines
+ */
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse200 = {
+  data: InvoiceDetailControllerGetSalesInvoiceLines200
+  status: 200
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerGetSalesInvoiceLinesResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
+    
+export type invoiceDetailControllerGetSalesInvoiceLinesResponseSuccess = (invoiceDetailControllerGetSalesInvoiceLinesResponse200) & {
+  headers: Headers;
+};
+export type invoiceDetailControllerGetSalesInvoiceLinesResponseError = (invoiceDetailControllerGetSalesInvoiceLinesResponse400 | invoiceDetailControllerGetSalesInvoiceLinesResponse401 | invoiceDetailControllerGetSalesInvoiceLinesResponse403 | invoiceDetailControllerGetSalesInvoiceLinesResponse404 | invoiceDetailControllerGetSalesInvoiceLinesResponse409 | invoiceDetailControllerGetSalesInvoiceLinesResponse412 | invoiceDetailControllerGetSalesInvoiceLinesResponse422 | invoiceDetailControllerGetSalesInvoiceLinesResponse429 | invoiceDetailControllerGetSalesInvoiceLinesResponse500) & {
+  headers: Headers;
+};
+
+export const getInvoiceDetailControllerGetSalesInvoiceLinesUrl = (params?: InvoiceDetailControllerGetSalesInvoiceLinesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sales-invoices/lines?${stringifiedParams}` : `/api/sales-invoices/lines`
+}
+
+export const invoiceDetailControllerGetSalesInvoiceLines = async (params?: InvoiceDetailControllerGetSalesInvoiceLinesParams, options?: RequestInit): Promise<invoiceDetailControllerGetSalesInvoiceLinesResponseSuccess> => {
+  
+  return customFetch<invoiceDetailControllerGetSalesInvoiceLinesResponseSuccess>(getInvoiceDetailControllerGetSalesInvoiceLinesUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -106,25 +298,79 @@ export type invoiceDetailControllerGetSalesInvoiceDetailsResponse200 = {
   data: SalesInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerGetSalesInvoiceDetailsResponseSuccess = (invoiceDetailControllerGetSalesInvoiceDetailsResponse200) & {
   headers: Headers;
 };
-;
+export type invoiceDetailControllerGetSalesInvoiceDetailsResponseError = (invoiceDetailControllerGetSalesInvoiceDetailsResponse400 | invoiceDetailControllerGetSalesInvoiceDetailsResponse401 | invoiceDetailControllerGetSalesInvoiceDetailsResponse403 | invoiceDetailControllerGetSalesInvoiceDetailsResponse404 | invoiceDetailControllerGetSalesInvoiceDetailsResponse409 | invoiceDetailControllerGetSalesInvoiceDetailsResponse412 | invoiceDetailControllerGetSalesInvoiceDetailsResponse422 | invoiceDetailControllerGetSalesInvoiceDetailsResponse429 | invoiceDetailControllerGetSalesInvoiceDetailsResponse500) & {
+  headers: Headers;
+};
 
-export type invoiceDetailControllerGetSalesInvoiceDetailsResponse = (invoiceDetailControllerGetSalesInvoiceDetailsResponseSuccess)
+export const getInvoiceDetailControllerGetSalesInvoiceDetailsUrl = (id: string,
+    params?: InvoiceDetailControllerGetSalesInvoiceDetailsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getInvoiceDetailControllerGetSalesInvoiceDetailsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/sales-invoices/${id}`
+  return stringifiedParams.length > 0 ? `/api/sales-invoices/${id}?${stringifiedParams}` : `/api/sales-invoices/${id}`
 }
 
-export const invoiceDetailControllerGetSalesInvoiceDetails = async (id: string, options?: RequestInit): Promise<invoiceDetailControllerGetSalesInvoiceDetailsResponse> => {
+export const invoiceDetailControllerGetSalesInvoiceDetails = async (id: string,
+    params?: InvoiceDetailControllerGetSalesInvoiceDetailsParams, options?: RequestInit): Promise<invoiceDetailControllerGetSalesInvoiceDetailsResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerGetSalesInvoiceDetailsResponse>(getInvoiceDetailControllerGetSalesInvoiceDetailsUrl(id),
+  return customFetch<invoiceDetailControllerGetSalesInvoiceDetailsResponseSuccess>(getInvoiceDetailControllerGetSalesInvoiceDetailsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -142,26 +388,71 @@ export type invoiceDetailControllerChangeSalesInvoiceStateResponse200 = {
   data: SalesInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerChangeSalesInvoiceStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerChangeSalesInvoiceStateResponseSuccess = (invoiceDetailControllerChangeSalesInvoiceStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerChangeSalesInvoiceStateResponse = (invoiceDetailControllerChangeSalesInvoiceStateResponseSuccess)
+export type invoiceDetailControllerChangeSalesInvoiceStateResponseError = (invoiceDetailControllerChangeSalesInvoiceStateResponse400 | invoiceDetailControllerChangeSalesInvoiceStateResponse401 | invoiceDetailControllerChangeSalesInvoiceStateResponse403 | invoiceDetailControllerChangeSalesInvoiceStateResponse404 | invoiceDetailControllerChangeSalesInvoiceStateResponse409 | invoiceDetailControllerChangeSalesInvoiceStateResponse412 | invoiceDetailControllerChangeSalesInvoiceStateResponse422 | invoiceDetailControllerChangeSalesInvoiceStateResponse429 | invoiceDetailControllerChangeSalesInvoiceStateResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerChangeSalesInvoiceStateUrl = (id: string,) => {
 
 
   
 
-  return `/sales-invoices/${id}/state`
+  return `/api/sales-invoices/${id}/state`
 }
 
 export const invoiceDetailControllerChangeSalesInvoiceState = async (id: string,
-    changeInvoiceStateDto: ChangeInvoiceStateDto, options?: RequestInit): Promise<invoiceDetailControllerChangeSalesInvoiceStateResponse> => {
+    changeInvoiceStateDto: ChangeInvoiceStateDto, options?: RequestInit): Promise<invoiceDetailControllerChangeSalesInvoiceStateResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerChangeSalesInvoiceStateResponse>(getInvoiceDetailControllerChangeSalesInvoiceStateUrl(id),
+  return customFetch<invoiceDetailControllerChangeSalesInvoiceStateResponseSuccess>(getInvoiceDetailControllerChangeSalesInvoiceStateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -180,32 +471,75 @@ export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse200 = {
   data: SalesInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponseSuccess = (invoiceDetailControllerAdminMarkSalesInvoicePaidResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponse = (invoiceDetailControllerAdminMarkSalesInvoicePaidResponseSuccess)
+export type invoiceDetailControllerAdminMarkSalesInvoicePaidResponseError = (invoiceDetailControllerAdminMarkSalesInvoicePaidResponse400 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse401 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse403 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse404 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse409 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse412 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse422 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse429 | invoiceDetailControllerAdminMarkSalesInvoicePaidResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerAdminMarkSalesInvoicePaidUrl = (id: string,) => {
 
 
   
 
-  return `/sales-invoices/${id}/admin-mark-paid`
+  return `/api/sales-invoices/${id}/admin-mark-paid`
 }
 
-export const invoiceDetailControllerAdminMarkSalesInvoicePaid = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<invoiceDetailControllerAdminMarkSalesInvoicePaidResponse> => {
+export const invoiceDetailControllerAdminMarkSalesInvoicePaid = async (id: string, options?: RequestInit): Promise<invoiceDetailControllerAdminMarkSalesInvoicePaidResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerAdminMarkSalesInvoicePaidResponse>(getInvoiceDetailControllerAdminMarkSalesInvoicePaidUrl(id),
+  return customFetch<invoiceDetailControllerAdminMarkSalesInvoicePaidResponseSuccess>(getInvoiceDetailControllerAdminMarkSalesInvoicePaidUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -218,13 +552,58 @@ export type invoiceDetailControllerGetSalesInvoicesGlobalResponse200 = {
   data: InvoiceDetailControllerGetSalesInvoicesGlobal200
   status: 200
 }
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerGetSalesInvoicesGlobalResponseSuccess = (invoiceDetailControllerGetSalesInvoicesGlobalResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerGetSalesInvoicesGlobalResponse = (invoiceDetailControllerGetSalesInvoicesGlobalResponseSuccess)
+export type invoiceDetailControllerGetSalesInvoicesGlobalResponseError = (invoiceDetailControllerGetSalesInvoicesGlobalResponse400 | invoiceDetailControllerGetSalesInvoicesGlobalResponse401 | invoiceDetailControllerGetSalesInvoicesGlobalResponse403 | invoiceDetailControllerGetSalesInvoicesGlobalResponse404 | invoiceDetailControllerGetSalesInvoicesGlobalResponse409 | invoiceDetailControllerGetSalesInvoicesGlobalResponse412 | invoiceDetailControllerGetSalesInvoicesGlobalResponse422 | invoiceDetailControllerGetSalesInvoicesGlobalResponse429 | invoiceDetailControllerGetSalesInvoicesGlobalResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerGetSalesInvoicesGlobalUrl = (params?: InvoiceDetailControllerGetSalesInvoicesGlobalParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -238,12 +617,12 @@ export const getInvoiceDetailControllerGetSalesInvoicesGlobalUrl = (params?: Inv
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/sales-invoices?${stringifiedParams}` : `/sales-invoices`
+  return stringifiedParams.length > 0 ? `/api/sales-invoices?${stringifiedParams}` : `/api/sales-invoices`
 }
 
-export const invoiceDetailControllerGetSalesInvoicesGlobal = async (params?: InvoiceDetailControllerGetSalesInvoicesGlobalParams, options?: RequestInit): Promise<invoiceDetailControllerGetSalesInvoicesGlobalResponse> => {
+export const invoiceDetailControllerGetSalesInvoicesGlobal = async (params?: InvoiceDetailControllerGetSalesInvoicesGlobalParams, options?: RequestInit): Promise<invoiceDetailControllerGetSalesInvoicesGlobalResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerGetSalesInvoicesGlobalResponse>(getInvoiceDetailControllerGetSalesInvoicesGlobalUrl(params),
+  return customFetch<invoiceDetailControllerGetSalesInvoicesGlobalResponseSuccess>(getInvoiceDetailControllerGetSalesInvoicesGlobalUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -261,13 +640,58 @@ export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse200 = {
   data: InvoiceDetailControllerGetPurchaseInvoicesGlobal200
   status: 200
 }
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponseSuccess = (invoiceDetailControllerGetPurchaseInvoicesGlobalResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponse = (invoiceDetailControllerGetPurchaseInvoicesGlobalResponseSuccess)
+export type invoiceDetailControllerGetPurchaseInvoicesGlobalResponseError = (invoiceDetailControllerGetPurchaseInvoicesGlobalResponse400 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse401 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse403 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse404 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse409 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse412 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse422 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse429 | invoiceDetailControllerGetPurchaseInvoicesGlobalResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerGetPurchaseInvoicesGlobalUrl = (params?: InvoiceDetailControllerGetPurchaseInvoicesGlobalParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -281,12 +705,12 @@ export const getInvoiceDetailControllerGetPurchaseInvoicesGlobalUrl = (params?: 
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/purchase-invoices?${stringifiedParams}` : `/purchase-invoices`
+  return stringifiedParams.length > 0 ? `/api/purchase-invoices?${stringifiedParams}` : `/api/purchase-invoices`
 }
 
-export const invoiceDetailControllerGetPurchaseInvoicesGlobal = async (params?: InvoiceDetailControllerGetPurchaseInvoicesGlobalParams, options?: RequestInit): Promise<invoiceDetailControllerGetPurchaseInvoicesGlobalResponse> => {
+export const invoiceDetailControllerGetPurchaseInvoicesGlobal = async (params?: InvoiceDetailControllerGetPurchaseInvoicesGlobalParams, options?: RequestInit): Promise<invoiceDetailControllerGetPurchaseInvoicesGlobalResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerGetPurchaseInvoicesGlobalResponse>(getInvoiceDetailControllerGetPurchaseInvoicesGlobalUrl(params),
+  return customFetch<invoiceDetailControllerGetPurchaseInvoicesGlobalResponseSuccess>(getInvoiceDetailControllerGetPurchaseInvoicesGlobalUrl(params),
   {      
     ...options,
     method: 'GET'
@@ -304,25 +728,70 @@ export type invoiceDetailControllerCreateDraftInvoiceResponse201 = {
   data: PurchaseInvoiceResponseDto
   status: 201
 }
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerCreateDraftInvoiceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerCreateDraftInvoiceResponseSuccess = (invoiceDetailControllerCreateDraftInvoiceResponse201) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerCreateDraftInvoiceResponse = (invoiceDetailControllerCreateDraftInvoiceResponseSuccess)
+export type invoiceDetailControllerCreateDraftInvoiceResponseError = (invoiceDetailControllerCreateDraftInvoiceResponse400 | invoiceDetailControllerCreateDraftInvoiceResponse401 | invoiceDetailControllerCreateDraftInvoiceResponse403 | invoiceDetailControllerCreateDraftInvoiceResponse404 | invoiceDetailControllerCreateDraftInvoiceResponse409 | invoiceDetailControllerCreateDraftInvoiceResponse412 | invoiceDetailControllerCreateDraftInvoiceResponse422 | invoiceDetailControllerCreateDraftInvoiceResponse429 | invoiceDetailControllerCreateDraftInvoiceResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerCreateDraftInvoiceUrl = () => {
 
 
   
 
-  return `/purchase-invoices`
+  return `/api/purchase-invoices`
 }
 
-export const invoiceDetailControllerCreateDraftInvoice = async (createStandaloneInvoiceDto: CreateStandaloneInvoiceDto, options?: RequestInit): Promise<invoiceDetailControllerCreateDraftInvoiceResponse> => {
+export const invoiceDetailControllerCreateDraftInvoice = async (createStandaloneInvoiceDto: CreateStandaloneInvoiceDto, options?: RequestInit): Promise<invoiceDetailControllerCreateDraftInvoiceResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerCreateDraftInvoiceResponse>(getInvoiceDetailControllerCreateDraftInvoiceUrl(),
+  return customFetch<invoiceDetailControllerCreateDraftInvoiceResponseSuccess>(getInvoiceDetailControllerCreateDraftInvoiceUrl(),
   {      
     ...options,
     method: 'POST',
@@ -341,25 +810,79 @@ export type invoiceDetailControllerGetPurchaseBillDetailsResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerGetPurchaseBillDetailsResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerGetPurchaseBillDetailsResponseSuccess = (invoiceDetailControllerGetPurchaseBillDetailsResponse200) & {
   headers: Headers;
 };
-;
+export type invoiceDetailControllerGetPurchaseBillDetailsResponseError = (invoiceDetailControllerGetPurchaseBillDetailsResponse400 | invoiceDetailControllerGetPurchaseBillDetailsResponse401 | invoiceDetailControllerGetPurchaseBillDetailsResponse403 | invoiceDetailControllerGetPurchaseBillDetailsResponse404 | invoiceDetailControllerGetPurchaseBillDetailsResponse409 | invoiceDetailControllerGetPurchaseBillDetailsResponse412 | invoiceDetailControllerGetPurchaseBillDetailsResponse422 | invoiceDetailControllerGetPurchaseBillDetailsResponse429 | invoiceDetailControllerGetPurchaseBillDetailsResponse500) & {
+  headers: Headers;
+};
 
-export type invoiceDetailControllerGetPurchaseBillDetailsResponse = (invoiceDetailControllerGetPurchaseBillDetailsResponseSuccess)
+export const getInvoiceDetailControllerGetPurchaseBillDetailsUrl = (id: string,
+    params?: InvoiceDetailControllerGetPurchaseBillDetailsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
-export const getInvoiceDetailControllerGetPurchaseBillDetailsUrl = (id: string,) => {
+  Object.entries(params || {}).forEach(([key, value]) => {
+    
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  
-
-  return `/purchase-invoices/${id}`
+  return stringifiedParams.length > 0 ? `/api/purchase-invoices/${id}?${stringifiedParams}` : `/api/purchase-invoices/${id}`
 }
 
-export const invoiceDetailControllerGetPurchaseBillDetails = async (id: string, options?: RequestInit): Promise<invoiceDetailControllerGetPurchaseBillDetailsResponse> => {
+export const invoiceDetailControllerGetPurchaseBillDetails = async (id: string,
+    params?: InvoiceDetailControllerGetPurchaseBillDetailsParams, options?: RequestInit): Promise<invoiceDetailControllerGetPurchaseBillDetailsResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerGetPurchaseBillDetailsResponse>(getInvoiceDetailControllerGetPurchaseBillDetailsUrl(id),
+  return customFetch<invoiceDetailControllerGetPurchaseBillDetailsResponseSuccess>(getInvoiceDetailControllerGetPurchaseBillDetailsUrl(id,params),
   {      
     ...options,
     method: 'GET'
@@ -377,26 +900,71 @@ export type invoiceDetailControllerUpdateInvoiceResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerUpdateInvoiceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerUpdateInvoiceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerUpdateInvoiceResponseSuccess = (invoiceDetailControllerUpdateInvoiceResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerUpdateInvoiceResponse = (invoiceDetailControllerUpdateInvoiceResponseSuccess)
+export type invoiceDetailControllerUpdateInvoiceResponseError = (invoiceDetailControllerUpdateInvoiceResponse400 | invoiceDetailControllerUpdateInvoiceResponse401 | invoiceDetailControllerUpdateInvoiceResponse403 | invoiceDetailControllerUpdateInvoiceResponse404 | invoiceDetailControllerUpdateInvoiceResponse409 | invoiceDetailControllerUpdateInvoiceResponse412 | invoiceDetailControllerUpdateInvoiceResponse422 | invoiceDetailControllerUpdateInvoiceResponse429 | invoiceDetailControllerUpdateInvoiceResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerUpdateInvoiceUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}`
+  return `/api/purchase-invoices/${id}`
 }
 
 export const invoiceDetailControllerUpdateInvoice = async (id: string,
-    updatePurchaseInvoiceDto: UpdatePurchaseInvoiceDto, options?: RequestInit): Promise<invoiceDetailControllerUpdateInvoiceResponse> => {
+    updatePurchaseInvoiceDto: UpdatePurchaseInvoiceDto, options?: RequestInit): Promise<invoiceDetailControllerUpdateInvoiceResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerUpdateInvoiceResponse>(getInvoiceDetailControllerUpdateInvoiceUrl(id),
+  return customFetch<invoiceDetailControllerUpdateInvoiceResponseSuccess>(getInvoiceDetailControllerUpdateInvoiceUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -415,32 +983,75 @@ export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponseSuccess = (invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse = (invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponseSuccess)
+export type invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponseError = (invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse400 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse401 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse403 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse404 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse409 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse412 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse422 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse429 | invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerAdminMarkPurchaseInvoicePaidUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}/admin-mark-paid`
+  return `/api/purchase-invoices/${id}/admin-mark-paid`
 }
 
-export const invoiceDetailControllerAdminMarkPurchaseInvoicePaid = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse> => {
+export const invoiceDetailControllerAdminMarkPurchaseInvoicePaid = async (id: string, options?: RequestInit): Promise<invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponse>(getInvoiceDetailControllerAdminMarkPurchaseInvoicePaidUrl(id),
+  return customFetch<invoiceDetailControllerAdminMarkPurchaseInvoicePaidResponseSuccess>(getInvoiceDetailControllerAdminMarkPurchaseInvoicePaidUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -453,32 +1064,75 @@ export type invoiceDetailControllerPostInvoiceResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerPostInvoiceResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerPostInvoiceResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerPostInvoiceResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerPostInvoiceResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerPostInvoiceResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerPostInvoiceResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerPostInvoiceResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerPostInvoiceResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerPostInvoiceResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerPostInvoiceResponseSuccess = (invoiceDetailControllerPostInvoiceResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerPostInvoiceResponse = (invoiceDetailControllerPostInvoiceResponseSuccess)
+export type invoiceDetailControllerPostInvoiceResponseError = (invoiceDetailControllerPostInvoiceResponse400 | invoiceDetailControllerPostInvoiceResponse401 | invoiceDetailControllerPostInvoiceResponse403 | invoiceDetailControllerPostInvoiceResponse404 | invoiceDetailControllerPostInvoiceResponse409 | invoiceDetailControllerPostInvoiceResponse412 | invoiceDetailControllerPostInvoiceResponse422 | invoiceDetailControllerPostInvoiceResponse429 | invoiceDetailControllerPostInvoiceResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerPostInvoiceUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}/post`
+  return `/api/purchase-invoices/${id}/post`
 }
 
-export const invoiceDetailControllerPostInvoice = async (id: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<invoiceDetailControllerPostInvoiceResponse> => {
+export const invoiceDetailControllerPostInvoice = async (id: string, options?: RequestInit): Promise<invoiceDetailControllerPostInvoiceResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerPostInvoiceResponse>(getInvoiceDetailControllerPostInvoiceUrl(id),
+  return customFetch<invoiceDetailControllerPostInvoiceResponseSuccess>(getInvoiceDetailControllerPostInvoiceUrl(id),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -491,26 +1145,71 @@ export type invoiceDetailControllerChangeInvoiceStateResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerChangeInvoiceStateResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerChangeInvoiceStateResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerChangeInvoiceStateResponseSuccess = (invoiceDetailControllerChangeInvoiceStateResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerChangeInvoiceStateResponse = (invoiceDetailControllerChangeInvoiceStateResponseSuccess)
+export type invoiceDetailControllerChangeInvoiceStateResponseError = (invoiceDetailControllerChangeInvoiceStateResponse400 | invoiceDetailControllerChangeInvoiceStateResponse401 | invoiceDetailControllerChangeInvoiceStateResponse403 | invoiceDetailControllerChangeInvoiceStateResponse404 | invoiceDetailControllerChangeInvoiceStateResponse409 | invoiceDetailControllerChangeInvoiceStateResponse412 | invoiceDetailControllerChangeInvoiceStateResponse422 | invoiceDetailControllerChangeInvoiceStateResponse429 | invoiceDetailControllerChangeInvoiceStateResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerChangeInvoiceStateUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}/state`
+  return `/api/purchase-invoices/${id}/state`
 }
 
 export const invoiceDetailControllerChangeInvoiceState = async (id: string,
-    changeInvoiceStateDto: ChangeInvoiceStateDto, options?: RequestInit): Promise<invoiceDetailControllerChangeInvoiceStateResponse> => {
+    changeInvoiceStateDto: ChangeInvoiceStateDto, options?: RequestInit): Promise<invoiceDetailControllerChangeInvoiceStateResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerChangeInvoiceStateResponse>(getInvoiceDetailControllerChangeInvoiceStateUrl(id),
+  return customFetch<invoiceDetailControllerChangeInvoiceStateResponseSuccess>(getInvoiceDetailControllerChangeInvoiceStateUrl(id),
   {      
     ...options,
     method: 'PATCH',
@@ -529,13 +1228,58 @@ export type invoiceDetailControllerUpdateInvoiceLineResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerUpdateInvoiceLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerUpdateInvoiceLineResponseSuccess = (invoiceDetailControllerUpdateInvoiceLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerUpdateInvoiceLineResponse = (invoiceDetailControllerUpdateInvoiceLineResponseSuccess)
+export type invoiceDetailControllerUpdateInvoiceLineResponseError = (invoiceDetailControllerUpdateInvoiceLineResponse400 | invoiceDetailControllerUpdateInvoiceLineResponse401 | invoiceDetailControllerUpdateInvoiceLineResponse403 | invoiceDetailControllerUpdateInvoiceLineResponse404 | invoiceDetailControllerUpdateInvoiceLineResponse409 | invoiceDetailControllerUpdateInvoiceLineResponse412 | invoiceDetailControllerUpdateInvoiceLineResponse422 | invoiceDetailControllerUpdateInvoiceLineResponse429 | invoiceDetailControllerUpdateInvoiceLineResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerUpdateInvoiceLineUrl = (id: string,
     lineId: string,) => {
@@ -543,14 +1287,14 @@ export const getInvoiceDetailControllerUpdateInvoiceLineUrl = (id: string,
 
   
 
-  return `/purchase-invoices/${id}/lines/${lineId}`
+  return `/api/purchase-invoices/${id}/lines/${lineId}`
 }
 
 export const invoiceDetailControllerUpdateInvoiceLine = async (id: string,
     lineId: string,
-    updateInvoiceLineDto: UpdateInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerUpdateInvoiceLineResponse> => {
+    updateInvoiceLineDto: UpdateInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerUpdateInvoiceLineResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerUpdateInvoiceLineResponse>(getInvoiceDetailControllerUpdateInvoiceLineUrl(id,lineId),
+  return customFetch<invoiceDetailControllerUpdateInvoiceLineResponseSuccess>(getInvoiceDetailControllerUpdateInvoiceLineUrl(id,lineId),
   {      
     ...options,
     method: 'PATCH',
@@ -569,13 +1313,58 @@ export type invoiceDetailControllerRemoveInvoiceLineResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerRemoveInvoiceLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerRemoveInvoiceLineResponseSuccess = (invoiceDetailControllerRemoveInvoiceLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerRemoveInvoiceLineResponse = (invoiceDetailControllerRemoveInvoiceLineResponseSuccess)
+export type invoiceDetailControllerRemoveInvoiceLineResponseError = (invoiceDetailControllerRemoveInvoiceLineResponse400 | invoiceDetailControllerRemoveInvoiceLineResponse401 | invoiceDetailControllerRemoveInvoiceLineResponse403 | invoiceDetailControllerRemoveInvoiceLineResponse404 | invoiceDetailControllerRemoveInvoiceLineResponse409 | invoiceDetailControllerRemoveInvoiceLineResponse412 | invoiceDetailControllerRemoveInvoiceLineResponse422 | invoiceDetailControllerRemoveInvoiceLineResponse429 | invoiceDetailControllerRemoveInvoiceLineResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerRemoveInvoiceLineUrl = (id: string,
     lineId: string,) => {
@@ -583,13 +1372,13 @@ export const getInvoiceDetailControllerRemoveInvoiceLineUrl = (id: string,
 
   
 
-  return `/purchase-invoices/${id}/lines/${lineId}`
+  return `/api/purchase-invoices/${id}/lines/${lineId}`
 }
 
 export const invoiceDetailControllerRemoveInvoiceLine = async (id: string,
-    lineId: string, options?: RequestInit): Promise<invoiceDetailControllerRemoveInvoiceLineResponse> => {
+    lineId: string, options?: RequestInit): Promise<invoiceDetailControllerRemoveInvoiceLineResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerRemoveInvoiceLineResponse>(getInvoiceDetailControllerRemoveInvoiceLineUrl(id,lineId),
+  return customFetch<invoiceDetailControllerRemoveInvoiceLineResponseSuccess>(getInvoiceDetailControllerRemoveInvoiceLineUrl(id,lineId),
   {      
     ...options,
     method: 'DELETE'
@@ -607,26 +1396,71 @@ export type invoiceDetailControllerAddInvoiceLineResponse201 = {
   data: PurchaseInvoiceResponseDto
   status: 201
 }
+
+export type invoiceDetailControllerAddInvoiceLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerAddInvoiceLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerAddInvoiceLineResponseSuccess = (invoiceDetailControllerAddInvoiceLineResponse201) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerAddInvoiceLineResponse = (invoiceDetailControllerAddInvoiceLineResponseSuccess)
+export type invoiceDetailControllerAddInvoiceLineResponseError = (invoiceDetailControllerAddInvoiceLineResponse400 | invoiceDetailControllerAddInvoiceLineResponse401 | invoiceDetailControllerAddInvoiceLineResponse403 | invoiceDetailControllerAddInvoiceLineResponse404 | invoiceDetailControllerAddInvoiceLineResponse409 | invoiceDetailControllerAddInvoiceLineResponse412 | invoiceDetailControllerAddInvoiceLineResponse422 | invoiceDetailControllerAddInvoiceLineResponse429 | invoiceDetailControllerAddInvoiceLineResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerAddInvoiceLineUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}/lines`
+  return `/api/purchase-invoices/${id}/lines`
 }
 
 export const invoiceDetailControllerAddInvoiceLine = async (id: string,
-    updateInvoiceLineDto: UpdateInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerAddInvoiceLineResponse> => {
+    updateInvoiceLineDto: UpdateInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerAddInvoiceLineResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerAddInvoiceLineResponse>(getInvoiceDetailControllerAddInvoiceLineUrl(id),
+  return customFetch<invoiceDetailControllerAddInvoiceLineResponseSuccess>(getInvoiceDetailControllerAddInvoiceLineUrl(id),
   {      
     ...options,
     method: 'POST',
@@ -645,26 +1479,71 @@ export type invoiceDetailControllerResolveInvoiceLineResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerResolveInvoiceLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerResolveInvoiceLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerResolveInvoiceLineResponseSuccess = (invoiceDetailControllerResolveInvoiceLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerResolveInvoiceLineResponse = (invoiceDetailControllerResolveInvoiceLineResponseSuccess)
+export type invoiceDetailControllerResolveInvoiceLineResponseError = (invoiceDetailControllerResolveInvoiceLineResponse400 | invoiceDetailControllerResolveInvoiceLineResponse401 | invoiceDetailControllerResolveInvoiceLineResponse403 | invoiceDetailControllerResolveInvoiceLineResponse404 | invoiceDetailControllerResolveInvoiceLineResponse409 | invoiceDetailControllerResolveInvoiceLineResponse412 | invoiceDetailControllerResolveInvoiceLineResponse422 | invoiceDetailControllerResolveInvoiceLineResponse429 | invoiceDetailControllerResolveInvoiceLineResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerResolveInvoiceLineUrl = (lineId: string,) => {
 
 
   
 
-  return `/purchase-invoices/lines/${lineId}/resolve`
+  return `/api/purchase-invoices/lines/${lineId}/resolve`
 }
 
 export const invoiceDetailControllerResolveInvoiceLine = async (lineId: string,
-    resolveInvoiceLineDto: ResolveInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerResolveInvoiceLineResponse> => {
+    resolveInvoiceLineDto: ResolveInvoiceLineDto, options?: RequestInit): Promise<invoiceDetailControllerResolveInvoiceLineResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerResolveInvoiceLineResponse>(getInvoiceDetailControllerResolveInvoiceLineUrl(lineId),
+  return customFetch<invoiceDetailControllerResolveInvoiceLineResponseSuccess>(getInvoiceDetailControllerResolveInvoiceLineUrl(lineId),
   {      
     ...options,
     method: 'POST',
@@ -683,32 +1562,75 @@ export type invoiceDetailControllerUnresolveInvoiceLineResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerUnresolveInvoiceLineResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerUnresolveInvoiceLineResponseSuccess = (invoiceDetailControllerUnresolveInvoiceLineResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerUnresolveInvoiceLineResponse = (invoiceDetailControllerUnresolveInvoiceLineResponseSuccess)
+export type invoiceDetailControllerUnresolveInvoiceLineResponseError = (invoiceDetailControllerUnresolveInvoiceLineResponse400 | invoiceDetailControllerUnresolveInvoiceLineResponse401 | invoiceDetailControllerUnresolveInvoiceLineResponse403 | invoiceDetailControllerUnresolveInvoiceLineResponse404 | invoiceDetailControllerUnresolveInvoiceLineResponse409 | invoiceDetailControllerUnresolveInvoiceLineResponse412 | invoiceDetailControllerUnresolveInvoiceLineResponse422 | invoiceDetailControllerUnresolveInvoiceLineResponse429 | invoiceDetailControllerUnresolveInvoiceLineResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerUnresolveInvoiceLineUrl = (lineId: string,) => {
 
 
   
 
-  return `/purchase-invoices/lines/${lineId}/unresolve`
+  return `/api/purchase-invoices/lines/${lineId}/unresolve`
 }
 
-export const invoiceDetailControllerUnresolveInvoiceLine = async (lineId: string,
-    emptyBodyDto: EmptyBodyDto, options?: RequestInit): Promise<invoiceDetailControllerUnresolveInvoiceLineResponse> => {
+export const invoiceDetailControllerUnresolveInvoiceLine = async (lineId: string, options?: RequestInit): Promise<invoiceDetailControllerUnresolveInvoiceLineResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerUnresolveInvoiceLineResponse>(getInvoiceDetailControllerUnresolveInvoiceLineUrl(lineId),
+  return customFetch<invoiceDetailControllerUnresolveInvoiceLineResponseSuccess>(getInvoiceDetailControllerUnresolveInvoiceLineUrl(lineId),
   {      
     ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(
-      emptyBodyDto,)
+    method: 'POST'
+    
+    
   }
 );}
 
@@ -721,26 +1643,71 @@ export type invoiceDetailControllerAutoMatchPurchaseOrderResponse200 = {
   data: PurchaseInvoiceResponseDto
   status: 200
 }
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse400 = {
+  data: ErrorResponseDto
+  status: 400
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse401 = {
+  data: ErrorResponseDto
+  status: 401
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse403 = {
+  data: ErrorResponseDto
+  status: 403
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse404 = {
+  data: ErrorResponseDto
+  status: 404
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse409 = {
+  data: ErrorResponseDto
+  status: 409
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse412 = {
+  data: ErrorResponseDto
+  status: 412
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse422 = {
+  data: ErrorResponseDto
+  status: 422
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse429 = {
+  data: ErrorResponseDto
+  status: 429
+}
+
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponse500 = {
+  data: ErrorResponseDto
+  status: 500
+}
     
 export type invoiceDetailControllerAutoMatchPurchaseOrderResponseSuccess = (invoiceDetailControllerAutoMatchPurchaseOrderResponse200) & {
   headers: Headers;
 };
-;
-
-export type invoiceDetailControllerAutoMatchPurchaseOrderResponse = (invoiceDetailControllerAutoMatchPurchaseOrderResponseSuccess)
+export type invoiceDetailControllerAutoMatchPurchaseOrderResponseError = (invoiceDetailControllerAutoMatchPurchaseOrderResponse400 | invoiceDetailControllerAutoMatchPurchaseOrderResponse401 | invoiceDetailControllerAutoMatchPurchaseOrderResponse403 | invoiceDetailControllerAutoMatchPurchaseOrderResponse404 | invoiceDetailControllerAutoMatchPurchaseOrderResponse409 | invoiceDetailControllerAutoMatchPurchaseOrderResponse412 | invoiceDetailControllerAutoMatchPurchaseOrderResponse422 | invoiceDetailControllerAutoMatchPurchaseOrderResponse429 | invoiceDetailControllerAutoMatchPurchaseOrderResponse500) & {
+  headers: Headers;
+};
 
 export const getInvoiceDetailControllerAutoMatchPurchaseOrderUrl = (id: string,) => {
 
 
   
 
-  return `/purchase-invoices/${id}/auto-match`
+  return `/api/purchase-invoices/${id}/auto-match`
 }
 
 export const invoiceDetailControllerAutoMatchPurchaseOrder = async (id: string,
-    autoMatchPurchaseOrderDto: AutoMatchPurchaseOrderDto, options?: RequestInit): Promise<invoiceDetailControllerAutoMatchPurchaseOrderResponse> => {
+    autoMatchPurchaseOrderDto: AutoMatchPurchaseOrderDto, options?: RequestInit): Promise<invoiceDetailControllerAutoMatchPurchaseOrderResponseSuccess> => {
   
-  return customFetch<invoiceDetailControllerAutoMatchPurchaseOrderResponse>(getInvoiceDetailControllerAutoMatchPurchaseOrderUrl(id),
+  return customFetch<invoiceDetailControllerAutoMatchPurchaseOrderResponseSuccess>(getInvoiceDetailControllerAutoMatchPurchaseOrderUrl(id),
   {      
     ...options,
     method: 'POST',

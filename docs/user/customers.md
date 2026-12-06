@@ -132,6 +132,16 @@ Is Sales Blocked = (Customer is on Credit Hold) OR (Customer Group is on Credit 
    - Select an expiry date/time and enter a mandatory **Business Justification Reason**.
    - Confirm the override to allow order confirmation within the authorized window.
 
+### 3. Accepting & Applying Customer Payments
+1. Open the customer details page (`/customers/:id`) and select the **Payments** tab.
+2. Click **Record Payment** (available to users with `payments:handle` or `payments:write`) to accept Cash, Credit Card, EFT, or Cheque payments and allocate them to the customer's open sales invoices.
+   - Cheque payments are saved in **Draft** state until Finance confirms bank clearance.
+3. To apply an existing unallocated customer receipt, click the receipt row in the **Payments** tab and allocate the remaining balance across open invoices.
+
+### 4. Bulk Editing Customers (`bulk_write`)
+1. On **Sales** → **Customers** (`/customers`), select multiple customer rows using the grid checkboxes.
+2. Click **Bulk Edit** (requires `bulk_write:write` permission) to open the **Bulk Edit** slide-over and apply batch updates across Customer Group, Trading Terms, Tax Position, or account status.
+
 ---
 
 ## Field Reference

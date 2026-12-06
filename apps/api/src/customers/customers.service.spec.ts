@@ -6,6 +6,7 @@ import {
   glJournalLines,
   masterDataEvents,
   organizations,
+  paymentEntries,
   salesInvoices,
   salesOrders,
   taxPositions,
@@ -13,6 +14,8 @@ import {
 import {
   CUSTOMER_STATE,
   ORGANIZATION_STATE,
+  PAYMENT_STATE,
+  PAYMENT_TYPE,
   SALES_INVOICE_STATE,
   SALES_ORDER_STATE,
 } from '@herobm/shared';
@@ -107,7 +110,8 @@ describe('CustomersService', () => {
       const result = await service.findAll();
       expect(result.data).toHaveLength(2);
       expect(result.total).toBe(2);
-      expect(result.page).toBe(1);
+      expect(result).not.toHaveProperty('page');
+      expect(result.limit).toBe(50);
     });
 
     it('should apply search filter (ilike)', async () => {
@@ -653,6 +657,115 @@ describe('CustomersService', () => {
       expect(row.days1To30).toBe(0);
       expect(row.days61To90).toBe(0);
       expect(row.days90Plus).toBe(0);
+    });
+
+    it('should reflect unallocated submitted customer receipts as credit balance with zero GL discrepancy (ADV-242)', async () => {
+      const [org] = await pg.db
+        .insert(organizations)
+        .values({
+          stateCode: ORGANIZATION_STATE.ACTIVE,
+          name: 'Unallocated Receipt Customer',
+          headquartersAddressLine1: 'AU',
+          isTaxRegistered: false,
+        })
+        .returning();
+
+      const [cust] = await pg.db
+        .insert(customers)
+        .values({
+          organizationId: org.organizationId,
+          customerNumber: 'CUST-UNALLOC',
+          currencyCode: 'AUD',
+          stateCode: CUSTOMER_STATE.ACTIVE,
+          source: 'app',
+          createdBy: 'system',
+        })
+        .returning();
+
+      const [arGl] = await pg.db
+        .insert(glAccounts)
+        .values({
+          accountCode: '8889-AR',
+          name: 'Test AR Unalloc',
+          accountType: 'asset',
+          currencyCode: 'AUD',
+          isGroup: false,
+          isSystem: false,
+          isBankAccount: false,
+          isActive: true,
+        })
+        .returning();
+
+      const [bankGl] = await pg.db
+        .insert(glAccounts)
+        .values({
+          accountCode: '8889-BANK',
+          name: 'Test Bank Unalloc',
+          accountType: 'asset',
+          currencyCode: 'AUD',
+          isGroup: false,
+          isSystem: false,
+          isBankAccount: true,
+          isActive: true,
+        })
+        .returning();
+
+      const [je] = await pg.db
+        .insert(glJournalEntries)
+        .values({
+          entryNumber: 'JE-UNALLOC-1',
+          entryDate: new Date().toISOString().split('T')[0],
+          sourceType: 'payment_entry',
+          isReversed: false,
+          createdBy: 'system',
+        })
+        .returning();
+
+      await pg.db.insert(glJournalLines).values({
+        journalEntryId: je.journalEntryId,
+        glAccountId: arGl.glAccountId,
+        partyType: 'customer',
+        partyId: cust.customerId,
+        debit: '0.00',
+        credit: '500.00',
+        foreignDebit: '0.00',
+        foreignCredit: '500.00',
+        exchangeRate: '1',
+        isReconciled: false,
+      });
+
+      await pg.db.insert(paymentEntries).values({
+        paymentNumber: 'PMT-UNALLOC-1',
+        paymentType: PAYMENT_TYPE.CUSTOMER_RECEIPT,
+        partyId: cust.customerId,
+        paymentDate: new Date(),
+        modeOfPayment: 'Wire',
+        totalAmount: '500.00',
+        unallocatedAmount: '500.00',
+        baseTotalAmount: '500.00',
+        baseUnallocatedAmount: '500.00',
+        glAccountBank: bankGl.glAccountId,
+        stateCode: PAYMENT_STATE.SUBMITTED,
+        currencyCode: 'AUD',
+        exchangeRate: '1',
+        createdBy: 'system',
+      });
+
+      const aged = await service.getAgedBalances('dueDate');
+      const row = aged.data.find((r) => r.customerId === cust.customerId);
+      expect(row).toBeDefined();
+      expect(row!.totalOutstanding).toBe(-500);
+      expect(row!.current).toBe(-500);
+      expect(row!.glBalance).toBe(-500);
+      expect(row!.discrepancyAmount).toBe(0);
+
+      // Also verify findAll (uses calculateCustomerBalances)
+      const listRes = await service.findAll({});
+      const custRow = listRes.data.find(
+        (r) => r.customerId === cust.customerId,
+      );
+      expect(custRow).toBeDefined();
+      expect(custRow!.totalOutstanding).toBe(-500);
     });
   });
 });

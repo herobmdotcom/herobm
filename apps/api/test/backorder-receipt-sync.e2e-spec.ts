@@ -20,7 +20,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
-    await app.init();
+    await app.listen(0, '127.0.0.1');
 
     // Login as admin
     const adminLogin = await request(app.getHttpServer())
@@ -30,7 +30,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
         password: process.env.ADMIN_PASSWORD || 'password',
       });
 
-    expect(adminLogin.status).toBe(201);
+    expect(adminLogin.status).toBe(200);
     adminToken = adminLogin.body.access_token;
 
     // Use seeded setup data
@@ -99,7 +99,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
         vendorId: validVendorId,
         isPreferred: true,
         costPrice: '10.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       });
     console.log('Supplier Assignment Status:', suppRes.status);
     expect(suppRes.status).toBe(201);
@@ -200,7 +200,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
         purchaseOrderLineId: poLineId,
         quantity: 10,
       })
-      .expect(201);
+      .expect(200);
 
     // PO must be ordered to receive goods
     await request(server)
@@ -263,7 +263,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
         vendorId: validVendorId,
         isPreferred: true,
         costPrice: '10.00',
-        minOrderQty: 1,
+        minPurchaseQty: '1',
       })
       .expect(201);
 
@@ -328,7 +328,7 @@ describe('E2E — Backorder Receipt Synchronization (ADV-085)', () => {
         purchaseOrderLineId: poLineId,
         quantity: 10,
       })
-      .expect(201);
+      .expect(200);
 
     await request(server)
       .patch(`/api/purchase-orders/${poId}/state`)

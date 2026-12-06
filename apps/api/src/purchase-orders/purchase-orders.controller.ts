@@ -15,7 +15,6 @@ import {
   Patch,
   Post,
   Query,
-  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -29,9 +28,9 @@ import type { JwtUser } from '../auth/auth-user.decorator';
 import { AuthUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
 import { EntityType } from '../common/event-types';
-import { IdempotencyInterceptor } from '../common/idempotency/idempotency.interceptor';
 import { Idempotent } from '../common/idempotency/idempotent.decorator';
-import { ApiPaginatedResponse, PaginationQuery } from '../common/pagination';
+import { UseEtag } from '../common/interceptors/etag.interceptor';
+import { ApiPaginatedResponse } from '../common/pagination';
 import { DocumentDispatchService } from '../notifications/document-dispatch.service';
 import {
   ChangeStateDto,
@@ -39,8 +38,8 @@ import {
   CreatePurchaseOrderLineDto,
   ReorderPurchaseOrderLinesDto,
   EmailDocumentDto,
-  EmptyBodyDto,
   PurchaseOrderLineResponseDto,
+  PurchaseOrderListQueryDto,
   PurchaseOrderResponseDto,
   PurchasingSettingsResponseDto,
   UpdatePurchaseOrderDto,
@@ -92,7 +91,6 @@ export class PurchaseOrdersController {
     summary: 'Create Purchase Order',
     description: 'Create a new purchase order.',
   })
-  @UseInterceptors(IdempotencyInterceptor)
   @ApiCreatedResponse({ type: PurchaseOrderResponseDto })
   @Idempotent({
     queryKey: 'purchaseOrders',
@@ -117,7 +115,7 @@ export class PurchaseOrdersController {
   })
   @ApiFieldMask()
   @ApiPaginatedResponse(PurchaseOrderResponseDto)
-  async findAll(@Query() query: PaginationQuery) {
+  async findAll(@Query() query: PurchaseOrderListQueryDto) {
     return this.purchaseOrdersService.findAll(query);
   }
 
@@ -175,7 +173,6 @@ export class PurchaseOrdersController {
     description: 'Archive a purchase order.',
   })
   @ApiOkResponse({ type: PurchaseOrderResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   async archive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.purchaseOrdersService.archive(id, user.username);
@@ -188,7 +185,6 @@ export class PurchaseOrdersController {
     description: 'Restore an archived purchase order.',
   })
   @ApiOkResponse({ type: PurchaseOrderResponseDto })
-  @ApiBody({ type: EmptyBodyDto })
   @HttpCode(200)
   async unarchive(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.purchaseOrdersService.unarchive(id, user.username);
@@ -274,6 +270,7 @@ export class PurchaseOrdersController {
     description:
       'Retrieve detailed information about a specific purchase order.',
   })
+  @UseEtag('purchase_order')
   @ApiOkResponse({ type: PurchaseOrderResponseDto })
   async findOne(@Param('id') id: string): Promise<PurchaseOrderResponseDto> {
     return this.purchaseOrdersService.findOne(
@@ -288,6 +285,7 @@ export class PurchaseOrdersController {
     summary: 'Update Purchase Order',
     description: 'Update an existing purchase order.',
   })
+  @UseEtag('purchase_order')
   @ApiOkResponse({ type: PurchaseOrderResponseDto })
   async update(
     @Param('id') id: string,
@@ -302,6 +300,7 @@ export class PurchaseOrdersController {
   }
 
   @Post(':id/email-document')
+  @HttpCode(HttpStatus.OK)
   @ApiBody({ type: EmailDocumentDto })
   @CasbinAction('write')
   @ApiOperation({
@@ -309,7 +308,7 @@ export class PurchaseOrdersController {
     description:
       'Generates a Purchase Order PDF and queues it to be emailed to the supplier.',
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Email queued successfully.',
     schema: { type: 'object', properties: { success: { type: 'boolean' } } },
   })

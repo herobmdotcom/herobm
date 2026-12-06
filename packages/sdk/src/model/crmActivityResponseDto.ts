@@ -3,8 +3,9 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { CrmActivityResponseDtoStatus } from './crmActivityResponseDtoStatus';
 import type { ActivityContactDto } from './activityContactDto';
 
 export interface CrmActivityResponseDto {
@@ -13,7 +14,7 @@ export interface CrmActivityResponseDto {
   subject: string;
   /** @nullable */
   description?: string | null;
-  status: string;
+  status: CrmActivityResponseDtoStatus;
   priority: string;
   /** @nullable */
   organizationId?: string | null;

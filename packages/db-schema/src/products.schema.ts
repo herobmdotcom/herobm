@@ -6,6 +6,7 @@ import {
   timestamp,
   uuid,
   unique,
+  uniqueIndex,
   check,
   index,
   jsonb,
@@ -44,7 +45,7 @@ export const productGroups = herobmCore.table('product_groups', {
 });
 
 // ---------------------------------------------------------------------------
-// discount_matrix  (Multi-dimensional default discount rules)
+// discount_matrix  (Multi-dimensional default & max discount rules)
 // ---------------------------------------------------------------------------
 export const discountMatrix = herobmCore.table(
   'discount_matrix',
@@ -57,31 +58,53 @@ export const discountMatrix = herobmCore.table(
     productGroupId: uuid('product_group_id').references(
       () => productGroups.productGroupId,
     ), // NULL = wildcard (all product groups)
-    discountPercentage: numeric('discount_percentage').notNull(),
+    discountPercentage: numeric('discount_percentage', {
+      precision: 5,
+      scale: 2,
+    }),
+    maxDiscountPercentage: numeric('max_discount_percentage', {
+      precision: 5,
+      scale: 2,
+    }),
     createdOn: timestamp('created_on', { withTimezone: true }).defaultNow(),
     modifiedOn: timestamp('modified_on', { withTimezone: true }).defaultNow(),
   },
   (t) => ({
-    // Exactly one of customer_group_id or customer_id must be set
-    exactlyOneOwner: check(
+    // At most one of customer_group_id or customer_id may be set
+    // (both NULL = global / all customers)
+    atMostOneOwner: check(
       'discount_matrix_owner_check',
-      sql`(customer_group_id IS NOT NULL AND customer_id IS NULL) OR
-          (customer_group_id IS NULL AND customer_id IS NOT NULL)`,
+      sql`NOT (customer_group_id IS NOT NULL AND customer_id IS NOT NULL)`,
     ),
-    // Unique per intersection
-    unqGroup: unique('discount_matrix_group_product_unq').on(
-      t.customerGroupId,
-      t.productGroupId,
+    // At least one of discount_percentage or max_discount_percentage must be set
+    valuePresent: check(
+      'discount_matrix_value_present_check',
+      sql`discount_percentage IS NOT NULL OR max_discount_percentage IS NOT NULL`,
     ),
-    unqCustomer: unique('discount_matrix_customer_product_unq').on(
-      t.customerId,
-      t.productGroupId,
+    // Percentages must be within [0, 100]
+    boundsCheck: check(
+      'discount_matrix_bounds_check',
+      sql`(discount_percentage IS NULL OR (discount_percentage >= 0 AND discount_percentage <= 100)) AND (max_discount_percentage IS NULL OR (max_discount_percentage >= 0 AND max_discount_percentage <= 100))`,
+    ),
+    // Default discount cannot exceed max discount on the same rule
+    defaultLteMax: check(
+      'discount_matrix_default_lte_max_check',
+      sql`discount_percentage IS NULL OR max_discount_percentage IS NULL OR discount_percentage <= max_discount_percentage`,
+    ),
+    // NULL-safe unique scope index (works identically on Postgres & PGlite)
+    unqScope: uniqueIndex('discount_matrix_scope_unq').on(
+      sql`COALESCE(${t.customerGroupId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      sql`COALESCE(${t.customerId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
+      sql`COALESCE(${t.productGroupId}, '00000000-0000-0000-0000-000000000000'::uuid)`,
     ),
     // Indexes for lookup performance
     customerGroupIdx: index('idx_discount_matrix_customer_group').on(
       t.customerGroupId,
     ),
     customerIdx: index('idx_discount_matrix_customer').on(t.customerId),
+    productGroupIdx: index('idx_discount_matrix_product_group').on(
+      t.productGroupId,
+    ),
   }),
 );
 

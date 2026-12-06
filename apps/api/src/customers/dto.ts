@@ -14,7 +14,41 @@ import {
   IsUUID,
 } from 'class-validator';
 import { CUSTOMER_STATE, type CustomerState } from '@herobm/shared';
-import { PaginatedResponse } from '../common/pagination';
+import {
+  BasePaginationQuery,
+  OffsetPaginatedResponse,
+  OffsetPaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination';
+import { IsIn } from 'class-validator';
+
+export class CustomerListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived customers',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+}
+
+export class CustomerAgedBalancesQueryDto extends OffsetPaginationQuery {
+  @ApiPropertyOptional({
+    enum: ['invoiceDate', 'dueDate'],
+    description: 'Date basis for aging buckets',
+  })
+  @IsOptional()
+  @IsIn(['invoiceDate', 'dueDate'])
+  agingBasis?: 'invoiceDate' | 'dueDate';
+
+  @ApiPropertyOptional({
+    description: 'Quick filter preset (e.g. discrepancy, overdue, overLimit)',
+  })
+  @IsOptional()
+  @IsString()
+  quickFilter?: string;
+}
 
 export class BaseCustomerDto {
   @IsOptional()
@@ -122,8 +156,9 @@ export class BaseCustomerDto {
   @Transform(({ value }) => (value === '' ? null : value))
   @IsUUID()
   parentCustomerId?: string | null;
+  @ApiPropertyOptional({ enum: Object.values(CUSTOMER_STATE) })
   @IsOptional()
-  @IsString()
+  @IsIn(Object.values(CUSTOMER_STATE))
   stateCode?: string;
 
   @ApiPropertyOptional({ type: Object, description: 'Custom metadata object' })
@@ -187,8 +222,9 @@ export class BaseCustomerGroupDto {
   earlyPaymentDiscountDays?: number;
 
   @ApiProperty({ required: false })
+  @ApiPropertyOptional({ enum: Object.values(CUSTOMER_STATE) })
   @IsOptional()
-  @IsString()
+  @IsIn(Object.values(CUSTOMER_STATE))
   stateCode?: string;
 
   @ApiProperty({ required: false })
@@ -198,6 +234,16 @@ export class BaseCustomerGroupDto {
   )
   @IsBoolean()
   isOnCreditHold?: boolean;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+    description:
+      'Map of hookSlug -> reportId (UUID) or null to inherit from system default',
+  })
+  @IsOptional()
+  @IsObject()
+  pdfTemplateOverrides?: Record<string, string | null>;
 }
 
 export class CreateCustomerGroupDto extends BaseCustomerGroupDto {}
@@ -236,6 +282,7 @@ export class CustomerResponseDto {
   tradingTermsId?: string;
   earlyPaymentDiscount?: string;
   earlyPaymentDiscountDays?: number;
+  @ApiProperty({ enum: Object.values(CUSTOMER_STATE) })
   stateCode!: string;
   sourceId?: string;
   source!: string;
@@ -290,10 +337,14 @@ export class CustomerGroupResponseDto {
   @ApiProperty({ required: false })
   earlyPaymentDiscountDays?: number;
 
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+  })
+  pdfTemplateOverrides?: Record<string, string | null>;
+
   modifiedOn?: Date;
 }
-
-export class EmptyBodyDto {}
 
 export class AgedBalanceResponseDto {
   customerId!: string;
@@ -311,6 +362,7 @@ export class AgedBalanceResponseDto {
   currencyCode!: string;
   isOnCreditHold!: boolean;
   creditLimit!: string | null;
+  @ApiProperty({ enum: Object.values(CUSTOMER_STATE) })
   stateCode!: string;
 }
 
@@ -334,7 +386,7 @@ export class AgedBalancesTotalsDto {
   totalOutstanding!: number;
 }
 
-export class AgedBalancesPaginatedResponseDto extends PaginatedResponse<AgedBalanceResponseDto> {
+export class AgedBalancesPaginatedResponseDto extends OffsetPaginatedResponse<AgedBalanceResponseDto> {
   @ApiProperty({ type: [AgedBalanceResponseDto] })
   declare data: AgedBalanceResponseDto[];
 

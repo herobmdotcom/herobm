@@ -14,7 +14,7 @@ export function numericFormatter(params: { value: unknown }) {
     });
 }
 
-export function getCellValue<T>(col: ColDef<T>, row: T) {
+export function getCellValue<T>(col: ColDef<T>, row: T, context?: unknown) {
   let rawValue = col.field ? (row as Record<string, unknown>)[col.field] : undefined;
   if (col.valueGetter) {
     if (typeof col.valueGetter === 'function') {
@@ -32,7 +32,7 @@ export function getCellValue<T>(col: ColDef<T>, row: T) {
   if (col.cellRenderer) {
     if (typeof col.cellRenderer === 'function') {
       const Renderer = col.cellRenderer as React.ElementType;
-      return <Renderer value={rawValue} data={row} />;
+      return <Renderer value={rawValue} valueFormatted={formattedValue} data={row} context={context} />;
     }
   }
 

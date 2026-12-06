@@ -16,6 +16,41 @@ import {
   IsUUID,
 } from 'class-validator';
 import { SUPPLIER_STATE, type SupplierState } from '@herobm/shared';
+import {
+  BasePaginationQuery,
+  OffsetPaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination.dto';
+
+export class SupplierListQueryDto extends BasePaginationQuery {
+  @ApiPropertyOptional({
+    description: 'Whether to include archived suppliers',
+    type: Boolean,
+  })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+}
+
+export class SupplierAgedBalancesQueryDto extends OffsetPaginationQuery {
+  @ApiPropertyOptional({
+    enum: ['invoiceDate', 'dueDate'],
+    description: 'Date basis for aging buckets',
+  })
+  @IsOptional()
+  @IsIn(['invoiceDate', 'dueDate'])
+  agingBasis?: 'invoiceDate' | 'dueDate';
+
+  @ApiPropertyOptional({
+    description: 'Quick filter preset (e.g. discrepancy, overdue, blocked)',
+  })
+  @IsOptional()
+  @IsString()
+  quickFilter?: string;
+}
+
+export class SupplierRelationQueryDto extends BasePaginationQuery {}
 
 export class BaseSupplierDto {
   @IsOptional()
@@ -145,8 +180,9 @@ export class BaseSupplierDto {
   @Transform(({ value }) => (value === '' ? null : value))
   @IsUUID()
   taxPositionId?: string;
+  @ApiPropertyOptional({ enum: Object.values(SUPPLIER_STATE) })
   @IsOptional()
-  @IsString()
+  @IsIn(Object.values(SUPPLIER_STATE))
   stateCode?: string;
 
   @ApiPropertyOptional({ type: Object, description: 'Custom metadata object' })
@@ -240,6 +276,16 @@ export class BaseSupplierGroupDto {
   @Transform(({ value }) => (value === '' ? null : value))
   @IsUUID()
   taxPositionId?: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+    description:
+      'Map of hookSlug -> reportId (UUID) or null to inherit from system default',
+  })
+  @IsOptional()
+  @IsObject()
+  pdfTemplateOverrides?: Record<string, string | null>;
 }
 
 export class CreateSupplierGroupDto extends BaseSupplierGroupDto {}
@@ -308,6 +354,7 @@ export class SupplierResponseDto {
   businessNumber: string | null;
   isTaxRegistered: boolean;
   taxPositionId: string | null;
+  @ApiPropertyOptional({ enum: Object.values(SUPPLIER_STATE), nullable: true })
   stateCode: string | null;
   metadata?: Record<string, unknown> | null;
   tenantId: string;
@@ -335,12 +382,15 @@ export class SupplierGroupResponseDto {
   defaultCostCenterId: string | null;
   defaultActivityId: string | null;
   taxPositionId: string | null;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string', nullable: true },
+  })
+  pdfTemplateOverrides?: Record<string, string | null>;
   tenantId: string;
   createdAt: Date;
   updatedAt: Date;
 }
-
-export class EmptyBodyDto {}
 
 export class SupplierAgedBalanceResponseDto {
   @ApiProperty()

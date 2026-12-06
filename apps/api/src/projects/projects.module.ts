@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { InventoryModule } from '../inventory/inventory.module';
 import { InvoicesModule } from '../invoices/invoices.module';
+import { PricingModule } from '../pricing/pricing.module';
 import { ProjectsBillingService } from './projects-billing.service';
 import { ProjectsBudgetService } from './projects-budget.service';
 import { ProjectsInventoryService } from './projects-inventory.service';
@@ -16,6 +17,7 @@ import { ProjectsService } from './projects.service';
   imports: [
     forwardRef(() => InventoryModule),
     forwardRef(() => InvoicesModule),
+    PricingModule,
   ],
   controllers: [ProjectsController],
   providers: [

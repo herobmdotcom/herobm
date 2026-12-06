@@ -4,13 +4,14 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
   Query,
 } from '@nestjs/common';
 import {
-  ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
@@ -26,7 +27,6 @@ import {
   CreateTransferFromDemandsDto,
   CreateTransferOrderDto,
   CreateTransferOrderLineDto,
-  EmptyBodyDto,
   PickLineDto,
   ReceiveTransferDto,
   TransferEventResponseDto,
@@ -91,12 +91,13 @@ export class TransfersController {
   }
 
   @Post(':id/picking/lines/:lineId')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Pick Transfer Line',
     description: 'Record a picked quantity for a transfer order line item.',
   })
-  @ApiCreatedResponse({ type: TransferResponseDto })
+  @ApiOkResponse({ type: TransferResponseDto })
   async pickLine(
     @Param('id') id: string,
     @Param('lineId') lineId: string,
@@ -127,24 +128,25 @@ export class TransfersController {
     return this.stateService.cancelPick(id, pickId, user.username);
   }
   @Post(':id/ship')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Ship Transfer Order',
     description: 'Mark a transfer order as shipped and dispatch inventory.',
   })
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: TransferResponseDto })
+  @ApiOkResponse({ type: TransferResponseDto })
   async shipTransferOrder(@Param('id') id: string, @AuthUser() user: JwtUser) {
     return this.stateService.shipTransferOrder(id, user.username);
   }
 
   @Post(':id/receive')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('handle')
   @ApiOperation({
     summary: 'Receive Transfer Order',
     description: 'Process the receipt of a transferred inventory.',
   })
-  @ApiCreatedResponse({ type: TransferResponseDto })
+  @ApiOkResponse({ type: TransferResponseDto })
   async receiveTransferOrder(
     @Param('id') id: string,
     @Body() body: ReceiveTransferDto,
@@ -158,13 +160,13 @@ export class TransfersController {
   }
 
   @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Cancel Transfer Order',
     description: 'Cancel an open transfer order and revert any picks.',
   })
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: TransferResponseDto })
+  @ApiOkResponse({ type: TransferResponseDto })
   async cancelTransferOrder(
     @Param('id') id: string,
     @AuthUser() user: JwtUser,
@@ -173,13 +175,13 @@ export class TransfersController {
   }
 
   @Post(':id/cancel-shipment')
+  @HttpCode(HttpStatus.OK)
   @CasbinAction('write')
   @ApiOperation({
     summary: 'Cancel Transfer Order Shipment',
     description: 'Cancel the active dispatched shipment of a transfer order.',
   })
-  @ApiBody({ type: EmptyBodyDto })
-  @ApiCreatedResponse({ type: TransferResponseDto })
+  @ApiOkResponse({ type: TransferResponseDto })
   async cancelTransferOrderShipment(
     @Param('id') id: string,
     @AuthUser() user: JwtUser,

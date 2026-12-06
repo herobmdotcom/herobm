@@ -287,6 +287,7 @@ export class CoaLoaderService {
           grni_account_code?: string;
           shrinkage_account_code?: string;
           ppv_account_code?: string;
+          bank_account_code?: string;
           otc_cash_account_code?: string;
           otc_card_account_code?: string;
           suspense_account_code?: string;
@@ -401,6 +402,9 @@ export class CoaLoaderService {
             defaultPpvAccountId: defaults.ppv_account_code
               ? codeToId.get(defaults.ppv_account_code)
               : undefined,
+            defaultBankAccountId: defaults.bank_account_code
+              ? codeToId.get(defaults.bank_account_code)
+              : undefined,
             defaultOtcCashAccountId: defaults.otc_cash_account_code
               ? codeToId.get(defaults.otc_cash_account_code)
               : undefined,
@@ -454,6 +458,9 @@ export class CoaLoaderService {
                 : undefined,
               defaultPpvAccountId: defaults.ppv_account_code
                 ? codeToId.get(defaults.ppv_account_code)
+                : undefined,
+              defaultBankAccountId: defaults.bank_account_code
+                ? codeToId.get(defaults.bank_account_code)
                 : undefined,
               defaultOtcCashAccountId: defaults.otc_cash_account_code
                 ? codeToId.get(defaults.otc_cash_account_code)

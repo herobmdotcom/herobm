@@ -265,12 +265,19 @@ export class AppConfigService implements OnModuleInit {
         .where(eq(appSettings.settingsId, settings.settingsId))
         .returning();
 
+      // ADV-256: Never log encrypted credentials or secret fields in system_events audit payloads
+      const sanitizedPayload = Object.fromEntries(
+        Object.entries(dto).filter(
+          ([k]) => !/(pass|secret|token|key|encrypted)/i.test(k),
+        ),
+      );
+
       await emitEvent(tx, {
         entityType: EntityType.APP_SETTINGS,
         entityId: settings.settingsId,
         eventType: EventType.UPDATED,
         entityDisplayName: 'App Settings',
-        payload: dto,
+        payload: sanitizedPayload,
         actor: userId,
       });
 

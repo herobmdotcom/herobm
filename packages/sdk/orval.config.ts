@@ -10,6 +10,9 @@ export default defineConfig({
       clean: true,
       mock: false,
       override: {
+        fetch: {
+          forceSuccessResponse: true,
+        },
         mutator: {
           path: 'src/mutator.ts',
           name: 'customFetch',

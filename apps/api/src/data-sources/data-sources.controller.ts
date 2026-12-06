@@ -1,7 +1,17 @@
 import { SystemResource } from '@herobm/shared';
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Inject,
+  NotFoundException,
+  Param,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Enforcer } from 'casbin';
+import { AuthUser, type JwtUser } from '../auth/auth-user.decorator';
 import { CasbinAction, CasbinResource } from '../auth/casbin.guard';
+import { CASBIN_ENFORCER } from '../auth/casbin.provider';
 import {
   DataSourceItemDto,
   SampleRecordDto,
@@ -9,11 +19,35 @@ import {
 } from './data-sources.dto';
 import { DataSourcesRegistry } from './data-sources.registry';
 
-@ApiTags('System')
+@ApiTags('Reporting')
 @CasbinResource(SystemResource.BUSINESS_REPORT)
 @Controller('data-sources')
 export class DataSourcesController {
-  constructor(private readonly registry: DataSourcesRegistry) {}
+  constructor(
+    private readonly registry: DataSourcesRegistry,
+    @Inject(CASBIN_ENFORCER) private readonly enforcer: Enforcer,
+  ) {}
+
+  private async assertProviderPermissions(
+    provider: {
+      requiredPermissions?: Array<{ resource: string; action: string }>;
+    },
+    user: JwtUser,
+  ): Promise<void> {
+    if (!provider.requiredPermissions?.length) return;
+    for (const perm of provider.requiredPermissions) {
+      const allowed = await this.enforcer.enforce(
+        user.role,
+        perm.resource,
+        perm.action,
+      );
+      if (!allowed) {
+        throw new ForbiddenException(
+          `Insufficient permissions to access data source (${perm.resource}:${perm.action})`,
+        );
+      }
+    }
+  }
 
   @Get()
   @CasbinAction('read')
@@ -40,11 +74,16 @@ export class DataSourcesController {
     summary: 'Get sample data for Business Reports (fetchData format)',
     description: 'Retrieves sample data suitable for Business Reports preview.',
   })
-  async getSampleReport(@Param('slug') slug: string) {
+  async getSampleReport(
+    @Param('slug') slug: string,
+    @AuthUser() user: JwtUser,
+  ) {
     const provider = this.registry.getProvider(slug);
     if (!provider) {
       throw new NotFoundException(`Data source ${slug} not found`);
     }
+
+    await this.assertProviderPermissions(provider, user);
 
     // First try the fallback mock data generator if it exists
     if (provider.generateMockData) {
@@ -78,11 +117,16 @@ export class DataSourcesController {
     description:
       'Retrieves a sample record suitable for PDF template preview and context generation.',
   })
-  async getSampleRecord(@Param('slug') slug: string) {
+  async getSampleRecord(
+    @Param('slug') slug: string,
+    @AuthUser() user: JwtUser,
+  ) {
     const provider = this.registry.getProvider(slug);
     if (!provider) {
       throw new NotFoundException(`Data source ${slug} not found`);
     }
+
+    await this.assertProviderPermissions(provider, user);
 
     // Try mock first
     if (provider.generateMockData) {

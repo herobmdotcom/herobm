@@ -7,6 +7,8 @@ export interface SdkConfig {
   baseUrl: string;
   /** A function that returns the current JWT Bearer token, if available. */
   getToken: () => string | null;
+  /** A function that returns an API key for x-api-key authentication, if available. */
+  getApiKey?: () => string | null;
   /** A callback triggered when a 401 Unauthorized response is encountered. */
   onUnauthorized: () => void;
   /** A callback triggered on non-401 API errors. */
@@ -16,6 +18,7 @@ export interface SdkConfig {
 let config: SdkConfig = {
   baseUrl: '',
   getToken: () => null,
+  getApiKey: () => null,
   onUnauthorized: () => {},
   onError: () => {},
 };

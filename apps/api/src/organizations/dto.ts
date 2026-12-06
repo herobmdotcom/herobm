@@ -11,7 +11,10 @@ import {
   IsString,
   IsUUID,
 } from 'class-validator';
-import { PaginationQuery } from '../common/pagination';
+import {
+  BasePaginationQuery,
+  parseOptionalBoolean,
+} from '../common/pagination';
 
 export class CreateOrganizationDto {
   @IsString()
@@ -440,11 +443,15 @@ export class OrganizationLinkResponseDto {
   sourceOrganization?: OrganizationLinkPartnerDto;
 }
 
-export class EmptyBodyDto {}
-
 export { SuccessResponseDto } from '../common/dto/success-response.dto';
 
-export class OrganizationQueryDto extends PaginationQuery {
+export class OrganizationQueryDto extends BasePaginationQuery {
+  @SwaggerApiProperty({ required: false, type: Boolean })
+  @IsOptional()
+  @Transform(({ value }) => parseOptionalBoolean(value))
+  @IsBoolean()
+  includeArchived?: boolean;
+
   @SwaggerApiProperty({ required: false, type: String })
   @IsOptional()
   @IsString()

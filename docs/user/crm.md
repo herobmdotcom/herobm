@@ -16,9 +16,6 @@ routes:
   - "/crm/contacts"
   - "/crm/contacts/new"
   - "/crm/contacts/:id"
-  - "/crm/projects"
-  - "/crm/projects/new"
-  - "/crm/projects/:id"
   - "/crm/map"
 tags: ["crm", "organizations", "companies", "opportunities", "pipeline", "kanban", "contacts", "activities", "tasks", "map", "roles", "hierarchy"]
 fields:
@@ -161,8 +158,8 @@ Under the **Commercial & Quotes** tab of an Opportunity:
 - **Live Deal Revenue Rollup**: Dynamically calculates total booked revenue across all associated quotes and confirmed sales orders in real-time.
 - **Embedded Quotes & Orders Grid**: Lists all quotes and sales orders connected to the deal, including order numbers, line descriptions, customer accounts, and progression states.
 - **Direct Deal Conversion Actions**:
-  - **Convert to Order**: Launches `/sales-orders/new?opportunityId=<id>` pre-populating the opportunity link.
-  - **Create Quote**: Launches `/sales-quotes/new?opportunityId=<id>` to issue commercial proposals.
+  - **Create Quote / Convert to Order**: Launches `/sales-orders/new?opportunityId=<id>` pre-populating the opportunity link (quotes and orders share the unified Sales Order workbench).
+  - **Create Project**: Launches `/projects/new?opportunityId=<id>` to initiate a delivery project linked to the opportunity.
 
 #### E. Stakeholders & Contacts
 - **Stakeholders Tab**: Links multiple Organization entities to the deal (e.g. Lead Contractor, Architectural Firm, Engineering Consultant, Financing Partner) with customized role tags.
@@ -275,7 +272,8 @@ The **Relationship Map** (`/crm/map`) renders an interactive visual graph powere
 - **Visual Entity Nodes**:
   - **Organizations (Blue)**: Company profiles with business details and direct links.
   - **Contacts (Green)**: Individual representatives with direct phone and email links.
-  - **Opportunities (Purple)**: Active sales deals and commercial projects.
+  - **Opportunities (Purple)**: Active sales deals and commercial pipelines.
+  - **Sales Orders & Projects**: Commercial orders and active delivery projects linked to the organization or opportunity.
 - **Focal Organization Selection**:
   - Search for any Organization using the autocomplete selector to center the map on that entity.
   - URL parameter support (`/crm/map?organizationId=<uuid>`) allows direct navigation from an Organization profile into the graph.
@@ -374,7 +372,7 @@ The **Relationship Map** (`/crm/map`) renders an interactive visual graph powere
 | **Affiliation Link Type** | Contact / Affiliation | Structural relationship to an Organization: `employee`, `advisor`, `board_member`. |
 | **Dispatch Tags** | Contact / Dispatch | Automated document dispatch routing: `billing`, `shipping`, `purchasing`, `sales`, `general`. |
 | **Primary Flag** | Contact / Dispatch | Designates the primary contact person for default correspondence. |
-| **Activity Type** | Activity / Task | Classification of interaction: `call`, `email`, `meeting`, `task`, `note`. |
+| **Activity Type** | Activity / Task | Admin-configurable interaction types (under **Admin** → **Settings** → **CRM**), defaulting to `call`, `email`, `meeting`, `task`, `note`. |
 | **Linked Contacts / Attendees** | Activity / Task | Array of one or more contacts associated with the interaction (e.g. meeting participants, call attendees, task collaborators). |
 | **Activity Priority** | Activity / Task | Priority urgency level: `low`, `medium`, `high`, `urgent`. |
 | **Activity Status** | Activity / Task | Operational task status: `open`, `completed`, `cancelled`, `scheduled`. |

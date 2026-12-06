@@ -37,7 +37,6 @@ export default function NewAccountPage() {
   const [selectedOrganization, setSelectedOrganization] = useState<Organization | null>(null);
   const [dto, setDto] = useState({
     organizationId: '',
-    actorId: '',
     customerNumber: '',
     name: '',
     emailAddress1: '',
@@ -46,7 +45,6 @@ export default function NewAccountPage() {
     customerGroupId: '',
     taxPositionId: '',
     currencyCode: defaultCurrency,
-    customerDiscount: '0',
     notes: '',
     parentCustomerId: '',
     businessNumber: '',
@@ -98,7 +96,6 @@ export default function NewAccountPage() {
       setDto((prev) => ({
         ...prev,
         organizationId: org.organizationId || '',
-        actorId: org.organizationId || '',
         name: org.name || prev.name,
         businessNumber: org.businessNumber || prev.businessNumber,
         isTaxRegistered: org.isTaxRegistered ?? prev.isTaxRegistered,
@@ -108,7 +105,6 @@ export default function NewAccountPage() {
       setDto((prev) => ({
         ...prev,
         organizationId: '',
-        actorId: '',
         name: '',
         businessNumber: '',
         isTaxRegistered: false,
@@ -122,19 +118,30 @@ export default function NewAccountPage() {
     setSubmitting(true);
 
     try {
-      const payload: Record<string, unknown> = { ...dto };
-      if (payload.isOnCreditHold === null) delete payload.isOnCreditHold;
-      
-      if (payload.earlyPaymentDiscountDays) {
-        payload.earlyPaymentDiscountDays = Number(payload.earlyPaymentDiscountDays);
-      } else {
-        delete payload.earlyPaymentDiscountDays;
-      }
-      if (!payload.earlyPaymentDiscount) {
-        delete payload.earlyPaymentDiscount;
+      const payload: api.CreateCustomerDto = {
+        customerNumber: dto.customerNumber,
+        name: dto.name,
+        billingAddressCountry: dto.billingAddressCountry,
+        isTaxRegistered: dto.isTaxRegistered,
+      };
+      if (dto.organizationId) payload.organizationId = dto.organizationId;
+      if (dto.emailAddress1) payload.emailAddress1 = dto.emailAddress1;
+      if (dto.telephone1) payload.telephone1 = dto.telephone1;
+      if (dto.customerGroupId) payload.customerGroupId = dto.customerGroupId;
+      if (dto.taxPositionId) payload.taxPositionId = dto.taxPositionId;
+      if (dto.currencyCode) payload.currencyCode = dto.currencyCode;
+      if (dto.notes) payload.notes = dto.notes;
+      if (dto.parentCustomerId) payload.parentCustomerId = dto.parentCustomerId;
+      if (dto.businessNumber) payload.businessNumber = dto.businessNumber;
+      if (dto.tradingTermsId) payload.tradingTermsId = dto.tradingTermsId;
+      if (dto.creditLimit) payload.creditLimit = dto.creditLimit;
+      if (dto.isOnCreditHold !== null) payload.isOnCreditHold = dto.isOnCreditHold;
+      if (dto.earlyPaymentDiscount) payload.earlyPaymentDiscount = dto.earlyPaymentDiscount;
+      if (dto.earlyPaymentDiscountDays) {
+        payload.earlyPaymentDiscountDays = Number(dto.earlyPaymentDiscountDays);
       }
 
-      const res = await api.customersControllerCreate(payload as unknown as api.CreateCustomerDto);
+      const res = await api.customersControllerCreate(payload);
       const customer = res.data;
       toast.success('Customer created');
       router.push(`/customers/${customer.customerId}`);
@@ -194,7 +201,7 @@ export default function NewAccountPage() {
               </h3>
               <div className="mb-4">
                 <OrganizationSelect
-                  value={dto.organizationId || dto.actorId || null}
+                  value={dto.organizationId || null}
                   onChange={handleOrganizationSelect}
                   disabled={submitting}
                 />

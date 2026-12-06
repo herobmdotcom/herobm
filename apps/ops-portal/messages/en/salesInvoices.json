@@ -28,6 +28,7 @@
   "paymentAllocationsDesc": "When payments are allocated to this invoice from the Payment Manager, they will appear here.",
   "printInvoice": "Print Invoice",
   "projectNo": "Project No.",
+  "recordPayment": "Record Payment",
   "unknownCustomer": "Unknown Customer",
   "viewProject": "View Project"
 }

@@ -120,9 +120,9 @@ export default tseslint.config(
           message: "ADV-025: Secret environment variables must not have fallback defaults via ?? operator. Let them fail loudly if unset."
         },
         {
-          // ADV-032: Unauthenticated endpoints must be rate-limited
-          selector: "ClassDeclaration:has(Decorator > CallExpression > Identifier[name='SkipCasbin']):not(:has(Decorator > CallExpression[callee.name='UseGuards'] > Identifier[name='ThrottlerGuard']))",
-          message: "ADV-032: Controllers using @SkipCasbin() must also use @UseGuards(ThrottlerGuard) to prevent abuse on public endpoints."
+          // ADV-291: ApiThrottlerGuard is registered globally via APP_GUARD; controller/method @UseGuards(ThrottlerGuard) causes duplicate IP-throttling on API keys and double-counting on public routes.
+          selector: "Decorator > CallExpression[callee.name='UseGuards'] Identifier[name='ThrottlerGuard']",
+          message: "ADV-291: Do not use @UseGuards(ThrottlerGuard) on controllers or handlers. ApiThrottlerGuard is already registered globally via APP_GUARD; use @Throttle() on @Public() routes instead."
         },
         {
           // ADV-033: No Wildcard CORS

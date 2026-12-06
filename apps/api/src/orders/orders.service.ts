@@ -32,8 +32,11 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import { emitEvent } from '../common/emit-event';
 import { EntityType, EventType } from '../common/event-types';
 import {
-  PaginationQuery,
-  parsePagination,
+  assertValidCursorNumber,
+  assertValidIsoTimestamp,
+  assertValidUuid,
+  parseCursorPagination,
+  validateCursor,
   withCursorPagination,
 } from '../common/pagination';
 import {
@@ -43,7 +46,12 @@ import {
 import { DataSourcesRegistry } from '../data-sources/data-sources.registry';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
-import type { UpdateSalesSettingsDto } from './dto';
+import type {
+  OrderListQueryDto,
+  SalesOrderLinesQueryDto,
+  UpdateSalesSettingsDto,
+} from './dto';
+import { findOrderLinesQuery } from './order-lines-query.helper';
 
 export interface UnifiedOrderRow {
   id: string;
@@ -120,7 +128,7 @@ export class OrdersService implements OnModuleInit {
     const conditions = [];
     if (filters.fromDate) {
       conditions.push(
-        sql`${salesOrders.createdOn} >= ${filters.fromDate}::timestamp`,
+        sql`${salesOrders.createdOn} >= ${filters.fromDate}::timestamptz`,
       );
     }
     if (filters.toDate) {
@@ -405,7 +413,7 @@ export class OrdersService implements OnModuleInit {
     const conditions = [];
     if (filters.fromDate) {
       conditions.push(
-        sql`coalesce(${salesInvoices.invoiceDate}, ${salesInvoices.createdOn}) >= ${filters.fromDate}::timestamp`,
+        sql`coalesce(${salesInvoices.invoiceDate}, ${salesInvoices.createdOn}) >= ${filters.fromDate}::timestamptz`,
       );
     }
     if (filters.toDate) {
@@ -566,9 +574,8 @@ export class OrdersService implements OnModuleInit {
     return await qb;
   }
 
-  async findAll(query?: PaginationQuery) {
+  async findAll(query?: OrderListQueryDto) {
     const {
-      page,
       limit,
       cursor,
       direction,
@@ -579,7 +586,12 @@ export class OrdersService implements OnModuleInit {
       states,
       productId,
       opportunityId,
-    } = parsePagination(query);
+    } = parseCursorPagination(query);
+    const validatedCursor = validateCursor(cursor, {
+      score: assertValidCursorNumber,
+      createdOn: assertValidIsoTimestamp,
+      id: assertValidUuid,
+    });
 
     const rawSearchTerm = searchTerm ? searchTerm.replace(/^%+|%+$/g, '') : '';
     const scoreSql = searchTerm
@@ -698,6 +710,7 @@ export class OrdersService implements OnModuleInit {
         source: salesOrders.source,
         createdBy: salesOrders.createdBy,
         createdOn: salesOrders.createdOn,
+        createdOnCursor: sql<string>`to_char(COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
         currencyCode: salesOrders.currencyCode,
         customFields: salesOrders.customFields,
         metadata: salesOrders.metadata,
@@ -731,11 +744,7 @@ export class OrdersService implements OnModuleInit {
     } = await withCursorPagination({
       qb,
       limit,
-      cursorObj: cursor as {
-        score: number;
-        createdOn: string;
-        id: string;
-      } | null,
+      cursorObj: validatedCursor,
       direction: direction,
       applyWhere: (q, c, dir) => {
         const cDate = c.createdOn;
@@ -744,11 +753,11 @@ export class OrdersService implements OnModuleInit {
             sql`${scoreSql} < ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) < ${cDate}::timestamp`,
+              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) < ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) = ${cDate}::timestamp`,
+              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) = ${cDate}::timestamptz`,
               sql`${salesOrders.salesOrderId} < ${c.id}`,
             ),
           );
@@ -760,11 +769,11 @@ export class OrdersService implements OnModuleInit {
             sql`${scoreSql} > ${c.score}`,
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) > ${cDate}::timestamp`,
+              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) > ${cDate}::timestamptz`,
             ),
             and(
               eq(scoreSql, c.score),
-              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp) = ${cDate}::timestamp`,
+              sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz) = ${cDate}::timestamptz`,
               sql`${salesOrders.salesOrderId} > ${c.id}`,
             ),
           );
@@ -778,16 +787,18 @@ export class OrdersService implements OnModuleInit {
         return q.orderBy(
           orderFn(scoreSql),
           orderFn(
-            sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000Z'::timestamp)`,
+            sql`COALESCE(${salesOrders.createdOn}, '1970-01-01T00:00:00.000000Z'::timestamptz)`,
           ),
           orderFn(salesOrders.salesOrderId),
         );
       },
       encodeRow: (row) => ({
         score: Number(row.score) || 0,
-        createdOn: row.createdOn
-          ? row.createdOn.toISOString()
-          : '1970-01-01T00:00:00.000Z',
+        createdOn:
+          row.createdOnCursor ??
+          (row.createdOn
+            ? row.createdOn.toISOString()
+            : '1970-01-01T00:00:00.000000Z'),
         id: row.id,
       }),
     });
@@ -857,7 +868,7 @@ export class OrdersService implements OnModuleInit {
         : {}),
     }));
 
-    return { data, page, limit, total: Number(count), nextCursor, prevCursor };
+    return { data, limit, total: Number(count), nextCursor, prevCursor };
   }
 
   async getSettings(tx?: DrizzleDB) {
@@ -928,5 +939,12 @@ export class OrdersService implements OnModuleInit {
     });
 
     return updated;
+  }
+
+  /**
+   * Retrieve paginated sales order line items across orders (e.g. for a customer "By Part" view).
+   */
+  async findOrderLines(query: SalesOrderLinesQueryDto) {
+    return findOrderLinesQuery(this.db, query);
   }
 }

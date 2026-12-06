@@ -3,11 +3,13 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { CreateCustomerDtoStateCode } from './createCustomerDtoStateCode';
 import type { CreateCustomerDtoMetadata } from './createCustomerDtoMetadata';
 
 export interface CreateCustomerDto {
+  stateCode?: CreateCustomerDtoStateCode;
   /** Custom metadata object */
   metadata?: CreateCustomerDtoMetadata;
   organizationId?: string;
@@ -39,5 +41,4 @@ export interface CreateCustomerDto {
   earlyPaymentDiscountDays?: number;
   /** @nullable */
   parentCustomerId?: string | null;
-  stateCode?: string;
 }

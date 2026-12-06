@@ -4,6 +4,8 @@ import {
   computeReturnCreditSummary,
   getTaxLabel,
   resolveEffectiveDiscount,
+  resolveEffectiveMaxDiscount,
+  resolveLineDiscountPolicy,
   resolveProductUnitCost,
   resolveProductUnitPrice,
 } from './pricing';
@@ -364,6 +366,108 @@ describe('resolveEffectiveDiscount', () => {
       },
     ];
     expect(resolveEffectiveDiscount(rules, 'pg-1')).toBe('0');
+  });
+
+  it('skips cap-only rows (null discountPercentage) when resolving default and clamps to effectiveMax', () => {
+    const rules = [
+      {
+        ownerType: 'customer_group' as const,
+        productGroupId: null,
+        discountPercentage: '15',
+        maxDiscountPercentage: '20',
+      },
+      {
+        ownerType: 'global' as const,
+        productGroupId: 'pg-cables',
+        discountPercentage: null,
+        maxDiscountPercentage: '5',
+      },
+    ];
+    const policy = resolveLineDiscountPolicy(rules, 'pg-cables');
+    expect(policy.effectiveMax).toBe('5');
+    expect(policy.limitingScope).toBe('product_group');
+    expect(policy.defaultDiscount).toBe('5');
+  });
+});
+
+describe('resolveEffectiveMaxDiscount', () => {
+  it('returns system_bound 100 when no rules define a max', () => {
+    expect(resolveEffectiveMaxDiscount([], 'pg-1')).toEqual({
+      effectiveMax: '100',
+      maxDiscountPercentage: null,
+      limitingScope: 'system_bound',
+    });
+  });
+
+  it('uses global as strict Tier 3 fallback when no more specific rule exists', () => {
+    const rules = [
+      { ownerType: 'global' as const, productGroupId: null, maxDiscountPercentage: '15' },
+    ];
+    expect(resolveEffectiveMaxDiscount(rules, 'pg-1')).toEqual({
+      effectiveMax: '15',
+      maxDiscountPercentage: '15',
+      limitingScope: 'global',
+    });
+  });
+
+  it('overrides global fallback with a higher single-axis customer group or product group max', () => {
+    const rules = [
+      { ownerType: 'global' as const, productGroupId: null, maxDiscountPercentage: '15' },
+      { ownerType: 'customer_group' as const, productGroupId: null, maxDiscountPercentage: '25' },
+    ];
+    expect(resolveEffectiveMaxDiscount(rules, 'pg-1')).toEqual({
+      effectiveMax: '25',
+      maxDiscountPercentage: '25',
+      limitingScope: 'customer_group',
+    });
+  });
+
+  it('takes min() across Customer axis and Product Group axis when both are set (Tier 2)', () => {
+    const rules = [
+      { ownerType: 'global' as const, productGroupId: null, maxDiscountPercentage: '10' },
+      { ownerType: 'customer_group' as const, productGroupId: null, maxDiscountPercentage: '25' },
+      { ownerType: 'global' as const, productGroupId: 'pg-cables', maxDiscountPercentage: '12' },
+    ];
+    expect(resolveEffectiveMaxDiscount(rules, 'pg-cables')).toEqual({
+      effectiveMax: '12',
+      maxDiscountPercentage: '12',
+      limitingScope: 'product_group',
+    });
+  });
+
+  it('prefers customer wildcard over customer_group wildcard on the customer axis', () => {
+    const rules = [
+      { ownerType: 'customer_group' as const, productGroupId: null, maxDiscountPercentage: '10' },
+      { ownerType: 'customer' as const, productGroupId: null, maxDiscountPercentage: '22' },
+    ];
+    expect(resolveEffectiveMaxDiscount(rules, 'pg-1')).toEqual({
+      effectiveMax: '22',
+      maxDiscountPercentage: '22',
+      limitingScope: 'customer',
+    });
+  });
+
+  it('gives Tier 1 intersection precedence over all single-axis and global rules', () => {
+    const rules = [
+      { ownerType: 'global' as const, productGroupId: null, maxDiscountPercentage: '10' },
+      { ownerType: 'customer_group' as const, productGroupId: null, maxDiscountPercentage: '15' },
+      { ownerType: 'global' as const, productGroupId: 'pg-cables', maxDiscountPercentage: '5' },
+      {
+        ownerType: 'customer_group' as const,
+        productGroupId: 'pg-cables',
+        maxDiscountPercentage: '18',
+      },
+      {
+        ownerType: 'customer' as const,
+        productGroupId: 'pg-cables',
+        maxDiscountPercentage: '30',
+      },
+    ];
+    expect(resolveEffectiveMaxDiscount(rules, 'pg-cables')).toEqual({
+      effectiveMax: '30',
+      maxDiscountPercentage: '30',
+      limitingScope: 'customer_product_group',
+    });
   });
 });
 

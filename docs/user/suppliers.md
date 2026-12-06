@@ -70,6 +70,10 @@ If a supplier is flagged **On Purchasing Hold**, the system warns operators and 
 5. Add the primary **Billing Address** and supplier contact email.
 6. Click **Save Supplier**.
 
+### 2. Bulk Editing Suppliers (`bulk_write`)
+1. On **Purchasing** → **Suppliers** (`/suppliers`), select multiple supplier rows using the grid checkboxes.
+2. Click **Bulk Edit** (requires `bulk_write:write` permission) to open the **Bulk Edit** slide-over and apply batch updates across Supplier Group, Trading Terms, Tax Position, or account status.
+
 ---
 
 ## Field Reference

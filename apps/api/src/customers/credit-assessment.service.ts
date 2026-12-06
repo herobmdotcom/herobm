@@ -1,5 +1,9 @@
 import { customers } from '@herobm/db-schema';
-import { SALES_INVOICE_STATE } from '@herobm/shared';
+import {
+  PAYMENT_STATE,
+  PAYMENT_TYPE,
+  SALES_INVOICE_STATE,
+} from '@herobm/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq, sql } from 'drizzle-orm';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
@@ -78,23 +82,32 @@ export class CreditAssessmentService {
         AND cn.outstanding_amount > 0
     `;
 
-    // 4. Query payment entries for unallocated customer receipts
+    // 4. Query payment entries for unallocated customer receipts & refunds
     const paymentsQuery = sql`
       SELECT 
-        COALESCE(SUM(pe.unallocated_amount), 0) AS unallocated_payment_balance
+        COALESCE(SUM(CASE WHEN pe.payment_type = ${PAYMENT_TYPE.CUSTOMER_RECEIPT} THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) AS unallocated_payment_balance
       FROM herobm_core.payment_entries pe
       WHERE pe.party_id = ${customerId}
-        AND pe.payment_type = 'customer_receipt'
-        AND pe.state_code = 'posted'
+        AND pe.payment_type IN (${PAYMENT_TYPE.CUSTOMER_RECEIPT}, ${PAYMENT_TYPE.CUSTOMER_REFUND})
+        AND pe.state_code NOT IN (${PAYMENT_STATE.DRAFT}, ${PAYMENT_STATE.EXPORTED}, ${PAYMENT_STATE.CANCELLED})
         AND pe.unallocated_amount > 0
     `;
 
-    // 5. Query the GL for net balance transparency
+    // 5. Query the GL for net balance transparency (in customer currency for FX customers)
     const glQuery = sql`
       SELECT 
-        COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0) AS gl_balance
+        COALESCE(SUM(
+          CASE
+            WHEN c.currency_code IS NOT NULL
+             AND c.currency_code != COALESCE((SELECT base_currency FROM herobm_core.gl_settings LIMIT 1), c.currency_code)
+             AND (COALESCE(l.foreign_debit, 0) != 0 OR COALESCE(l.foreign_credit, 0) != 0)
+            THEN COALESCE(l.foreign_debit, 0) - COALESCE(l.foreign_credit, 0)
+            ELSE COALESCE(l.debit, 0) - COALESCE(l.credit, 0)
+          END
+        ), 0) AS gl_balance
       FROM herobm_core.gl_journal_lines l
       JOIN herobm_core.gl_journal_entries e ON l.journal_entry_id = e.journal_entry_id
+      LEFT JOIN herobm_core.customers c ON c.customer_id::text = l.party_id
       WHERE l.party_id = ${customerId} AND l.party_type = 'customer'
     `;
 
@@ -211,11 +224,11 @@ export class CreditAssessmentService {
     const paymentsQuery = sql`
       SELECT 
         pe.party_id AS customer_id,
-        COALESCE(SUM(pe.unallocated_amount), 0) AS unallocated_payment_balance
+        COALESCE(SUM(CASE WHEN pe.payment_type = ${PAYMENT_TYPE.CUSTOMER_RECEIPT} THEN pe.unallocated_amount ELSE -pe.unallocated_amount END), 0) AS unallocated_payment_balance
       FROM herobm_core.payment_entries pe
       WHERE pe.party_id IN (${idsSql})
-        AND pe.payment_type = 'customer_receipt'
-        AND pe.state_code = 'posted'
+        AND pe.payment_type IN (${PAYMENT_TYPE.CUSTOMER_RECEIPT}, ${PAYMENT_TYPE.CUSTOMER_REFUND})
+        AND pe.state_code NOT IN (${PAYMENT_STATE.DRAFT}, ${PAYMENT_STATE.EXPORTED}, ${PAYMENT_STATE.CANCELLED})
         AND pe.unallocated_amount > 0
       GROUP BY pe.party_id
     `;
@@ -223,9 +236,18 @@ export class CreditAssessmentService {
     const glQuery = sql`
       SELECT 
         l.party_id as customer_id,
-        COALESCE(SUM(l.debit), 0) - COALESCE(SUM(l.credit), 0) AS gl_balance
+        COALESCE(SUM(
+          CASE
+            WHEN c.currency_code IS NOT NULL
+             AND c.currency_code != COALESCE((SELECT base_currency FROM herobm_core.gl_settings LIMIT 1), c.currency_code)
+             AND (COALESCE(l.foreign_debit, 0) != 0 OR COALESCE(l.foreign_credit, 0) != 0)
+            THEN COALESCE(l.foreign_debit, 0) - COALESCE(l.foreign_credit, 0)
+            ELSE COALESCE(l.debit, 0) - COALESCE(l.credit, 0)
+          END
+        ), 0) AS gl_balance
       FROM herobm_core.gl_journal_lines l
       JOIN herobm_core.gl_journal_entries e ON l.journal_entry_id = e.journal_entry_id
+      LEFT JOIN herobm_core.customers c ON c.customer_id::text = l.party_id
       WHERE l.party_id IN (${idsSql}) AND l.party_type = 'customer'
       GROUP BY l.party_id
     `;

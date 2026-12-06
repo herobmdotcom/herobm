@@ -6,6 +6,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { EnvService } from '../common/config/env.service';
 import type { DrizzleDB } from '../drizzle/drizzle.module';
 import { DRIZZLE } from '../drizzle/drizzle.module';
+import { extractSessionCookie } from './auth-cookie.util';
 
 export interface JwtPayload {
   sub: string;
@@ -20,7 +21,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private readonly env: EnvService,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        extractSessionCookie,
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
       ignoreExpiration: false,
       secretOrKey: env.jwtSecret,
     });

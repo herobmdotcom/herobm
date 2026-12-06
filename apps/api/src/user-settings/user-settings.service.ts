@@ -83,7 +83,7 @@ export class UserSettingsService {
         .set({
           ...audit.changes,
           updatedAt: new Date(),
-        } as typeof userSettings.$inferInsert)
+        })
         .where(eq(userSettings.userId, userId))
         .returning();
 

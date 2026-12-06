@@ -146,12 +146,17 @@ export class ProductsWriteService {
     const result = await this.db.transaction(async (tx: DrizzleDB) => {
       const audit = calculateAuditTrail(dto, existing[0], AuditMode.DIFF);
 
+      const { stateCode: changedStateCode, ...otherChanges } = audit.changes;
+      const productUpdate: Partial<typeof coreProducts.$inferInsert> = {
+        ...otherChanges,
+        modifiedOn: new Date(),
+      };
+      if (changedStateCode !== undefined) {
+        productUpdate.stateCode = changedStateCode as ProductState;
+      }
       const [updated] = await tx
         .update(coreProducts)
-        .set({
-          ...audit.changes,
-          modifiedOn: new Date(),
-        })
+        .set(productUpdate)
         .where(eq(coreProducts.productId, id))
         .returning();
 
@@ -358,16 +363,22 @@ export class ProductsWriteService {
       supplierPartNumber: dto.supplierPartNumber || null,
       isPreferred,
       costPrice:
-        dto.costPrice !== undefined && dto.costPrice !== null
-          ? dto.costPrice.toString()
+        dto.costPrice !== undefined &&
+        dto.costPrice !== null &&
+        dto.costPrice !== ''
+          ? String(dto.costPrice)
           : '0',
       discountPercent:
-        dto.discountPercent !== undefined && dto.discountPercent !== null
-          ? dto.discountPercent.toString()
+        dto.discountPercent !== undefined &&
+        dto.discountPercent !== null &&
+        dto.discountPercent !== ''
+          ? String(dto.discountPercent)
           : null,
       minPurchaseQty:
-        dto.minPurchaseQty !== undefined && dto.minPurchaseQty !== null
-          ? dto.minPurchaseQty.toString()
+        dto.minPurchaseQty !== undefined &&
+        dto.minPurchaseQty !== null &&
+        dto.minPurchaseQty !== ''
+          ? String(dto.minPurchaseQty)
           : null,
       purchaseUnit: dto.purchaseUnit || null,
       purchaseUomId: dto.purchaseUomId || null,
@@ -764,7 +775,7 @@ export class ProductsWriteService {
       return { updatedCount: 0, skippedCount: 0 };
     }
 
-    const targetChanges: Record<string, unknown> = {};
+    const targetChanges: Partial<typeof coreProducts.$inferInsert> = {};
     if (dto.productGroupId !== undefined)
       targetChanges.productGroupId = dto.productGroupId;
     if (dto.salesTaxCategoryId !== undefined)

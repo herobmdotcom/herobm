@@ -151,10 +151,6 @@ export class HelpService implements OnModuleInit {
       if (stat && stat.isDirectory()) {
         results = results.concat(this.scanDirForMarkdown(fullPath));
       } else if (fullPath.endsWith('.md') || fullPath.endsWith('.mdx')) {
-        // Skip massive 800KB+ generated Widdershins file from in-memory interactive help drawer
-        if (item === 'api-reference.md' && stat.size > 200000) {
-          continue;
-        }
         results.push(fullPath);
       }
     }

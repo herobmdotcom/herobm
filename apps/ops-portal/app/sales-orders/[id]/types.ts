@@ -71,6 +71,9 @@ export interface OrderDetail {
     deliveryCountry?: string | null;
     isCreditBlocked?: boolean;
     creditHoldOverrideAt?: string | null;
+    discountLimitOverrideAt?: string | null;
+    discountLimitOverrideBy?: string | null;
+    discountLimitOverrideReason?: string | null;
     createdBy: string | null;
     createdOn: string;
     modifiedOn: string;

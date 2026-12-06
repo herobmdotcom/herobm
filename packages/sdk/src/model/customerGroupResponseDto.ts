@@ -3,13 +3,15 @@
  * Do not edit manually.
  * HeroBM API
  * Core API System endpoints
- * OpenAPI spec version: 1.1
+ * OpenAPI spec version: 1.2.5
  */
+import type { CustomerGroupResponseDtoPdfTemplateOverrides } from './customerGroupResponseDtoPdfTemplateOverrides';
 
 export interface CustomerGroupResponseDto {
   isOnCreditHold?: boolean;
   earlyPaymentDiscount?: string;
   earlyPaymentDiscountDays?: number;
+  pdfTemplateOverrides?: CustomerGroupResponseDtoPdfTemplateOverrides;
   customerGroupId: string;
   groupCode: string;
   name: string;
