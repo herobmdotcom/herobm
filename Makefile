@@ -614,8 +614,8 @@ rebuild-worker:
 	$(COMPOSE_CMD) ps
 
 build-images:
-	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.7-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_custom-api:latest -f Dockerfile.api .
-	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.7-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_ops-portal:latest -f Dockerfile.portal .
+	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.8-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_custom-api:latest -f Dockerfile.api .
+	podman build --pull $(if $(GIT_VERSION),--build-arg APP_VERSION="v1.2.8-$(GIT_VERSION)") $(if $(BUILD_TIMESTAMP),--build-arg BUILD_TIME="$(BUILD_TIMESTAMP)") -t localhost/herobm_ops-portal:latest -f Dockerfile.portal .
 	$(if $(wildcard Dockerfile.pipeline),podman build --pull -t localhost/herobm_pipeline-runner:latest -f Dockerfile.pipeline .,)
 	podman build --pull -t localhost/outbox-worker:latest -f Dockerfile.worker .
 

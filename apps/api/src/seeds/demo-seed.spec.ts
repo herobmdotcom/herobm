@@ -7,6 +7,7 @@ import {
   contacts,
   crmActivities,
   crmActivityContacts,
+  crmSettings,
   csvMappingProfiles,
   customerDeliveryAddresses,
   customerGroups,
@@ -44,6 +45,7 @@ import {
   productDefaultBins,
   productGroups,
   products,
+  productSettings,
   productUoms,
   projectBudgetLines,
   projectLedgerEntries,
@@ -59,6 +61,7 @@ import {
   purchaseOrderReturns,
   purchaseOrderReturnShipments,
   purchaseOrders,
+  purchasingSettings,
   reconciliationRules,
   salesCreditNoteLines,
   salesCreditNotes,
@@ -70,6 +73,7 @@ import {
   salesOrderReturns,
   salesOrders,
   salesOrderShipments,
+  salesSettings,
   stocktakeCounts,
   stocktakeLines,
   stocktakes,
@@ -176,7 +180,22 @@ describe('Demo Seed Verification Suite', () => {
     expect(seededGroups.length).toBeGreaterThanOrEqual(3);
 
     const seededDiscounts = await ctx.db.select().from(discountMatrix);
-    expect(seededDiscounts.length).toBeGreaterThanOrEqual(3);
+    expect(seededDiscounts.length).toBeGreaterThanOrEqual(5);
+    const globalMaxRule = seededDiscounts.find(
+      (d) =>
+        d.customerGroupId === null &&
+        d.customerId === null &&
+        d.productGroupId === null,
+    );
+    expect(globalMaxRule).toBeDefined();
+    expect(Number(globalMaxRule!.maxDiscountPercentage)).toBeGreaterThan(0);
+    const customerOverrideRule = seededDiscounts.find(
+      (d) => d.customerId !== null,
+    );
+    expect(customerOverrideRule).toBeDefined();
+    expect(Number(customerOverrideRule!.maxDiscountPercentage)).toBeGreaterThan(
+      0,
+    );
 
     const seededOrganizations = await ctx.db.select().from(organizations);
     expect(seededOrganizations.length).toBeGreaterThanOrEqual(10);
@@ -766,5 +785,34 @@ describe('Demo Seed Verification Suite', () => {
       (p) => p.status === 'hard_closed',
     );
     expect(hardClosedPeriods.length).toBe(20); // FY2025 (12) + FY2026 (8)
+
+    // 26. Assert Custom Field Schemas & Sample Metadata
+    const [seededSalesSettings] = await ctx.db.select().from(salesSettings);
+    expect(seededSalesSettings?.salesOrderMetadataSchema).toBeDefined();
+
+    const [seededPurchasingSettings] = await ctx.db
+      .select()
+      .from(purchasingSettings);
+    expect(seededPurchasingSettings?.purchaseOrderMetadataSchema).toBeDefined();
+
+    const [seededProductSettings] = await ctx.db.select().from(productSettings);
+    expect(seededProductSettings?.productMetadataSchema).toBeDefined();
+
+    const [seededCrmSettings] = await ctx.db.select().from(crmSettings);
+    expect(seededCrmSettings?.customerMetadataSchema).toBeDefined();
+
+    const sosWithMeta = seededSOs.filter((so) => so.metadata !== null);
+    expect(sosWithMeta.length).toBeGreaterThanOrEqual(5);
+
+    const posWithMeta = seededPOs.filter((po) => po.metadata !== null);
+    expect(posWithMeta.length).toBeGreaterThanOrEqual(4);
+
+    const productsWithMeta = seededProducts.filter((p) => p.metadata !== null);
+    expect(productsWithMeta.length).toBeGreaterThanOrEqual(5);
+
+    const customersWithMeta = seededCustomers.filter(
+      (c) => c.metadata !== null,
+    );
+    expect(customersWithMeta.length).toBeGreaterThanOrEqual(3);
   });
 });

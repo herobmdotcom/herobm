@@ -10,6 +10,7 @@ import {
   costCenters,
   crmActivities,
   crmActivityContacts,
+  crmSettings,
   csvMappingProfiles,
   customerDeliveryAddresses,
   customerGroups,
@@ -49,6 +50,7 @@ import {
   productDefaultBins,
   productGroups,
   products,
+  productSettings,
   productSuppliers,
   productUoms,
   projectBudgetLines,
@@ -67,6 +69,7 @@ import {
   purchaseOrderReturnShipmentLines,
   purchaseOrderReturnShipments,
   purchaseOrders,
+  purchasingSettings,
   reconciliationRules,
   salesCreditNoteLines,
   salesCreditNotes,
@@ -80,6 +83,7 @@ import {
   salesOrders,
   salesOrderShipmentLines,
   salesOrderShipments,
+  salesSettings,
   stocktakeCounts,
   stocktakeLines,
   stocktakes,
@@ -201,26 +205,27 @@ export async function wipeDatabase(db: SeedDB) {
       herobm_core.bank_statement_lines, herobm_core.gl_match_groups, herobm_core.gl_reconciliations,
       herobm_core.reconciliation_rules, herobm_core.reconciliation_events, herobm_core.csv_mapping_profiles,
       herobm_core.gl_journal_lines, herobm_core.gl_journal_entries, herobm_core.gl_fiscal_periods,
-      herobm_core.project_ledger_entries, herobm_core.project_budget_lines, herobm_core.project_tasks, herobm_core.project_resources, herobm_core.projects,
+      herobm_core.project_ledger_entries, herobm_core.project_budget_lines, herobm_core.project_resource_assignments, herobm_core.project_notes, herobm_core.project_tasks, herobm_core.project_resources, herobm_core.projects, herobm_core.project_settings,
       herobm_core.stocktake_counts, herobm_core.stocktake_lines, herobm_core.stocktakes,
       herobm_core.inventory_ledger, herobm_core.inventory_entries, herobm_core.bin_contents, herobm_core.product_default_bins,
       herobm_core.transfer_order_receipt_lines, herobm_core.transfer_order_receipts,
       herobm_core.transfer_order_shipment_lines, herobm_core.transfer_order_shipments,
       herobm_core.transfer_order_picks, herobm_core.transfer_order_lines, herobm_core.transfer_orders,
-      herobm_core.work_order_picks, herobm_core.work_order_components, herobm_core.work_orders,
+      herobm_core.work_order_picks, herobm_core.work_order_components, herobm_core.work_orders, herobm_core.manufacturing_settings,
       herobm_core.sales_credit_note_lines, herobm_core.sales_credit_notes, herobm_core.sales_order_return_lines, herobm_core.sales_order_returns,
       herobm_core.sales_invoice_lines, herobm_core.sales_invoices, herobm_core.sales_order_shipment_lines, herobm_core.sales_order_shipments,
-      herobm_core.sales_order_picks, herobm_core.sales_order_lines, herobm_core.sales_orders, herobm_core.backorders,
+      herobm_core.sales_order_picks, herobm_core.sales_order_lines, herobm_core.sales_orders, herobm_core.backorders, herobm_core.sales_settings,
       herobm_core.purchase_invoice_receipts, herobm_core.purchase_invoice_lines, herobm_core.purchase_invoices,
       herobm_core.purchase_debit_note_shipments, herobm_core.purchase_debit_note_lines, herobm_core.purchase_debit_notes,
       herobm_core.purchase_order_return_shipment_lines, herobm_core.purchase_order_return_shipments, herobm_core.purchase_order_return_lines, herobm_core.purchase_order_returns,
-      herobm_core.goods_received_lines, herobm_core.goods_received, herobm_core.purchase_order_lines, herobm_core.purchase_orders,
-      herobm_core.supplier_expiries, herobm_core.product_suppliers, herobm_core.product_components, herobm_core.product_uoms, herobm_core.discount_matrix,
-      herobm_core.products, herobm_core.product_groups, herobm_core.uom_dictionary,
+      herobm_core.goods_received_lines, herobm_core.goods_received, herobm_core.purchase_order_lines, herobm_core.purchase_orders, herobm_core.purchasing_settings,
+      herobm_core.supplier_expiries, herobm_core.product_suppliers, herobm_core.product_components, herobm_core.product_uoms, herobm_core.product_images, herobm_core.discount_matrix,
+      herobm_core.products, herobm_core.product_groups, herobm_core.product_settings, herobm_core.uom_dictionary,
+      herobm_core.customer_group_pdf_hooks, herobm_core.supplier_group_pdf_hooks,
       herobm_core.customer_delivery_addresses, herobm_core.customers, herobm_core.customer_groups,
       herobm_core.suppliers, herobm_core.supplier_groups,
       herobm_core.organization_contact_links, herobm_core.organization_organization_links, herobm_core.organization_notes, herobm_core.contacts,
-      herobm_core.crm_activity_contacts, herobm_core.crm_activities,
+      herobm_core.crm_activity_contacts, herobm_core.crm_activities, herobm_core.crm_settings,
       herobm_core.opportunity_organizations, herobm_core.opportunity_contacts, herobm_core.opportunity_notes, herobm_core.opportunities,
       herobm_core.organizations,
       herobm_core.bins, herobm_core.zones, herobm_core.locations,
@@ -230,8 +235,10 @@ export async function wipeDatabase(db: SeedDB) {
       herobm_core.procurement_events, herobm_core.sales_events, herobm_core.warehouse_events, herobm_core.master_data_events,
       herobm_core.financial_events, herobm_core.inventory_events, herobm_core.system_events, herobm_core.user_events,
       herobm_core.business_report_events, herobm_core.email_events, herobm_core.integration_events, herobm_core.group_events,
-      herobm_core.api_keys, herobm_core.webhooks, herobm_core.email_outbox, herobm_core.integrations,
-      herobm_core.tenant_settings, herobm_core.app_settings, herobm_core.users, herobm_core.casbin_rule
+      herobm_core.pdf_template_contexts, herobm_core.pdf_template_hooks, herobm_core.pdf_templates, herobm_core.business_reports,
+      herobm_core.api_keys, herobm_core.webhook_deliveries, herobm_core.webhooks, herobm_core.outbox, herobm_core.email_outbox, herobm_core.integrations,
+      herobm_core.macros, herobm_core.idempotency_keys, herobm_core._pipeline_jobs,
+      herobm_core.tenant_settings, herobm_core.app_settings, herobm_core.user_settings, herobm_core.user_two_factor, herobm_core.users, herobm_core.casbin_rule
     CASCADE;
   `);
   console.log('Database wiped.');
@@ -1377,27 +1384,38 @@ export async function seedMasterData(
     ])
     .onConflictDoNothing();
 
-  // Tier 1 VIP Discount Matrix (15% on Power Tools, 10% on Hand Tools)
+  // Multi-dimensional Default & Max Discount Rules (Global cap + Group tiers)
   await db
     .insert(discountMatrix)
     .values([
       {
         discountMatrixId: uuid(),
+        customerGroupId: null,
+        customerId: null,
+        productGroupId: null,
+        discountPercentage: null,
+        maxDiscountPercentage: '15.00',
+      },
+      {
+        discountMatrixId: uuid(),
         customerGroupId: vipGroupId,
         productGroupId: powerToolsGroupId,
         discountPercentage: '15.00',
+        maxDiscountPercentage: '25.00',
       },
       {
         discountMatrixId: uuid(),
         customerGroupId: vipGroupId,
         productGroupId: handToolsGroupId,
         discountPercentage: '10.00',
+        maxDiscountPercentage: '20.00',
       },
       {
         discountMatrixId: uuid(),
         customerGroupId: govGroupId,
         productGroupId: powerToolsGroupId,
         discountPercentage: '10.00',
+        maxDiscountPercentage: '18.00',
       },
     ])
     .onConflictDoNothing();
@@ -7654,6 +7672,192 @@ export async function seedDemoTenantSettings(db: SeedDB, dryRun = false) {
   }
 }
 
+export async function seedDemoCustomFieldsAndDiscounts(
+  db: SeedDB,
+  dryRun = false,
+) {
+  if (dryRun) {
+    console.log(
+      '  [DRY RUN] Would seed customer discount override and custom field schemas.',
+    );
+    return;
+  }
+
+  // 1. Customer-specific discount override (with max discount cap)
+  const [cust001] = await db
+    .select({ customerId: customers.customerId })
+    .from(customers)
+    .where(eq(customers.customerNumber, 'CUST-001'))
+    .limit(1);
+
+  if (cust001) {
+    await db
+      .insert(discountMatrix)
+      .values({
+        discountMatrixId: uuid(),
+        customerGroupId: null,
+        customerId: cust001.customerId,
+        productGroupId: null,
+        discountPercentage: '12.00',
+        maxDiscountPercentage: '22.00',
+      })
+      .onConflictDoNothing();
+  }
+
+  // 2. Domain Custom Field Schemas (all fields optional so demo workflows remain frictionless)
+  await db.insert(salesSettings).values({
+    salesOrderMetadataSchema: {
+      type: 'object',
+      properties: {
+        poReference: {
+          type: 'string',
+          title: 'Customer PO Reference',
+        },
+        deliveryPriority: {
+          type: 'string',
+          title: 'Delivery Priority',
+          enum: ['Standard', 'Express', 'Same-Day'],
+        },
+        requiresLiftgate: {
+          type: 'boolean',
+          title: 'Requires Liftgate Delivery',
+        },
+      },
+    },
+  });
+
+  await db.insert(purchasingSettings).values({
+    purchaseOrderMetadataSchema: {
+      type: 'object',
+      properties: {
+        incoterms: {
+          type: 'string',
+          title: 'Incoterms',
+          enum: ['FOB', 'CIF', 'DDP', 'EXW'],
+        },
+        inspectionRequired: {
+          type: 'boolean',
+          title: 'QC Inspection Required',
+        },
+      },
+    },
+  });
+
+  await db.insert(productSettings).values({
+    productMetadataSchema: {
+      type: 'object',
+      properties: {
+        warrantyMonths: {
+          type: 'number',
+          title: 'Warranty (Months)',
+        },
+        countryOfOrigin: {
+          type: 'string',
+          title: 'Country of Origin',
+        },
+      },
+    },
+  });
+
+  await db.insert(crmSettings).values({
+    customerMetadataSchema: {
+      type: 'object',
+      properties: {
+        accountTier: {
+          type: 'string',
+          title: 'Account Tier',
+          enum: ['Strategic', 'Growth', 'Standard'],
+        },
+        taxExemptCertNumber: {
+          type: 'string',
+          title: 'Tax Exempt Certificate #',
+        },
+      },
+    },
+  });
+
+  // 3. Populate sample metadata values on demo records
+  const sampleSos = await db
+    .select({
+      salesOrderId: salesOrders.salesOrderId,
+      orderNumber: salesOrders.orderNumber,
+    })
+    .from(salesOrders)
+    .limit(5);
+
+  const priorities = ['Express', 'Standard', 'Same-Day', 'Standard', 'Express'];
+  for (let i = 0; i < sampleSos.length; i++) {
+    await db
+      .update(salesOrders)
+      .set({
+        metadata: {
+          poReference: `CUST-PO-${202600 + i + 1}`,
+          deliveryPriority: priorities[i % priorities.length],
+          requiresLiftgate: i % 2 === 0,
+        },
+      })
+      .where(eq(salesOrders.salesOrderId, sampleSos[i].salesOrderId));
+  }
+
+  const samplePos = await db
+    .select({ purchaseOrderId: purchaseOrders.purchaseOrderId })
+    .from(purchaseOrders)
+    .limit(4);
+
+  const incotermsList = ['FOB', 'CIF', 'DDP', 'EXW'];
+  for (let i = 0; i < samplePos.length; i++) {
+    await db
+      .update(purchaseOrders)
+      .set({
+        metadata: {
+          incoterms: incotermsList[i % incotermsList.length],
+          inspectionRequired: i % 2 === 0,
+        },
+      })
+      .where(eq(purchaseOrders.purchaseOrderId, samplePos[i].purchaseOrderId));
+  }
+
+  const sampleProducts = await db
+    .select({ productId: products.productId })
+    .from(products)
+    .limit(5);
+
+  const origins = ['USA', 'Germany', 'Japan', 'USA', 'Taiwan'];
+  for (let i = 0; i < sampleProducts.length; i++) {
+    await db
+      .update(products)
+      .set({
+        metadata: {
+          warrantyMonths: i % 2 === 0 ? 24 : 12,
+          countryOfOrigin: origins[i % origins.length],
+        },
+      })
+      .where(eq(products.productId, sampleProducts[i].productId));
+  }
+
+  const sampleCustomers = await db
+    .select({ customerId: customers.customerId })
+    .from(customers)
+    .limit(3);
+
+  const tiers = ['Strategic', 'Growth', 'Standard'];
+  for (let i = 0; i < sampleCustomers.length; i++) {
+    await db
+      .update(customers)
+      .set({
+        metadata: {
+          accountTier: tiers[i % tiers.length],
+          ...(i === 0 ? { taxExemptCertNumber: 'TX-EXEMPT-88412' } : {}),
+        },
+      })
+      .where(eq(customers.customerId, sampleCustomers[i].customerId));
+  }
+
+  console.log(
+    '  Seeded customer discount override, custom field schemas, and sample metadata.',
+  );
+}
+
 export async function seedDemoUsers(db: SeedDB, dryRun = false) {
   if (dryRun) {
     console.log('  [DRY RUN] Would seed demo admin user: demo (pw: demodemo)');
@@ -7734,6 +7938,7 @@ export async function runDemoSeeds(
     // 2. Run custom multi-domain distribution seeds
     const data = await seedMasterData(db, region);
     await generateTransactions(db, data);
+    await seedDemoCustomFieldsAndDiscounts(db, dryRun);
 
     console.log(`\nDemo Data Seeding Complete (COA Region: ${region})!`);
   } catch (e) {

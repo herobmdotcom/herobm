@@ -2292,9 +2292,7 @@ export async function seedCoaAccounts(
     }
   }
 
-  console.log(
-    `  Seeded ${insertRows.length} GL customers from au_standard.json`,
-  );
+  console.log(`  Seeded ${insertRows.length} GL accounts from ${prefix}.json`);
 }
 
 export async function seedTaxCategoriesAndTerms(

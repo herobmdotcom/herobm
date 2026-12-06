@@ -269,7 +269,7 @@ export function createDevServer(rootDir: string = DEFAULT_ROOT_DIR): Server {
   const docsDir = path.resolve(rootDir, 'docs');
 
   const server = new Server(
-    { name: 'herobm-dev-mcp-server', version: '1.2.7' },
+    { name: 'herobm-dev-mcp-server', version: '1.2.8' },
     { capabilities: { tools: {} } },
   );
 
