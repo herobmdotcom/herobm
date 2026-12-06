@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import { HelpDrawer } from '../HelpDrawer';
 import { HelpProvider, useHelp } from '../HelpContext';
+import { resetHelpSearchIndexCache } from '../help-search';
 import { Button } from '@/components/shared/Button';
 import { customFetch } from '@herobm/sdk';
 
@@ -54,6 +55,15 @@ describe('MarkdownRenderer', () => {
     expect(screen.getByText('Regular paragraph content.')).toBeInTheDocument();
     expect(screen.getByText('Important context')).toBeInTheDocument();
     expect(screen.getByText('NOTE')).toBeInTheDocument();
+  });
+
+  it('renders markdown headers with deterministic id anchors and strips custom id syntax', () => {
+    const markdown = `## Section One\n\n### Custom Heading {#custom-anchor}\n\n## Section One`;
+    const { container } = render(<MarkdownRenderer content={markdown} />);
+
+    expect(container.querySelector('#section-one')).toBeInTheDocument();
+    expect(container.querySelector('#custom-anchor')).toHaveTextContent('Custom Heading');
+    expect(container.querySelector('#section-one-1')).toBeInTheDocument();
   });
 
   it('escapes raw HTML tags and disables XSS injection in markdown and alerts (BL-059)', () => {
@@ -157,6 +167,7 @@ describe('HelpDrawer & HelpContext', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    resetHelpSearchIndexCache();
     mockCustomFetch.mockImplementation((url: string) => {
       if (url.startsWith('/help/context')) {
         return Promise.resolve({
@@ -182,15 +193,33 @@ describe('HelpDrawer & HelpContext', () => {
           ],
         });
       }
-      if (url.startsWith('/help/search')) {
+      if (url === '/help/topics/sales-orders') {
+        return Promise.resolve({ data: mockTopic });
+      }
+      if (url === '/help/search-index') {
         return Promise.resolve({
           data: [
             {
-              id: 'sales-orders',
+              slug: 'sales-orders',
               title: 'Sales Order Management',
               category: 'Sales',
-              snippet: 'Manage sales orders...',
-              score: 100,
+              description: 'Manage sales orders and pricing.',
+              routes: ['/sales-orders'],
+              tags: ['sales', 'orders'],
+              fields: [
+                {
+                  k: 'customer_id',
+                  t: 'Customer',
+                  s: 'Target customer account',
+                },
+              ],
+              sections: [
+                {
+                  h: 'Order Workflow',
+                  a: 'order-workflow',
+                  c: 'Manage sales orders with 28 decimal pricing and sales_invoice_lines.',
+                },
+              ],
             },
           ],
         });
@@ -246,12 +275,15 @@ describe('HelpDrawer & HelpContext', () => {
     });
   });
 
-  it('allows searching topics in Search tab', async () => {
+  it('lazy-loads search index only when Search tab is opened and searches client-side with keyboard support', async () => {
     render(
       <HelpProvider>
         <TestWrapper />
       </HelpProvider>,
     );
+
+    // ZERO help requests on initial app load before Help is opened
+    expect(mockCustomFetch).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Open Help'));
 
@@ -259,16 +291,53 @@ describe('HelpDrawer & HelpContext', () => {
       expect(screen.getByText('searchTab')).toBeInTheDocument();
     });
 
+    // Still not fetched while on Context tab
+    expect(mockCustomFetch).not.toHaveBeenCalledWith('/help/search-index', expect.anything());
+
     fireEvent.click(screen.getByText('searchTab'));
 
-    const searchInput = screen.getByPlaceholderText('search');
-    await userEvent.type(searchInput, 'sales');
+    await waitFor(() => {
+      expect(mockCustomFetch).toHaveBeenCalledWith('/help/search-index', { method: 'GET' });
+    });
+
+    const searchInput = screen.getByLabelText('searchInputLabel');
+    await userEvent.type(searchInput, 'sales_invoice_lines');
 
     await waitFor(() => {
-      expect(mockCustomFetch).toHaveBeenCalledWith(
-        expect.stringContaining('/help/search?q=sales'),
-        expect.anything(),
-      );
+      expect(screen.getByText('Order Workflow')).toBeInTheDocument();
+      expect(screen.getByText('thisScreen')).toBeInTheDocument();
     });
+
+    // Never calls legacy per-keystroke /help/search endpoint
+    expect(mockCustomFetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('/help/search?'),
+      expect.anything(),
+    );
+
+    // Pressing Enter opens the active result (served from session cache since mockTopic was loaded via context)
+    const callsBeforeEnter = mockCustomFetch.mock.calls.length;
+    fireEvent.keyDown(searchInput, { key: 'Enter' });
+    await waitFor(() => {
+      expect(screen.getByText('Sales Order Management')).toBeInTheDocument();
+    });
+    expect(mockCustomFetch.mock.calls.length).toBe(callsBeforeEnter);
+
+    // Closing and reopening Help does not re-fetch topics, context, or search index
+    fireEvent.click(screen.getByLabelText('back'));
+    fireEvent.click(screen.getByText('Open Help'));
+    await waitFor(() => {
+      expect(screen.getByText('Sales Order Management')).toBeInTheDocument();
+    });
+    expect(
+      mockCustomFetch.mock.calls.filter(([url]) => url === '/help/topics'),
+    ).toHaveLength(1);
+    expect(
+      mockCustomFetch.mock.calls.filter(([url]) => url === '/help/search-index'),
+    ).toHaveLength(1);
+    expect(
+      mockCustomFetch.mock.calls.filter(([url]) =>
+        String(url).startsWith('/help/context'),
+      ),
+    ).toHaveLength(1);
   });
 });

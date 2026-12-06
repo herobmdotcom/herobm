@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Header,
   NotFoundException,
   Param,
   Query,
@@ -11,6 +12,7 @@ import { SkipCasbin } from '../auth/casbin.guard';
 import {
   HelpContextQueryDto,
   HelpContextResponseDto,
+  HelpSearchIndexEntryDto,
   HelpSearchQueryDto,
   HelpSearchResultDto,
   HelpTopicDto,
@@ -19,6 +21,7 @@ import {
 import { HelpService } from './help.service';
 import {
   HelpContextResponse,
+  HelpSearchIndexEntry,
   HelpSearchResult,
   HelpTopic,
   HelpTopicSummary,
@@ -88,5 +91,20 @@ export class HelpController {
     @AuthUser() user: JwtUser,
   ): Promise<HelpSearchResult[]> {
     return this.helpService.search(query.q, user?.role);
+  }
+
+  @Get('search-index')
+  @SkipCasbin()
+  @Header('Cache-Control', 'private, max-age=3600')
+  @ApiOkResponse({ type: [HelpSearchIndexEntryDto] })
+  @ApiOperation({
+    summary: 'Get client-side full-text help search index',
+    description:
+      'Returns the pre-parsed, Casbin-filtered documentation search index (sections, fields, routes, tags) for instant client-side full-text search.',
+  })
+  async getSearchIndex(
+    @AuthUser() user: JwtUser,
+  ): Promise<HelpSearchIndexEntry[]> {
+    return this.helpService.getSearchIndex(user?.role);
   }
 }

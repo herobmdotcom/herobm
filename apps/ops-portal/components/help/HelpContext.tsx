@@ -1,32 +1,51 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import { usePathname } from 'next/navigation';
+import { toast } from 'react-hot-toast';
 import { customFetch } from '@herobm/sdk';
 import {
   HelpTopic,
   HelpContextResponse,
   HelpTopicSummary,
-  HelpSearchResult,
+  HelpClientSearchResult,
+  HelpSearchIndexEntry,
 } from './HelpTypes';
+import {
+  getCachedHelpSearchIndex,
+  loadHelpSearchIndex,
+  searchHelpIndex,
+} from './help-search';
 
 interface HelpContextValue {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
   toggleHelp: () => void;
-  openHelp: (topicId?: string) => void;
+  openHelp: (topicId?: string, anchor?: string) => void;
   closeHelp: () => void;
   activeTab: 'context' | 'toc' | 'search';
   setActiveTab: (tab: 'context' | 'toc' | 'search') => void;
   contextTopic: HelpTopic | null;
   activeTopic: HelpTopic | null;
+  activeAnchor: string | null;
+  clearActiveAnchor: () => void;
   relatedTopics: Array<{ id: string; title: string; category?: string }>;
   topics: HelpTopicSummary[];
   searchQuery: string;
   setSearchQuery: (q: string) => void;
-  searchResults: HelpSearchResult[];
+  searchResults: HelpClientSearchResult[];
+  isSearchIndexLoading: boolean;
+  ensureSearchIndex: () => Promise<void>;
   isLoading: boolean;
-  selectTopic: (id: string) => Promise<void>;
+  selectTopic: (id: string, anchor?: string) => Promise<void>;
   navigateBackToContext: () => void;
 }
 
@@ -36,31 +55,56 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'context' | 'toc' | 'search'>('context');
-  
+
   const [contextTopic, setContextTopic] = useState<HelpTopic | null>(null);
   const [activeTopic, setActiveTopic] = useState<HelpTopic | null>(null);
-  const [relatedTopics, setRelatedTopics] = useState<Array<{ id: string; title: string; category?: string }>>([]);
+  const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
+  const [relatedTopics, setRelatedTopics] = useState<
+    Array<{ id: string; title: string; category?: string }>
+  >([]);
   const [topics, setTopics] = useState<HelpTopicSummary[]>([]);
-  
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<HelpSearchResult[]>([]);
+  const [searchIndex, setSearchIndex] = useState<HelpSearchIndexEntry[] | null>(
+    () => getCachedHelpSearchIndex(),
+  );
+  const [isSearchIndexLoading, setIsSearchIndexLoading] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Fetch contextual topic when pathname changes
+  // Session-scoped in-memory caches so help assets are fetched at most once per session
+  const topicsLoadedRef = useRef(false);
+  const contextCacheRef = useRef<Map<string, HelpContextResponse>>(new Map());
+  const topicCacheRef = useRef<Map<string, HelpTopic>>(new Map());
+
+  // Fetch contextual topic lazily (only when Help is open) and cache per route for the session
   const fetchContextHelp = useCallback(async (path: string) => {
+    const cached = contextCacheRef.current.get(path);
+    if (cached !== undefined) {
+      setContextTopic(cached.topic ?? null);
+      setRelatedTopics(cached.relatedTopics ?? []);
+      setActiveTopic(cached.topic ?? null);
+      return;
+    }
+
     try {
       setIsLoading(true);
       const res = await customFetch<{ data: HelpContextResponse }>(
         `/help/context?route=${encodeURIComponent(path)}`,
         { method: 'GET' },
       );
-      const contextData = res?.data;
-      setContextTopic(contextData?.topic ?? null);
-      setRelatedTopics(contextData?.relatedTopics ?? []);
-      // If user hasn't drilled into a custom topic, keep active topic in sync with context
-      setActiveTopic(contextData?.topic ?? null);
+      const contextData: HelpContextResponse = res?.data ?? {
+        topic: null,
+        relatedTopics: [],
+      };
+      contextCacheRef.current.set(path, contextData);
+      if (contextData.topic) {
+        topicCacheRef.current.set(contextData.topic.id, contextData.topic);
+      }
+      setContextTopic(contextData.topic ?? null);
+      setRelatedTopics(contextData.relatedTopics ?? []);
+      setActiveTopic(contextData.topic ?? null);
     } catch {
-      // failed to load contextual help
+      // Best-effort background context sync; clear stale topic
       setContextTopic(null);
       setActiveTopic(null);
     } finally {
@@ -68,55 +112,68 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Fetch table of contents topics
+  // Fetch table of contents topics once per session when Help is first opened
   const fetchAllTopics = useCallback(async () => {
+    if (topicsLoadedRef.current) return;
+    topicsLoadedRef.current = true;
     try {
       const res = await customFetch<{ data: HelpTopicSummary[] }>('/help/topics', {
         method: 'GET',
       });
       setTopics(res?.data ?? []);
     } catch {
-      // failed to load topic list
+      topicsLoadedRef.current = false;
       setTopics([]);
+      toast.error('Failed to load help topics');
     }
   }, []);
 
-  // Sync context on route changes
-  useEffect(() => {
-    if (pathname) {
-      fetchContextHelp(pathname);
-    }
-  }, [pathname, fetchContextHelp]);
-
-  // Load all topics whenever help drawer is opened
-  useEffect(() => {
-    if (isOpen) {
-      fetchAllTopics();
-    }
-  }, [isOpen, fetchAllTopics]);
-
-  // Handle live search debouncing
-  useEffect(() => {
-    if (!searchQuery.trim()) {
-      setSearchResults([]);
+  // Lazy-load the client-side search index only when search is opened or focused
+  const ensureSearchIndex = useCallback(async () => {
+    const cached = getCachedHelpSearchIndex();
+    if (cached !== null) {
+      setSearchIndex(cached);
       return;
     }
 
-    const timer = setTimeout(async () => {
-      try {
-        const res = await customFetch<{ data: HelpSearchResult[] }>(
-          `/help/search?q=${encodeURIComponent(searchQuery.trim())}`,
-          { method: 'GET' },
-        );
-        setSearchResults(res?.data ?? []);
-      } catch {
-        // failed to load search results
-        setSearchResults([]);
-      }
-    }, 200);
+    try {
+      setIsSearchIndexLoading(true);
+      const entries = await loadHelpSearchIndex();
+      setSearchIndex(entries);
+    } catch {
+      setSearchIndex([]);
+      toast.error('Failed to load help search index');
+    } finally {
+      setIsSearchIndexLoading(false);
+    }
+  }, []);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  // Only fetch contextual help & topics when the Help drawer is actually opened
+  useEffect(() => {
+    if (!isOpen) return;
+    if (pathname) {
+      void fetchContextHelp(pathname);
+    }
+    void fetchAllTopics();
+  }, [isOpen, pathname, fetchContextHelp, fetchAllTopics]);
+
+  // Lazy-load search index when user switches to Search tab or enters a query
+  useEffect(() => {
+    if (isOpen && (activeTab === 'search' || searchQuery.trim().length > 0)) {
+      ensureSearchIndex();
+    }
+  }, [isOpen, activeTab, searchQuery, ensureSearchIndex]);
+
+  // Instant in-memory full-text search with route-aware boosting
+  const searchResults = useMemo<HelpClientSearchResult[]>(() => {
+    if (!searchQuery.trim() || !searchIndex || searchIndex.length === 0) {
+      return [];
+    }
+    return searchHelpIndex(searchIndex, searchQuery, {
+      currentRoute: pathname || undefined,
+      limit: 20,
+    });
+  }, [searchIndex, searchQuery, pathname]);
 
   // Global keyboard shortcuts (F1 or '?' when not typing)
   useEffect(() => {
@@ -142,14 +199,30 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const selectTopic = useCallback(async (id: string) => {
+  const clearActiveAnchor = useCallback(() => {
+    setActiveAnchor(null);
+  }, []);
+
+  const selectTopic = useCallback(async (id: string, anchor?: string) => {
+    setActiveAnchor(anchor || null);
+    const cached = topicCacheRef.current.get(id);
+    if (cached) {
+      setActiveTopic(cached);
+      setActiveTab('context');
+      return;
+    }
+
     try {
       setIsLoading(true);
       const res = await customFetch<{ data: HelpTopic }>(
         `/help/topics/${encodeURIComponent(id)}`,
         { method: 'GET' },
       );
-      setActiveTopic(res?.data ?? null);
+      const loaded = res?.data ?? null;
+      if (loaded) {
+        topicCacheRef.current.set(loaded.id, loaded);
+      }
+      setActiveTopic(loaded);
       setActiveTab('context');
     } catch {
       // Failed to load topic
@@ -160,18 +233,23 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
 
   const navigateBackToContext = useCallback(() => {
     setActiveTopic(contextTopic);
+    setActiveAnchor(null);
     setActiveTab('context');
   }, [contextTopic]);
 
-  const openHelp = useCallback((topicId?: string) => {
-    setIsOpen(true);
-    if (topicId) {
-      selectTopic(topicId);
-    } else {
-      setActiveTopic(contextTopic);
-      setActiveTab('context');
-    }
-  }, [contextTopic, selectTopic]);
+  const openHelp = useCallback(
+    (topicId?: string, anchor?: string) => {
+      setIsOpen(true);
+      if (topicId) {
+        selectTopic(topicId, anchor);
+      } else {
+        setActiveTopic(contextTopic);
+        setActiveAnchor(null);
+        setActiveTab('context');
+      }
+    },
+    [contextTopic, selectTopic],
+  );
 
   const closeHelp = useCallback(() => {
     setIsOpen(false);
@@ -193,11 +271,15 @@ export function HelpProvider({ children }: { children: React.ReactNode }) {
         setActiveTab,
         contextTopic,
         activeTopic,
+        activeAnchor,
+        clearActiveAnchor,
         relatedTopics,
         topics,
         searchQuery,
         setSearchQuery,
         searchResults,
+        isSearchIndexLoading,
+        ensureSearchIndex,
         isLoading,
         selectTopic,
         navigateBackToContext,
@@ -218,11 +300,15 @@ const defaultHelpContextValue: HelpContextValue = {
   setActiveTab: () => {},
   contextTopic: null,
   activeTopic: null,
+  activeAnchor: null,
+  clearActiveAnchor: () => {},
   relatedTopics: [],
   topics: [],
   searchQuery: '',
   setSearchQuery: () => {},
   searchResults: [],
+  isSearchIndexLoading: false,
+  ensureSearchIndex: async () => {},
   isLoading: false,
   selectTopic: async () => {},
   navigateBackToContext: () => {},
@@ -232,4 +318,3 @@ export function useHelp() {
   const context = useContext(HelpContext);
   return context ?? defaultHelpContextValue;
 }
-

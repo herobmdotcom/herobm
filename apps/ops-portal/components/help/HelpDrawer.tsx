@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useHelp } from './HelpContext';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { HighlightedText } from './HighlightedText';
 import { Button } from '@/components/shared/Button';
 import { routes } from '@/lib/routes';
 
@@ -33,17 +34,65 @@ export function HelpDrawer() {
     setActiveTab,
     contextTopic,
     activeTopic,
+    activeAnchor,
+    clearActiveAnchor,
     relatedTopics,
     topics,
     searchQuery,
     setSearchQuery,
     searchResults,
+    isSearchIndexLoading,
+    ensureSearchIndex,
     isLoading,
     selectTopic,
     navigateBackToContext,
   } = useHelp();
 
   const [isFieldsExpanded, setIsFieldsExpanded] = useState(true);
+  const [activeResultIndex, setActiveResultIndex] = useState(0);
+  const [liveStatusMessage, setLiveStatusMessage] = useState('');
+  const bodyContainerRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Reset active highlight whenever search results change
+  useEffect(() => {
+    setActiveResultIndex(0);
+  }, [searchQuery, searchResults.length]);
+
+  // Debounced (~250ms) aria-live announcement of search result count
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setLiveStatusMessage('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setLiveStatusMessage(t('searchResultsStatus', { count: searchResults.length }));
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery, searchResults.length, t]);
+
+  // Scroll smoothly to target section or field anchor after topic renders
+  useEffect(() => {
+    if (!isOpen || isLoading || activeTab !== 'context' || !activeAnchor || !activeTopic) {
+      return;
+    }
+    if (activeAnchor.startsWith('field-')) {
+      setIsFieldsExpanded(true);
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      const container = bodyContainerRef.current;
+      const target =
+        container?.querySelector(`[id="${CSS?.escape ? CSS.escape(activeAnchor) : activeAnchor}"]`) ??
+        document.getElementById(activeAnchor);
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      clearActiveAnchor();
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [isOpen, isLoading, activeTab, activeAnchor, activeTopic, clearActiveAnchor]);
 
   if (!isOpen) return null;
 
@@ -189,7 +238,7 @@ export function HelpDrawer() {
           </div>
 
           {/* Drawer Body Content */}
-          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          <div ref={bodyContainerRef} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {isLoading && (
               <div className="flex items-center justify-center py-12 text-[var(--text-muted)] gap-2">
                 <span className="material-symbols-outlined animate-spin text-[24px]">progress_activity</span>
@@ -272,7 +321,8 @@ export function HelpDrawer() {
                               return (
                                 <div
                                   key={fieldKey}
-                                  className="p-2.5 rounded-lg bg-[var(--bg-secondary)]/70 border border-[var(--border)]"
+                                  id={`field-${fieldKey}`}
+                                  className="scroll-mt-6 p-2.5 rounded-lg bg-[var(--bg-secondary)]/70 border border-[var(--border)]"
                                 >
                                   <div className="flex items-center gap-2 mb-1">
                                     <span className="text-xs font-semibold text-[var(--text-primary)]">
@@ -402,61 +452,170 @@ export function HelpDrawer() {
               <div className="space-y-4">
                 {/* Search Input Box */}
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[var(--text-muted)] pointer-events-none">
+                  <label htmlFor="help-drawer-search" className="sr-only">
+                    {t('searchInputLabel')}
+                  </label>
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-[var(--text-muted)] pointer-events-none"
+                  >
                     search
                   </span>
                   <input
-                    type="text"
+                    ref={searchInputRef}
+                    id="help-drawer-search"
+                    type="search"
                     value={searchQuery}
+                    onFocus={() => {
+                      void ensureSearchIndex();
+                    }}
                     onChange={(e) => setSearchQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        if (searchResults.length > 0) {
+                          e.preventDefault();
+                          setActiveResultIndex((prev) =>
+                            prev + 1 < searchResults.length ? prev + 1 : 0,
+                          );
+                        }
+                      } else if (e.key === 'ArrowUp') {
+                        if (searchResults.length > 0) {
+                          e.preventDefault();
+                          setActiveResultIndex((prev) =>
+                            prev - 1 >= 0 ? prev - 1 : searchResults.length - 1,
+                          );
+                        }
+                      } else if (e.key === 'Enter') {
+                        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                        const active = searchResults[activeResultIndex];
+                        if (active) {
+                          e.preventDefault();
+                          void selectTopic(active.slug, active.anchor || undefined);
+                        }
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        if (searchQuery) {
+                          setSearchQuery('');
+                        } else {
+                          closeHelp();
+                        }
+                      }
+                    }}
                     placeholder={t('search')}
                     autoFocus
-                    className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border)] focus:border-[var(--accent)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none transition-colors"
+                    className="w-full pl-9 pr-8 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border)] focus:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/40 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors [&::-webkit-search-cancel-button]:hidden"
                   />
                   {searchQuery && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent !border-0 p-1 w-6 h-6 shadow-none"
+                      aria-label={t('clearSearch')}
+                      onClick={() => {
+                        setSearchQuery('');
+                        searchInputRef.current?.focus();
+                      }}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer bg-transparent !border-0 p-1 w-6 h-6 shadow-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                     >
-                      <span className="material-symbols-outlined text-[16px]">close</span>
+                      <span aria-hidden="true" className="material-symbols-outlined text-[16px]">
+                        close
+                      </span>
                     </Button>
                   )}
                 </div>
 
+                {/* Accessible live status region */}
+                <div role="status" aria-live="polite" className="sr-only">
+                  {liveStatusMessage}
+                </div>
+
                 {/* Search Results */}
-                {searchQuery.trim() ? (
+                {isSearchIndexLoading ? (
+                  <div className="flex items-center justify-center py-8 text-[var(--text-muted)] gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined animate-spin text-[20px]"
+                    >
+                      progress_activity
+                    </span>
+                    <span className="text-xs">{t('loadingSearchIndex')}</span>
+                  </div>
+                ) : searchQuery.trim() ? (
                   <div className="space-y-2.5">
                     <p className="text-[11px] text-[var(--text-muted)]">
-                      {searchResults.length} {t('matches')}
+                      {searchResults.length}{' '}
+                      {searchResults.length === 1 ? t('match') : t('matches')}
                     </p>
 
                     {searchResults.length > 0 ? (
-                      searchResults.map((result) => (
-                        <Button
-                          key={result.id}
-                          type="button"
-                          variant="ghost"
-                          onClick={() => selectTopic(result.id)}
-                          className="w-full text-left p-3 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--accent)]/10 border border-[var(--border)] hover:border-[var(--accent)] transition-all space-y-1.5 group cursor-pointer shadow-none !h-auto flex flex-col items-start"
-                        >
-                          <div className="flex items-center justify-between gap-2 w-full">
-                            <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                              {result.title}
-                            </span>
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--bg-secondary)] group-hover:bg-[var(--bg-card)] text-[var(--accent)] border border-[var(--border)] group-hover:border-[var(--accent)]/30">
-                              {result.category}
-                            </span>
-                          </div>
-                          {result.snippet && (
-                            <p className="text-[11px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] line-clamp-2 leading-relaxed font-normal text-left">
-                              {result.snippet}
-                            </p>
-                          )}
-                        </Button>
-                      ))
+                      <div role="listbox" aria-label={t('searchInputLabel')} className="space-y-2">
+                        {searchResults.map((result, idx) => {
+                          const isActive = idx === activeResultIndex;
+                          const matchIcon =
+                            result.matchKind === 'field'
+                              ? 'tune'
+                              : result.matchKind === 'route'
+                                ? 'link'
+                                : 'tag';
+                          return (
+                            <Button
+                              key={`${result.slug}-${result.anchor || idx}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isActive}
+                              variant="ghost"
+                              onMouseEnter={() => setActiveResultIndex(idx)}
+                              onClick={() =>
+                                void selectTopic(result.slug, result.anchor || undefined)
+                              }
+                              className={`w-full text-left p-3 rounded-xl bg-[var(--bg-card)] hover:bg-[var(--accent)]/10 border transition-all space-y-1.5 group cursor-pointer shadow-none !h-auto flex flex-col items-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+                                isActive
+                                  ? 'border-[var(--accent)] bg-[var(--accent)]/10'
+                                  : 'border-[var(--border)] hover:border-[var(--accent)]'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="text-xs font-bold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                                  <HighlightedText text={result.title} tokens={result.tokens} />
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {result.isCurrentRoute && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--accent-glow)] text-[var(--accent)] border border-[var(--accent)]/40">
+                                      {t('thisScreen')}
+                                    </span>
+                                  )}
+                                  <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-[var(--bg-secondary)] group-hover:bg-[var(--bg-card)] text-[var(--accent)] border border-[var(--border)] group-hover:border-[var(--accent)]/30">
+                                    {result.category}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {result.matchLabel && (
+                                <div className="flex items-center gap-1 text-[10px] font-medium text-[var(--accent)]">
+                                  <span
+                                    aria-hidden="true"
+                                    className="material-symbols-outlined text-[13px]"
+                                  >
+                                    {matchIcon}
+                                  </span>
+                                  <span className="truncate">
+                                    <HighlightedText
+                                      text={result.matchLabel}
+                                      tokens={result.tokens}
+                                    />
+                                  </span>
+                                </div>
+                              )}
+
+                              {result.snippet && (
+                                <p className="text-[11px] text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] line-clamp-2 leading-relaxed font-normal text-left">
+                                  <HighlightedText text={result.snippet} tokens={result.tokens} />
+                                </p>
+                              )}
+                            </Button>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <div className="py-8 text-center text-xs text-[var(--text-muted)]">
                         {t('emptySearch')}

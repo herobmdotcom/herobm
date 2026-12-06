@@ -1,7 +1,13 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import * as zlib from 'zlib';
 import { SystemResource } from '@herobm/shared';
 import { parseHelpMarkdown } from './help-parser';
+import {
+  extractSearchSections,
+  slugifyHeading,
+  stripMarkdownForSearch,
+} from './help-search-index';
 import { HelpService } from './help.service';
 
 describe('HelpService & HelpParser', () => {
@@ -456,6 +462,138 @@ Admin only doc.
         'admin',
       );
       expect(supplierReturnsCtx.topic?.id).toBe('purchase-returns');
+    });
+
+    it('should build Casbin-filtered search index with sections, fields, and exclude CHANGELOG.md', async () => {
+      fs.writeFileSync(
+        path.join(tempDir, 'CHANGELOG.md'),
+        `# Changelog\n\n## v1.0.0\nInitial release.\n`,
+      );
+      await service.reloadDocs(tempDir);
+
+      const adminIndex = await service.getSearchIndex('admin');
+      const viewerIndex = await service.getSearchIndex('viewer');
+
+      // Excludes CHANGELOG.md
+      expect(adminIndex.some((e) => e.slug.toLowerCase() === 'changelog')).toBe(
+        false,
+      );
+      // Includes restricted doc for admin, filters it out for viewer
+      expect(adminIndex.some((e) => e.slug === 'restricted-doc')).toBe(true);
+      expect(viewerIndex.some((e) => e.slug === 'restricted-doc')).toBe(false);
+
+      const salesEntry = adminIndex.find((e) => e.slug === 'sales-orders');
+      expect(salesEntry).toBeDefined();
+      expect(salesEntry?.fields).toEqual([
+        {
+          k: 'customer_id',
+          t: 'Customer',
+          s: 'Select customer account',
+        },
+      ]);
+      expect(salesEntry?.routes).toContain('/sales-orders');
+      expect(salesEntry?.sections.length).toBeGreaterThan(0);
+
+      fs.rmSync(path.join(tempDir, 'CHANGELOG.md'), { force: true });
+    });
+
+    it('should index all real docs/user/*.md cleanly within lightweight gzipped budget', async () => {
+      const realDocsDir = path.resolve(__dirname, '../../../../docs/user');
+      if (!fs.existsSync(realDocsDir)) return;
+
+      await service.reloadDocs(realDocsDir);
+      const index = await service.getSearchIndex('admin');
+
+      expect(index.length).toBeGreaterThan(30);
+      expect(index.some((e) => e.slug.toLowerCase() === 'changelog')).toBe(
+        false,
+      );
+
+      const invoices = index.find((e) => e.slug === 'sales-invoices');
+      expect(invoices).toBeDefined();
+      expect(
+        invoices?.sections.some((s) => s.c.includes('sales_invoice_lines')),
+      ).toBe(true);
+      expect(invoices?.fields.some((f) => f.k === 'invoice_number')).toBe(true);
+
+      const rawJson = JSON.stringify(index);
+      const gzippedBytes = zlib.gzipSync(Buffer.from(rawJson, 'utf-8')).length;
+      // Lightweight budget: under 300 KB gzipped
+      expect(gzippedBytes).toBeLessThan(300 * 1024);
+    });
+  });
+
+  describe('help-search-index markdown parsing', () => {
+    it('preserves snake_case identifiers, strips mermaid blocks, and unwraps italic words', () => {
+      const md = `
+# Ignored H1
+
+Intro with _italic_ text and \`sales_invoice_lines\` plus tax_amount.
+
+\`\`\`mermaid
+stateDiagram-v2
+  [*] --> Draft
+\`\`\`
+
+\`\`\`sql
+SELECT sales_invoice_lines.tax_amount FROM sales_invoice_lines;
+\`\`\`
+`;
+      const stripped = stripMarkdownForSearch(md);
+      expect(stripped).toContain('italic');
+      expect(stripped).not.toContain('_italic_');
+      expect(stripped).toContain('sales_invoice_lines');
+      expect(stripped).toContain('tax_amount');
+      expect(stripped).not.toContain('stateDiagram-v2');
+      expect(stripped).toContain('SELECT sales_invoice_lines.tax_amount');
+    });
+
+    it('extracts H2/H3 sections, custom heading IDs, span anchors, and deduplicates slugs', () => {
+      const md = `
+# Doc Title
+
+Lead paragraph before headings.
+
+## Overview {#custom-overview}
+
+First section body.
+
+<span id="span-anchor"></span>
+### Details
+
+Details body.
+
+### Details
+
+Second details body.
+
+\`\`\`md
+## Not A Real Heading
+\`\`\`
+`;
+      const sections = extractSearchSections(md);
+      expect(sections[0]).toEqual({
+        h: '',
+        a: '',
+        c: 'Lead paragraph before headings.',
+      });
+      expect(sections[1]).toEqual({
+        h: 'Overview',
+        a: 'custom-overview',
+        c: 'First section body.',
+      });
+      expect(sections[2]).toEqual({
+        h: 'Details',
+        a: 'span-anchor',
+        c: 'Details body.',
+      });
+      expect(sections[3].h).toBe('Details');
+      expect(sections[3].a).toBe('details');
+      expect(sections[3].c).toContain('Second details body.');
+      expect(sections[3].c).toContain('Not A Real Heading');
+      expect(slugifyHeading('Pricing & Tax {#pricing-tax}')).toBe(
+        'pricing-tax',
+      );
     });
   });
 });

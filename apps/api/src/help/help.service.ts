@@ -10,8 +10,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { CASBIN_ENFORCER } from '../auth/casbin.provider';
 import { parseHelpMarkdown } from './help-parser';
+import { buildTopicSearchIndexEntry } from './help-search-index';
 import {
   HelpContextResponse,
+  HelpSearchIndexEntry,
   HelpSearchResult,
   HelpTopic,
   HelpTopicSummary,
@@ -21,9 +23,8 @@ import {
 export class HelpService implements OnModuleInit {
   private readonly logger = new Logger(HelpService.name);
   private topics: Map<string, HelpTopic> = new Map();
+  private searchIndexCache: Map<string, HelpSearchIndexEntry> = new Map();
   private docsDirs: string[] = [];
-  private lastScanTime = 0;
-  private readonly CACHE_TTL_MS = 300000; // 5 minutes
 
   constructor(
     @Optional()
@@ -37,12 +38,10 @@ export class HelpService implements OnModuleInit {
   }
 
   private async ensureFreshDocs(): Promise<void> {
-    const now = Date.now();
-    if (now - this.lastScanTime > this.CACHE_TTL_MS || this.topics.size === 0) {
+    if (this.topics.size === 0) {
       await this.reloadDocs(
         this.docsDirs.length > 0 ? this.docsDirs : undefined,
       );
-      this.lastScanTime = now;
     }
   }
 
@@ -104,7 +103,7 @@ export class HelpService implements OnModuleInit {
       : this.resolveDocsDirs();
 
     this.topics.clear();
-    this.lastScanTime = Date.now();
+    this.searchIndexCache.clear();
 
     for (const dir of dirs) {
       if (!fs.existsSync(dir)) {
@@ -118,6 +117,12 @@ export class HelpService implements OnModuleInit {
           const rawContent = fs.readFileSync(filePath, 'utf-8');
           const topic = parseHelpMarkdown(rawContent, filePath);
           this.topics.set(topic.id, topic);
+          if (path.basename(filePath).toLowerCase() !== 'changelog.md') {
+            this.searchIndexCache.set(
+              topic.id,
+              buildTopicSearchIndexEntry(topic),
+            );
+          }
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : String(err);
           this.logger.error(
@@ -444,5 +449,25 @@ export class HelpService implements OnModuleInit {
     }
 
     return results.sort((a, b) => b.score - a.score);
+  }
+
+  /**
+   * Returns the pre-built client-side full-text search index filtered by Casbin
+   * authorization for the requesting user role.
+   */
+  public async getSearchIndex(
+    userRole?: string,
+  ): Promise<HelpSearchIndexEntry[]> {
+    await this.ensureFreshDocs();
+    const entries: HelpSearchIndexEntry[] = [];
+
+    for (const [id, entry] of this.searchIndexCache.entries()) {
+      const topic = this.topics.get(id);
+      if (topic && (await this.isAuthorized(topic, userRole))) {
+        entries.push(entry);
+      }
+    }
+
+    return entries;
   }
 }

@@ -45,3 +45,41 @@ export interface HelpSearchResult {
   snippet: string;
   score: number;
 }
+
+export interface HelpSearchIndexField {
+  k: string;
+  t: string;
+  s: string;
+}
+
+export interface HelpSearchIndexSection {
+  h: string;
+  a: string;
+  c: string;
+}
+
+export interface HelpSearchIndexEntry {
+  slug: string;
+  title: string;
+  category: string;
+  description: string;
+  tags: string[];
+  routes: string[];
+  fields: HelpSearchIndexField[];
+  sections: HelpSearchIndexSection[];
+}
+
+export type HelpSearchMatchKind = 'doc' | 'section' | 'field' | 'route';
+
+export interface HelpClientSearchResult {
+  slug: string;
+  anchor: string;
+  title: string;
+  category: string;
+  matchKind: HelpSearchMatchKind;
+  matchLabel: string;
+  snippet: string;
+  score: number;
+  isCurrentRoute: boolean;
+  tokens: string[];
+}

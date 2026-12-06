@@ -838,7 +838,7 @@ export function createRuntimeServer(context: RuntimeServerContext): {
   const tools = buildMcpToolDefinitions(registry, config);
 
   const server = new Server(
-    { name: 'herobm-mcp-server', version: '1.2.6' },
+    { name: 'herobm-mcp-server', version: '1.2.7' },
     { capabilities: { tools: {} } },
   );
 

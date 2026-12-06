@@ -3,6 +3,7 @@
 import React, { useMemo } from 'react';
 import MarkdownIt from 'markdown-it';
 import { MermaidDiagram } from './MermaidDiagram';
+import { parseHeadingWithCustomId, slugifyHeading } from './help-search';
 
 interface MarkdownRendererProps {
   content: string;
@@ -86,8 +87,57 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
       return defaultRender(tokens, idx, options, env, self);
     };
 
+    const defaultHeadingRender =
+      instance.renderer.rules.heading_open ||
+      function (tokens, idx, options, _env, self) {
+        return self.renderToken(tokens, idx, options);
+      };
+
+    instance.renderer.rules.heading_open = function (tokens, idx, options, env, self) {
+      const tag = tokens[idx].tag;
+      if (tag === 'h2' || tag === 'h3' || tag === 'h4') {
+        const inlineToken = tokens[idx + 1];
+        if (inlineToken && inlineToken.type === 'inline') {
+          const rawText = inlineToken.content || '';
+          const { heading, customId } = parseHeadingWithCustomId(rawText);
+
+          // Strip `{#custom-id}` from rendered heading text if present
+          if (customId && inlineToken.children) {
+            for (let i = inlineToken.children.length - 1; i >= 0; i--) {
+              const child = inlineToken.children[i];
+              if (child.type === 'text' && /\{#[a-zA-Z0-9_-]+\}/.test(child.content)) {
+                child.content = child.content.replace(/\s*\{#[a-zA-Z0-9_-]+\}\s*$/, '');
+                break;
+              }
+            }
+          }
+
+          const base = customId || slugifyHeading(heading) || 'section';
+          const envObj = (env && typeof env === 'object' ? env : {}) as {
+            usedAnchors?: Map<string, number>;
+          };
+          if (!envObj.usedAnchors) {
+            envObj.usedAnchors = new Map<string, number>();
+          }
+          const count = envObj.usedAnchors.get(base) ?? 0;
+          envObj.usedAnchors.set(base, count + 1);
+          const anchor = count === 0 ? base : `${base}-${count}`;
+
+          tokens[idx].attrSet('id', anchor);
+          const existingClass = tokens[idx].attrGet('class');
+          tokens[idx].attrSet(
+            'class',
+            existingClass ? `${existingClass} scroll-mt-6` : 'scroll-mt-6',
+          );
+        }
+      }
+      return defaultHeadingRender(tokens, idx, options, env, self);
+    };
+
     return instance;
   }, []);
+
+  const renderEnv = { usedAnchors: new Map<string, number>() };
 
   return (
     <div className={`space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed select-text font-sans ${className}`}>
@@ -179,7 +229,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
                   badgeClass = 'text-emerald-600 dark:text-emerald-400';
                 }
 
-                const alertHtml = md.render(seg.content);
+                const alertHtml = md.render(seg.content, renderEnv);
 
                 return (
                   <div
@@ -197,7 +247,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
                 );
               }
 
-              const html = md.render(seg.content);
+              const html = md.render(seg.content, renderEnv);
 
               return (
                 <div
